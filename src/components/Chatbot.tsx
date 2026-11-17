@@ -13,23 +13,23 @@ interface Message {
 const relationshipTips: Record<string, { message: string; options?: string[] }> = {
   default: {
     message: "Hi there! I'm LoveBot, your AI relationship companion. 💕 I'm here to help with any relationship questions, conflicts, or ideas. (I'm an AI — my tips are general guidance, not professional advice.) What's on your mind?",
-    options: ['Having a conflict', 'Need date ideas', 'Feeling distant', 'Communication help', 'Just chatting']
+    options: ['Having a conflict', 'Need date ideas', 'Feeling distant', 'Just chatting', 'Long distance']
   },
   'Having a conflict': {
     message: "Conflicts are normal in any relationship! Here's what helps:\n\n1. Take a deep breath before responding\n2. Use \"I feel\" statements, not \"You always\" accusations\n3. Listen without interrupting\n4. Focus on the issue, not the person\n5. Take a 10-minute break if things get heated\n\nWould you like me to help mediate a specific situation?",
-    options: ['Yes, help me mediate', 'Need time-out tips', 'How to apologize', 'Back to main']
+    options: ['Yes, help me mediate', 'Rebuilding after a fight', 'Saying sorry', 'Back to main']
   },
   'Need date ideas': {
     message: "Here are some amazing date ideas! 💖\n\n🍳 Cook a new recipe together\n🏕️ Indoor picnic under blanket fort\n🎬 Recreate your first date\n🎨 Couples painting night\n🚴 Bike ride to a beautiful spot\n🧩 Play games together\n\nWhich type sounds fun?",
-    options: ['Romantic ideas', 'Fun & playful', 'At-home dates', 'Budget ideas', 'Back to main']
+    options: ['Romantic ideas', 'Fun & playful', 'At-home dates', 'Surprise ideas', 'Back to main']
   },
   'Feeling distant': {
     message: "Feeling distant is common. Here's what can help:\n\n1. Schedule quality time — even 20 min of undivided attention helps\n2. Share something vulnerable today\n3. Physical touch (hugs, hand-holding) releases oxytocin\n4. Ask genuine questions about their day\n5. Write them a heartfelt note\n\nWhat's been causing the distance?",
-    options: ['Busy schedules', 'Less communication', 'Feeling taken for granted', 'Other reason', 'Back to main']
+    options: ['Busy schedules', 'Less communication', 'Feeling taken for granted', 'Digital detox', 'Back to main']
   },
   'Communication help': {
     message: "Great communication is the #1 key to happy relationships! 💬\n\nTry these:\n\n• Daily check-in: How are you really doing?\n• No phones during important talks\n• \"I appreciate when you...\" — positives matter!\n• Ask open-ended questions\n• Validate feelings before problem-solving\n\nWhat aspect would you like to work on?",
-    options: ['Active listening', 'Expressing feelings', 'Conflict resolution', 'Daily habits', 'Back to main']
+    options: ['Active listening', 'Expressing feelings', 'Conflict resolution', 'Taking the initiative', 'Back to main']
   },
   'Just chatting': {
     message: "I love that! 😊 Tell me anything — your relationship journey, a sweet moment, or even vent about a rough day. I'm here to listen and help!",
@@ -41,7 +41,7 @@ const relationshipTips: Record<string, { message: string; options?: string[] }> 
   },
   'They got upset': {
     message: "When someone is upset, try:\n\n1. Acknowledge their feelings first: \"I see you're upset\"\n2. Don't defend immediately — just listen\n3. Ask: \"What do you need right now?\"\n4. Offer a genuine apology for the impact\n5. Discuss solutions together\n\nWould you like help crafting an apology message?",
-    options: ['Yes, help me apologize', 'How to de-escalate', 'Back to main']
+    options: ['Yes, help me apologize', 'Saying sorry', 'How to de-escalate', 'Back to main']
   },
   'I made a mistake': {
     message: "Owning mistakes shows strength! 💪 A great apology:\n\n1. \"I'm sorry for [specific action]\"\n2. \"I understand it made you feel [emotion]\"\n3. \"I will [specific change]\"\n4. Ask: \"Is there anything else you need?\"\n\nRemember — the apology is for THEM, not to make yourself feel better.",
@@ -73,7 +73,7 @@ const relationshipTips: Record<string, { message: string; options?: string[] }> 
   },
   'At-home dates': {
     message: "Cozy at-home dates: 🏠\n\n🎬 Movie marathon with homemade popcorn\n🍳 Cook a fancy dinner together\n🧘 Couples yoga\n📚 Read poetry to each other\n🎵 Create a playlist together\n💆 Take turns giving massages",
-    options: ['Budget dates', 'Back to main']
+    options: ['Budget ideas', 'Back to main']
   },
   'Budget ideas': {
     message: "Free & low-cost date ideas: 💰\n\n🌳 Park picnic with homemade food\n🚶 Explore a new neighborhood\n🎨 Art in the park\n🏖️ Beach day (no cost!)\n📚 Library date + coffee\n🏞️ Hike a local trail\n\nLove doesn't need money! 💕",
@@ -195,23 +195,161 @@ const relationshipTips: Record<string, { message: string; options?: string[] }> 
     message: "Family dynamics can be complex:\n\n1. Discuss boundaries together\n2. Present a united front\n3. Share concerns, don't criticize their family\n4. Create traditions that are just yours\n5. Balance time with both families\n\nYou're building YOUR family now — together! 👨‍👩‍👦",
     options: ['Back to main']
   },
+  'Long distance': {
+    message: "Long distance is hard but totally doable! 💕 Here's how to keep it strong:\n\n1. Set a regular \"us time\" call — same day, same time\n2. Share small moments all day (voice notes, pics, not just big stuff)\n3. Agree on a next in-person date and count down to it\n4. Do things together over video — cook, watch, play\n5. Trust > constant checking. Agree on what reassurance looks like\n\nWhat's been the hardest part for you?",
+    options: ['Building trust apart', 'Keeping the spark alive', 'Trust & jealousy', 'Back to main']
+  },
+  'Building trust apart': {
+    message: "Trust is the bridge across the distance. 🌉\n\n1. Be predictable — call at the times you say you will\n2. Share your schedule casually so there are no big surprises\n3. Never play games or send the silent treatment\n4. Assume good intent when they're quiet (often they're just busy)\n5. Reassure each other out loud, not just with emojis\n\nSteady reassurance beats grand gestures. 💕",
+    options: ['Back to main']
+  },
+  'Trust & jealousy': {
+    message: "Trust takes time to build, but it's the foundation of everything. 🏰\n\n1. Name what actually feels insecure — often it's an old wound\n2. Ask directly: \"How can I reassure you?\" instead of guessing\n3. Set agreed, healthy check-in habits that feel safe, not controlling\n4. Avoid monitoring or password-checking — it erodes trust\n5. Practice catching that jealousy and asking for support instead of accusing\n\nIf it keeps spiraling, couples support can really help. 💙",
+    options: ['Building trust apart', 'Saying sorry', 'Back to main']
+  },
+  'Rebuilding after a fight': {
+    message: "Repair after a fight is what makes a relationship stronger. 🛠️\n\n1. Let both of you cool down before you talk\n2. Start with curiosity: \"Help me understand how that felt for you\"\n3. Take responsibility for your part, not just theirs\n4. Say one specific thing you'll do differently\n5. Ask \"How do we make sure this doesn't happen again?\"\n\nThe goal isn't to win — it's to reconnect. 💕",
+    options: ['How to apologize', 'Saying sorry', 'Back to main']
+  },
+  'Love languages': {
+    message: "Love languages are how you FEEL loved (not just what you give). 💗\n\n• Words of affirmation: praise, encouragement, \"I love you\"\n• Quality time: real, undistracted togetherness\n• Acts of service: doing the thing they've been asking for\n• Receiving gifts: thoughtful, not expensive\n• Physical touch: hugs, hands, closeness\n\nFigure out YOURS and theirs — mismatches are why people feel unloved even when they're trying! 💕",
+    options: ['Keeping the spark alive', 'Back to main']
+  },
+  'Digital detox': {
+    message: "Screens quietly steal relationship time. Here's a gentle reset. 📵\n\n1. Agree on phone-free windows — mealtimes are a great start\n2. Put devices face-down, not just on silent\n3. Replace one scroll with a real check-in: \"How's your day?\"\n4. Try a tech-free date or a no-phones zone in the bedroom\n5. Notice what you keep putting off by scrolling instead of talking\n\nSmall boundaries, big reconnection. 💬",
+    options: ['Daily micro-connection', 'Back to main']
+  },
+  'Work-life balance': {
+    message: "Busy lives don't have to kill the romance. ⚖️\n\n1. Protect a tiny non-negotiable — even 15 minutes of \"us\"\n2. Separate work-brain from partner-brain when you're home\n3. Say what you NEED, not just \"I'm so stressed\"\n4. Batch the boring stuff so it stops leaking into date time\n5. Ask for help before you hit 100% — connection dies in overdrive\n\nBurnout affects everyone. Being kind to your capacity is love too. 💪",
+    options: ['Partner stress', 'Back to main']
+  },
+  'Partner stress': {
+    message: "Supporting a partner under stress or low mood takes patience. 🌧️\n\n1. Lead with listening, not fixing — \"What do you need, space or help?\"\n2. Don't take their grumpiness as a personal attack on you\n3. Offer concrete comfort: \"I'll make dinner, you rest\"\n4. Keep small, gentle rituals alive even when they're tired\n5. Watch for weeks of withdrawal, low mood, or hopelessness\n\nIf it's persistent or heavy, a therapist or doctor is a loving move — for them AND you. 💙 (I'm an AI, not a professional.)",
+    options: ['Need professional help info', 'Back to main']
+  },
+  'Family & holidays': {
+    message: "Holidays with both families can be a whole other ballgame. 🎄\n\n1. Plan it as a team — split or alternate if it's tense\n2. Agree on boundaries BEFORE the gathering, not in the middle\n3. Stay in your partner's corner; never attack their family\n4. Give each other an \"exit phrase\" for when things get hot\n5. Build one new just-yours tradition to anchor the day\n\nThe goal is a united, happy front. 💕",
+    options: ['Family', 'Back to main']
+  },
+  'Financial dreams': {
+    message: "Money dreams are where \"us\" really begins. 💰🌱\n\n1. Name your shared goal out loud — a home, travel, kids, freedom\n2. Separate shared vs. solo spending so nobody feels controlled\n3. Keep one shared account + your own \"no-questions\" space\n4. Talk monthly, no judgment, just numbers + feelings\n5. Celebrate progress, not just the finish line\n\nDreaming about money together is a romantic act. 💕",
+    options: ['Money', 'Planning the future', 'Back to main']
+  },
+  'Keeping the spark alive': {
+    message: "After years, the spark needs fuel — it's normal to feel routine. ✨\n\n1. Do something new together (novelty rewires the brain to \"new\")\n2. Keep small daily moments: a real hug, a text that means it\n3. Flirt out loud. Don't stop just because it's comfortable\n4. Give space to be apart — desire loves a little distance\n5. Re-date each other monthly, like the very early days\n\nComfort isn't boring. It's just the canvas for new magic. 💖",
+    options: ['Surprise ideas', 'Love languages', 'Back to main']
+  },
+  'Taking the initiative': {
+    message: "When one partner does all the starting, resentment builds quietly. 🔄\n\n1. Say it plainly: \"I want you to reach for me sometimes too\"\n2. Don't hint and hope — name the specific need\n3. Appreciate every time they DO initiate (reinforce the behavior)\n4. Give them an easy path: \"Can you plan our next date?\"\n5. Work on your own energy, too — the initiative goes both ways\n\nBalanced effort is what keeps a relationship feel safe. 💕",
+    options: ['Communication help', 'Back to main']
+  },
+  'Intimacy & affection': {
+    message: "Physical closeness is its own love language. 🫂\n\n1. Touch without the pressure of it leading somewhere\n2. Ask what feels good and let them feel safe saying so\n3. Reconnect after conflict with calm, welcoming touch\n4. Keep small daily contact — hands, hugs, a hand on the back\n5. Check in openly when rhythms drift; it's a normal part of loving\n\nConsistent warmth matters more than occasional fireworks. 💕",
+    options: ['Love languages', 'Back to main']
+  },
+  'Saying sorry': {
+    message: "An apology that lands heals. One that doesn't, reopens the wound. 💌\n\n1. Own the specific act — no \"I'm sorry you felt that way\"\n2. Name the impact: \"I can see that hurt you\"\n3. No \"but\" at the end. The but erases the sorry\n4. Say what you'll actually change next time\n5. Give them room — they don't have to forgive on your schedule\n\nA real apology is about them, not your relief. 💕",
+    options: ['How to apologize', 'Back to main']
+  },
+  'Milestones': {
+    message: "Milestones are your relationship's checkpoints — never let them pass quietly. 🎂\n\n1. Mark your own days even without the pressure of \"shoulds\"\n2. Make a small ritual: a card, a favorite meal, a playlist of the year\n3. Write down what you're grateful for this chapter\n4. Talk about what you learned, not just what went well\n5. Look forward together — \"can't wait for what's next\"\n\nCelebrating means you actually saw each other's year. 💖",
+    options: ['Surprise ideas', 'Back to main']
+  },
+  'Feeling unappreciated': {
+    message: "When effort goes unnoticed, love feels one-sided. That's real and fixable. 💔→💕\n\n1. Name it gently: \"I don't show up when I don't feel seen\"\n2. Point to specific moments you DO value, so they have a map\n3. Ask for the small daily gestures you actually need\n4. Start showing appreciation yourself — it invites them to\n5. Create one gratitude ritual you both repeat\n\nYou deserve to feel valued. Saying so kindly is the key. 💕",
+    options: ['Building appreciation habits', 'Love languages', 'Back to main']
+  },
+  'Hobbies': {
+    message: "Great partners cheer each other's corners of the world. 🎨⚽\n\n1. Show curiosity in their thing — even if you don't \"get\" it\n2. Attend, watch, or join just once to understand the joy\n3. Make room for their time without feeling replaced\n4. Share YOUR passion the same way — invite, don't demand\n5. Celebrate their wins as if they were shared wins\n\nA healthy love gives each person a place to shine. 💪",
+    options: ['Back to main']
+  },
+  'Planning the future': {
+    message: "The big \"what next\" talks are where two people truly align. 🧭\n\n1. Talk values before logistics — kids, career, where to live\n2. Go slow and honest; these are not yes-or-no sprints\n3. Let each dream out loud, including the \"I don't know yet\" ones\n4. Agree that you'll decide together, even when it's scary\n5. Revisit the plan as you grow — futures shift and that's fine\n\nPlanning together is a promise that you're still in it. 💕",
+    options: ['Financial dreams', 'Family & holidays', 'Back to main']
+  },
+  'Surprise ideas': {
+    message: "The best surprises feel \"you really know me.\" 🎁\n\n1. Build a list of small things they mention in passing, then do one\n2. Recreate an early-date moment from your first months together\n3. Plan something that's effort, not expense — planning is the gift\n4. Leave a note that tells them WHY you planned it\n5. Surprise a boring day with a real, unplanned \"come with me\"\n\nEffort is what makes it land. 💖",
+    options: ['Keeping the spark alive', 'Back to main']
+  },
+  'Daily micro-connection': {
+    message: "Big love lives in small daily moments. 🌅🌙\n\n• One real, distracted-free check-in per day\n• A 6-second hug (long enough to release the connection hormones)\n• A note about one specific thing you liked about them\n• End the day with \"what was the best part of yours?\"\n• A goodbye ritual — kiss, text, or call\n\nMicro-connections compound into the bond. 💕",
+    options: ['Back to main']
+  },
+  'Back to main': {
+    message: "Here's the main menu! 💕 Pick a topic, or just start typing — I've got relationship tips, date ideas, and heart-to-heart chats ready.",
+    options: ['Having a conflict', 'Need date ideas', 'Feeling distant', 'Just chatting', 'Long distance']
+  },
+  'Need more apology tips': {
+    message: "Apology level 2: what to avoid and how to land it. 📩\n\nAvoid:\n• \"I'm sorry IF I hurt you\" (the \"if\" takes it back)\n• \"You're too sensitive\" (blames them for their feelings)\n• Apologizing then listing their faults right after\n\nDo:\n• Pick a calm moment, eye contact, no audience\n• Be specific about what you did\n• Ask how to do better, then actually do it\n\nWords heal when they're specific and true. 💕",
+    options: ['Saying sorry', 'How to make amends', 'Back to main']
+  },
+  'At-home fun': {
+    message: "Home is the best playground! 🏠🎲\n\n🎲 Board game or puzzle championship (loser does the dishes!)\n🎶 \"Guess the song\" karaoke showdown\n🍿 Blindfold taste-test challenge\n🧦 Sock-dart or pillow match (fair play only!)\n📷 10-minute photo scavenger hunt\n\nCheap, cozy, and full of laughs!",
+    options: ['Fun & playful', 'Back to main']
+  },
+  'Outdoor adventures': {
+    message: "Get out and play! 🌳🌞\n\n🥾 Hike to a viewpoint you've never tried\n🚲 Bike along a river or lake\n🪁 Fly a kite at the park\n🏃 Run a slow 5K, then split a smoothie\n🌌 After dark: light a lantern and stargaze\n\nNature + a partner = memories that last. ✨",
+    options: ['Adventure dates', 'Back to main']
+  },
 };
 
 const keywordMap: Record<string, string> = {
+  'saying sorry|say sorry|how (do |should )?i (say|make|word) (the )?apolog|apology (that|so it)|land the apology|apolog (well|right)|better apology|sincere': 'Saying sorry',
+  'back to main|main menu|back to start|start over': 'Back to main',
+  'long.?distance|different (city|country|state)|another (city|country)|abroad|miles apart|thousand miles|miles|distance|flight|airplane|living apart|separated|time zone|timezone|far away|away from (you|them|him|her)': 'Long distance',
+  'building trust': 'Building trust apart',
+  'jealou|insecure|insecurity|trust|check (my|your) phone|password': 'Trust & jealousy',
+  'after (a|the) fight|rebuild|made up|reconnect|reconnect (after|from)|post-fight|fight again|fought again': 'Rebuilding after a fight',
+  'love language|feel (un)?loved|acts of service|affirmat': 'Love languages',
+  'phone|scroll|distract|screen|doomscroll|digital|unplugged|unplug': 'Digital detox',
+  'work-life|work life|workplace|workload|work (hours|from home)|job|career|busy|burn.?out|balance|shifts|overtime': 'Work-life balance',
+  'partner stress|partner (is |seems )?(stressed|tired|exhausted|burned out|down|depressed)|he.s (stressed|burned|tired|exhausted)|she.s (stressed|burned|tired|exhausted)|depress|anxious|anxiety|sleep|tired|exhaust': 'Partner stress',
+  'financial dream|dream(s)? about|saving for|save for|buying (a )?(house|home|car)|money (goal|goals)|big (money )?goal': 'Financial dreams',
+  'family (&|and|for) (the )?holidays|holiday|christmas|thanksgiving|new year|family (time|visit)|visit (family|home)|mother.?in.?law|father.?in.?law': 'Family & holidays',
+  'spark|romance(?!tic)|boring|routine|stale|cliche|cliché|same old': 'Keeping the spark alive',
+  'initiat|always i|i always|first move|make the first|one sided effort': 'Taking the initiative',
+  'intimate|intimacy|physical|affection|hug|touch|cuddl': 'Intimacy & affection',
+  'milestone|anniversar|celebrat|birthday|special day': 'Milestones',
+  'professional help|therap|counsel': 'Need professional help info',
+  'unappreciated|undervalued|effort (is )?unnoticed|not seen|unseen|no one notices|nobody notices|don.t feel (seen|valued)|i do everything': 'Feeling unappreciated',
+  'hobb(y|ies)|passion|interesting (new|something|things)|new (hobby|interest)': 'Hobbies',
+  'future|kids|marriage|getting married|plan for|planning|long term': 'Planning the future',
+  'surprise|do something special|special (something|moment)': 'Surprise ideas',
+  'daily|micro|ritual|small (moments|gestures)|everyday connection': 'Daily micro-connection',
   'fight|argument|angry|mad|upset|yelling|crying|disagree|conflict': 'Having a conflict',
-  'date|dinner|romantic|surprise|movie|dinner|candle|wine': 'Need date ideas',
+  'date|dinner|romantic|surprise|movie|candle|wine': 'Need date ideas',
   'distant|cold|ignoring|drifting|apart|ignores|doesn.t talk': 'Feeling distant',
-  'talk|communicat|listen|speak|silent|quiet|won.t talk': 'Communication help',
+  'talk|communicat|listen|speak|silent|quiet': 'Communication help',
   'hello|hi|hey|start|begin|help|what can you do': 'Just chatting',
   'love|grateful|thankful|happy|blessed|appreciate': 'Feeling grateful',
   'game|play|fun|question|quiz': 'Fun question',
   'motivation|encouragement|sad|tough|hard|struggling': 'Need encouragement',
   'apolog|sorry|mistake|wrong|my bad|forgive': 'How to apologize',
   'de-escalat|calm|peace|cool down|breath': 'How to de-escalate',
-  'values|belief|religion|politics|disagree|opinion': 'Values / beliefs',
-  'schedule|plan|time|calendar|busy|when': 'Plans / schedule',
+  'values|belief|religion|politics|opinion': 'Values / beliefs',
+  'schedule|time|calendar|when': 'Plans / schedule',
   'money|budget|spend|save|financial|expensive': 'Money',
   'family|parents|in-laws|mom|dad|relatives': 'Family',
+};
+
+const loveWisdom: string[] = [
+  "The best relationships are built on the small things you both do, day after day. 🌱",
+  "Love isn't just how it feels when it's easy — it's what you do when it's hard. 💪",
+  "Two people, one team. Win together, and every problem gets smaller. 🏆",
+  "Kind words are never too small; they're the seeds of a strong bond. 🌻",
+  "Distance can't break a love that's built on trust. 🌉",
+  "The sweetest words are the ones that come from everyday life, not grand gestures. 💌",
+  "A healthy relationship gives each person room to grow. 🎈",
+  "Gratitude, said out loud, is the best medicine for any love. 💕",
+  "You don't have to be perfect — you just have to be there, honestly. 🤍",
+  "Romance is a verb: it's made of tiny choices, made on purpose. ✨",
+];
+
+const pickWisdom = (text: string): string => {
+  const s = text.toLowerCase();
+  let hash = s.length;
+  for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) % 997;
+  return loveWisdom[hash % loveWisdom.length];
 };
 
 export default function Chatbot() {
@@ -282,8 +420,8 @@ export default function Chatbot() {
     }
 
     return {
-      message: "That's an interesting thought! 💭 While I may not have a specific answer for that, here's what I can help with:\n\n• Conflict resolution strategies\n• Creative date ideas\n• Communication techniques\n• Relationship tips & habits\n\nWhat would you like to explore?",
-      options: ['Having a conflict', 'Need date ideas', 'Communication help', 'Back to main']
+      message: `That's an interesting thought! 💭 While I may not have a specific answer for that, here's something to hold onto: "${pickWisdom(userMessage)}"\n\nAnd whenever you're ready, I can help with:\n\n• Conflict resolution strategies\n• Creative date ideas\n• Communication techniques\n• Relationship tips & habits\n\nWhat would you like to explore?`,
+      options: ['Having a conflict', 'Need date ideas', 'Communication help', 'Just chatting', 'Back to main']
     };
   };
 

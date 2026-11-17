@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { Users, Wifi, WifiOff, Gamepad2, Heart, ChevronRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/useAuthStore';
+import MessengerPick from '@/components/MessengerPick';
 
 interface HomeFriend {
   id: string;
@@ -273,6 +274,11 @@ export default function HomeFriendsCard() {
               +{friends.length - 6} more in your friend list
             </p>
           )}
+
+          {/* Messenger-style quick message — reuses the loaded friend list, zero extra queries */}
+          <div className="mt-4 border-t border-pink-50 pt-4">
+            <MessengerPick friends={friends} compact emptyLinks={false} />
+          </div>
         </div>
       )}
     </motion.div>

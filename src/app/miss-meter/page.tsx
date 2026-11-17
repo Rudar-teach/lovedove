@@ -14,6 +14,8 @@ import {
   apartLabel,
 } from '@/lib/couple';
 import type { CoupleState, UnreadEntry } from '@/lib/couple';
+import { fetchFriendRelations } from '@/lib/social';
+import MessengerPick, { type MessengerPickFriend } from '@/components/MessengerPick';
 
 type Tab = 'meter' | 'wall' | 'live';
 
@@ -35,6 +37,8 @@ export default function MissMeterPage() {
   const [sending, setSending] = useState(false);
   const [history, setHistory] = useState<UnreadEntry[]>([]);
   const [wallOpen, setWallOpen] = useState(false);
+  const [pickFriends, setPickFriends] = useState<MessengerPickFriend[]>([]);
+  const [pickLoaded, setPickLoaded] = useState(false);
 
   const load = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -65,6 +69,38 @@ export default function MissMeterPage() {
     const t = setInterval(load, 30000); // presence + meter stay fresh
     return () => clearInterval(t);
   }, [load]);
+
+  // One extra query for the "no partner" empty state: if the user HAS
+  // accepted friends, offer the Messenger picker instead of the links.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const userId = session?.user?.id;
+      if (!userId || cancelled) { setPickLoaded(true); return; }
+      try {
+        const { friends } = await fetchFriendRelations(userId);
+        if (cancelled) return;
+        setPickFriends(
+          friends
+            .map((r) => r.friend)
+            .filter((p) => Boolean(p))
+            .map((p) => ({
+              id: p.id,
+              name: p.full_name || p.username || 'Friend',
+              username: p.username || '',
+              avatar_url: p.avatar_url,
+              is_online: p.is_online,
+            })),
+        );
+      } catch {
+        /* degrade: keep the original empty-state links */
+      } finally {
+        if (!cancelled) setPickLoaded(true);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const sendNote = async () => {
     if (!me || !state?.partner || !message.trim()) return;
@@ -341,14 +377,21 @@ export default function MissMeterPage() {
               Connect with your partner first — then the miss meter, love wall and live
               togetherness moments unlock automatically.
             </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link href="/find-partner" className="px-5 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white text-sm font-bold rounded-xl shadow-md">
-                Find my partner
-              </Link>
-              <Link href="/add-friends" className="px-5 py-3 bg-white border border-pink-200 text-pink-600 text-sm font-bold rounded-xl hover:bg-pink-50 transition-all">
-                Add a friend
-              </Link>
-            </div>
+            {pickLoaded && pickFriends.length > 0 ? (
+              /* Already have friends → Messenger-style "who do you want to message?" */
+              <div className="text-left">
+                <MessengerPick friends={pickFriends} />
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                <Link href="/find-partner" className="px-5 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white text-sm font-bold rounded-xl shadow-md">
+                  Find my partner
+                </Link>
+                <Link href="/add-friends" className="px-5 py-3 bg-white border border-pink-200 text-pink-600 text-sm font-bold rounded-xl hover:bg-pink-50 transition-all">
+                  Add a friend
+                </Link>
+              </div>
+            )}
           </div>
         )}
       </div>
