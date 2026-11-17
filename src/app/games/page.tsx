@@ -14,7 +14,7 @@ import { getGameCatalog } from '@/lib/gameCatalog';
 const BOLLYWOOD_GAMES_SHOWCASE = ALL_BOLLYWOOD_GAMES.slice(0, 24);
 const BOLLYWOOD_GAME_COUNT = ALL_BOLLYWOOD_GAMES.length;
 
-type GameCategory = 'all' | 'puzzle' | 'strategy' | 'action' | 'quiz' | 'romantic' | 'multiplayer' | 'creative';
+type GameCategory = 'all' | 'puzzle' | 'strategy' | 'action' | 'quiz' | 'romantic' | 'multiplayer' | 'creative' | 'funny';
 
 interface Game {
   id: string;
@@ -39,6 +39,7 @@ const categoryConfig: Record<string, { label: string; icon: any; color: string }
   romantic: { label: 'Romantic', icon: '💕', color: 'from-pink-400 to-rose-400' },
   multiplayer: { label: 'Multiplayer', icon: '👥', color: 'from-amber-400 to-yellow-400' },
   creative: { label: 'Creative', icon: '🎨', color: 'from-violet-400 to-purple-400' },
+  funny: { label: 'Funny', icon: '😂', color: 'from-amber-400 to-pink-400' },
 };
 
 export default function GamesCatalog() {
