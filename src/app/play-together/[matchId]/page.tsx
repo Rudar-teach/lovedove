@@ -25,6 +25,7 @@ import {
   Wifi, WifiOff,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import SpicyDuo from '@/components/games/SpicyDuo';
 
 type Cell = 'X' | 'O' | null;
 type Winner = Cell | 'draw';
@@ -293,6 +294,62 @@ function PlayTogetherRoom() {
           <Link href="/games" className="inline-block mt-3 text-xs font-bold text-pink-600 hover:text-rose-600">
             ← Back to Games
           </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Spicy Duo (g=spicy_duo): two-device live answers, same question ──
+  // Both devices render the same SpicyDuo flow, synced over the
+  // ld-spicy-duo-<pair> broadcast channel. No start gate needed — both
+  // partners answer the same question at the same time.
+  if (slug === 'spicy_duo') {
+    return (
+      <div className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-pink-50 via-white to-rose-50">
+        <div className="max-w-xl mx-auto px-4 sm:px-6 py-6 space-y-4">
+          {/* header */}
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              href="/games/spicy"
+              className="flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-pink-600 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" /> Spicy Games
+            </Link>
+            <div className="flex items-center gap-2 text-xs font-bold text-gray-400">
+              {connected ? (
+                <><Wifi className="w-4 h-4 text-green-500" /> live</>
+              ) : (
+                <><Loader2 className="w-4 h-4 animate-spin text-pink-400" /> connecting…</>
+              )}
+            </div>
+          </div>
+
+          {/* title card */}
+          <div className="bg-white rounded-2xl border-2 border-pink-100 shadow-lg shadow-pink-100/40 p-4 text-center">
+            <h1 className="text-xl sm:text-2xl font-black text-gray-900">
+              Spicy Duo <span className="text-pink-500">with</span>{' '}
+              <span className="text-rose-500">{friendName}</span>
+            </h1>
+            <div className="mt-3 inline-flex items-center gap-2 text-xs font-bold rounded-full px-4 py-2 bg-pink-50 border border-pink-100 text-gray-600">
+              {friendPresent ? (
+                <>
+                  <UserCheck className="w-4 h-4 text-green-500" />
+                  {friendName} is in the room
+                </>
+              ) : (
+                <>
+                  <WifiOff className="w-4 h-4 text-gray-400" />
+                  Waiting for {friendName} to join…
+                </>
+              )}
+            </div>
+            <p className="mt-3 text-xs text-gray-400">
+              Same question, same time, two devices. The instant {friendName} taps, you see it.
+            </p>
+          </div>
+
+          {/* the two-device live-answer flow (own spicy broadcast channel) */}
+          <SpicyDuo pairId={myId ? matchId : null} />
         </div>
       </div>
     );

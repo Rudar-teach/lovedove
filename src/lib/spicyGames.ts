@@ -69,6 +69,154 @@ export interface SpicyPair {
   match: string;
 }
 
+/**
+ * Spicy Duo — shared question pool for the two-device live-answer game.
+ * Both partners answer the same question on their own devices; the pair
+ * channel shows the answer the instant the other taps. The pool mixes the
+ * spicy-21-questions and truth-or-spice voice: suggestive, playful, never explicit.
+ */
+export interface SpicyDuoQuestion {
+  q: string;
+  options: string[]; // exactly 4 — tap one on your device
+  matchLine: string; // shown when both pick the SAME option
+  mismatchLine: string; // shown when the two picks differ
+}
+
+export const SPICY_DUO_QUESTIONS: SpicyDuoQuestion[] = [
+  {
+    q: 'What is the single hottest memory of us so far?',
+    options: ['Our first night', 'That spontaneous morning', 'The trip, obviously', 'A secret you will never say'],
+    matchLine: 'Same fire — you remember exactly what I do 🔥',
+    mismatchLine: 'Different flames... tell me which one you picked and make it up to me',
+  },
+  {
+    q: 'What is the one thing you have always wanted to try with me?',
+    options: ['A new adventure', 'A slow, long night', 'Surprise me', 'Too shy to say'],
+    matchLine: 'We are on the same page — plan it tonight 🌙',
+    mismatchLine: 'Guess what... maybe I will just have to show you instead 😏',
+  },
+  {
+    q: 'When do you think about me the most?',
+    options: ['Before sleep', 'First thing in the morning', 'In the middle of the day', 'When I am not around'],
+    matchLine: 'You literally live in my head too 💭',
+    mismatchLine: 'Interesting... so you think of me at a different hour than I do',
+  },
+  {
+    q: 'What is your favorite way to be touched?',
+    options: ['Slow and gentle', 'Firm and steady', 'Unexpected', 'I will not say'],
+    matchLine: 'Same hands, same speed — teach me more about it 💫',
+    mismatchLine: 'We like different touches... let us trade hands tonight',
+  },
+  {
+    q: 'If tonight had no limits, what is the very first thing we do?',
+    options: ['Lock the door', 'Light the candles', 'Turn off the phones', 'Start in the kitchen'],
+    matchLine: 'Same ritual, same mood — tonight is decided 🕯️',
+    mismatchLine: 'You and I start from completely different rooms... good thing we end in the same one',
+  },
+  {
+    q: 'What turn-on of mine would I never guess?',
+    options: ['My voice', 'My hands', 'My eyes', 'My patience'],
+    matchLine: 'We share the same soft spot for each other 💕',
+    mismatchLine: 'No way... you really do not know that one, do you? Tell me at dinner',
+  },
+  {
+    q: 'Where would you take me right now if I let you choose?',
+    options: ['Bed, obviously', 'The shower', 'A candlelit table', 'Nowhere — right here'],
+    matchLine: 'Same destination, different paths — we will argue about the route 😘',
+    mismatchLine: 'You and I pick completely different rooms. Pick one, I will come',
+  },
+  {
+    q: 'What time is the hottest hour of the night?',
+    options: ['Golden hour', 'After midnight', 'Before the alarm', 'Time is a suggestion'],
+    matchLine: 'Clock in sync, plans in sync ⏰',
+    mismatchLine: 'We live on different time zones... we will have to negotiate',
+  },
+  {
+    q: 'What outfit do I look hottest in?',
+    options: ['Nothing at all', 'A shirt that is too big', 'Something silky', 'Your favorite, clearly'],
+    matchLine: 'We see the same silhouette 😏',
+    mismatchLine: 'You see something I do not... wear that one tonight',
+  },
+  {
+    q: 'What is the boldest move you have ever made with me?',
+    options: ['A kiss out of nowhere', 'Words in the dark', 'An invitation I could not refuse', 'A surprise I still dream about'],
+    matchLine: 'Same story, different details — tell me yours',
+    mismatchLine: 'Your "boldest" is my "classic"... I like that',
+  },
+  {
+    q: 'Do you prefer to lead or follow?',
+    options: ['Lead', 'Follow', 'Switch', 'Surprise me'],
+    matchLine: 'Same hands on the wheel 🎡',
+    mismatchLine: 'One of us steers, the other navigates — let us find the gear tonight',
+  },
+  {
+    q: 'What makes you melt instantly?',
+    options: ['Eye contact', 'A hand on my waist', 'My laugh', 'The way you say my name'],
+    matchLine: 'We melt at the exact same trigger 🫠',
+    mismatchLine: 'Different buttons... good thing I like pressing both',
+  },
+  {
+    q: 'Which movie scene would you try with me?',
+    options: ['The elevator', 'The rooftop at night', 'The rain scene', 'The slow dance'],
+    matchLine: 'Same screen, same scene 🎬',
+    mismatchLine: 'Different movie, same ending — you will have to win the argument',
+  },
+  {
+    q: 'How long can we go without touching?',
+    options: ['Ten seconds', 'An hour', 'A whole day', 'Until I cannot take it'],
+    matchLine: 'Same patience, same tension ⏳',
+    mismatchLine: 'You are a different kind of patient than I am... test me',
+  },
+  {
+    q: 'What would you whisper to each other at midnight?',
+    options: ['I dream about you', 'I can barely wait', 'You are on my mind', 'Say it with a kiss'],
+    matchLine: 'Same whisper, same timing 🌙',
+    mismatchLine: 'Two different secrets, one midnight — swap them after dinner',
+  },
+  {
+    q: 'What is your biggest fear in the bedroom?',
+    options: ['Doing it wrong', 'You think I am boring', 'Losing control', 'Nothing at all'],
+    matchLine: 'Same worry, same relief — let us set it aside tonight',
+    mismatchLine: 'Different ghosts... tell me which one you see and I will help',
+  },
+  {
+    q: 'What would you try if we had a whole weekend alone?',
+    options: ['A slow, long build', 'A bold first move', 'A surprise for each other', 'An evening of just us'],
+    matchLine: 'Same weekend, same plan — let us book it',
+    mismatchLine: 'Different weekends, same couple — split the difference',
+  },
+  {
+    q: 'Which sense turns you on most?',
+    options: ['Touch', 'Sound', 'Sight', 'Smell'],
+    matchLine: 'Same sense, same spark — lean in tonight',
+    mismatchLine: 'You see it, I hear it (or vice versa) — a full-senses night',
+  },
+  {
+    q: 'What is the one thing you have never told me about us?',
+    options: ['A fantasy I have never shared', 'A fear I keep quiet', 'A secret I saved for later', 'Nothing is really hidden'],
+    matchLine: 'We are as open with each other as we think 🤍',
+    mismatchLine: 'Something is on the table — say it out loud',
+  },
+];
+
+/**
+ * The Spicy Duo game definition. Its `content` is empty — the two-device
+ * live flow is rendered by the room page (play-together) and the spicy
+ * hub, not by SpicyGameRenderer. Listed after the classic games so the
+ * hub shows it, but it is not a single-device step game.
+ */
+export const SPICY_DUO_DEF: SpicyGameDef = {
+  slug: 'spicy_duo',
+  name: 'Spicy Duo — Live Answers',
+  tagline: 'Answer the same question, together, live',
+  type: 'quiz',
+  emoji: '💞',
+  gradient: 'from-pink-500 to-rose-600',
+  category: 'Couple',
+  description: 'Both partners answer the same spicy question on their own devices. The instant your partner taps, you see it. Match their energy, finish the round, and see your sync %. 18+ only.',
+  content: {},
+};
+
 export const SPICY_GAMES: SpicyGameDef[] = [
   {
     slug: 'truth-or-spice',
@@ -96,6 +244,24 @@ export const SPICY_GAMES: SpicyGameDef[] = [
         'Do you want me to be more dominant or more gentle?',
         'What is the spiciest compliment I have ever given you?',
         'Do you ever get jealous when I look at someone else?',
+        'Which part of me do you think about when you are away?',
+        'Have you ever rehearsed a kiss before it happened?',
+        'What is the one move of yours that always gets to me?',
+        'If we could only have one evening a month together, how would we spend it?',
+        'What is the flirty thing I do that I do not know I do?',
+        'When do you feel the most desired by me?',
+        'What is the most romantic dare you have ever given me?',
+        'Have you ever pretended to fall asleep so I would kiss you first?',
+      ],
+      wouldRathers: [
+        { a: 'Be slowly teased all night', b: 'Be surprised fast and bold', aWin: 'The slow burn wins', bWin: 'The fast burn wins' },
+        { a: 'Kiss me first', b: 'Make me kiss you first', aWin: 'You lead with your lips', bWin: 'You let me make the move' },
+        { a: 'Whisper my name', b: 'Whisper your favorite thing about me', aWin: 'Simple and sweet', bWin: 'Details make it hotter' },
+        { a: 'Candlelit and slow', b: 'Lights on and playful', aWin: 'Mystery lover', bWin: 'Playful lover' },
+        { a: 'Start in the kitchen', b: 'Start at the door', aWin: 'Dinner first, then dessert', bWin: 'No small talk tonight' },
+        { a: 'Hold eyes while we talk', b: 'Keep your eyes closed', aWin: 'Connection lover', bWin: 'Feeling first' },
+        { a: 'Dance with me first', b: 'Skip straight to kissing', aWin: 'The slow burn', bWin: 'The fast burn' },
+        { a: 'Be told exactly what I am doing', b: 'Discover it all yourself', aWin: 'You love words', bWin: 'You love surprises' },
       ],
     },
   },
@@ -173,6 +339,10 @@ export const SPICY_GAMES: SpicyGameDef[] = [
         { a: 'In a fancy hotel', b: 'At home in your bed', aWin: 'Luxury lover', bWin: 'Comfort is key' },
         { a: 'Roleplay a scenario', b: 'Just be yourselves', aWin: 'Actor at heart', bWin: 'Authentic connection' },
         { a: 'Music playing', b: 'Complete silence', aWin: 'Rhythm matters', bWin: 'Raw and real' },
+        { a: 'Kiss in public if we get away with it', b: 'Save everything for private', aWin: 'Brave and bold', bWin: 'Patient and private' },
+        { a: 'Be massaged slowly for an hour', b: 'Be chased around the room', aWin: 'The melt', bWin: 'The chase' },
+        { a: 'Plan a surprise for me this week', b: 'Let me surprise you', aWin: 'Planner energy', bWin: 'Mystery lover' },
+        { a: 'Text me something spicy during the day', b: 'Save it all for tonight', aWin: 'Constant spark', bWin: 'Anticipation queen' },
       ],
     },
   },
@@ -566,6 +736,13 @@ export const SPICY_GAMES: SpicyGameDef[] = [
         'Do you have any secret desires you have never shared?',
         'What makes you feel most connected to me?',
         'If you could have one night with no limits, what would it look like?',
+        'Which of our nights did you talk about with a friend?',
+        'What is the one thing I do that you secretly adore?',
+        'Have you ever replayed a moment of us on a loop at 2am?',
+        'What is your go-to way to build tension during the day?',
+        'When did you first catch yourself wanting more?',
+        'What is a boundary you want to cross together, slowly?',
+        'Do you think we match better in the heat or in the calm?',
       ],
     },
   },
@@ -810,6 +987,11 @@ export const SPICY_GAMES: SpicyGameDef[] = [
         { q: 'How important is chemistry to you?', options: ['Somewhat', 'Very', 'Essential', 'Everything'], correct: 3 },
         { q: 'What is the biggest turn-on for you?', options: ['Touch', 'Sound', 'Sight', 'All of the above'], correct: 3 },
         { q: 'What is your favorite way to be surprised?', options: ['With flowers', 'With words', 'With actions', 'With all three'], correct: 3 },
+        { q: 'What is the first sign you are in the mood?', options: ['My eyes', 'My smile', 'A touch', 'I let go'], correct: 0 },
+        { q: 'How do you feel about a midday makeout break?', options: ['Never', 'Sometimes', 'Love it', 'Every chance'], correct: 2 },
+        { q: 'What scent turns you on most about me?', options: ['Natural', 'After the shower', 'My perfume', 'You in general'], correct: 3 },
+        { q: 'How do you like to start a slow evening?', options: ['A bath', 'A drink', 'Music', 'Kisses'], correct: 3 },
+        { q: 'Which of my moves keeps you up at night?', options: ['My hands', 'My voice', 'My eyes', 'My patience'], correct: 1 },
       ],
     },
   },
@@ -861,6 +1043,7 @@ export const SPICY_GAMES: SpicyGameDef[] = [
       ],
     },
   },
+  SPICY_DUO_DEF,
 ];
 
 export default SPICY_GAMES;

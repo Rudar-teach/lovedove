@@ -75,24 +75,24 @@ export default function WouldYouRatherPage() {
           <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} className="max-w-2xl mx-auto text-center">
             <Sparkles className="w-20 h-20 text-yellow-300 mx-auto mb-6" />
             <h2 className="text-4xl font-bold text-pink-700 mb-6">Your Heart Map</h2>
-            <div className="bg-white/10 backdrop-blur-md rounded-3xl p-8 mb-8 border border-white/20">
-              <div className="grid grid-cols-2 gap-6 text-white">
+            <div className="bg-pink-100 rounded-3xl p-8 mb-8 border border-pink-200 shadow-sm">
+              <div className="grid grid-cols-2 gap-6">
                 <div>
                   <div className="text-5xl font-bold text-pink-600">{aCount}</div>
-                  <div className="opacity-70">Choice A</div>
+                  <div className="text-pink-700/70">Choice A</div>
                 </div>
                 <div>
-                  <div className="text-5xl font-bold text-rose-300">{bCount}</div>
-                  <div className="opacity-70">Choice B</div>
+                  <div className="text-5xl font-bold text-rose-500">{bCount}</div>
+                  <div className="text-pink-700/70">Choice B</div>
                 </div>
               </div>
               <p className="mt-6 text-pink-700/80 italic">"True love is in the choices we make together."</p>
             </div>
             <div className="flex gap-4 justify-center">
-              <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-pink-700 rounded-2xl flex items-center gap-2">
+              <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-2xl flex items-center gap-2">
                 <RotateCcw size={18} /> Play Again
               </button>
-              <Link href="/games" className="px-6 py-3 bg-white/20 text-pink-700 rounded-2xl">More Games</Link>
+              <Link href="/games" className="px-6 py-3 bg-white border border-pink-200 text-pink-700 rounded-2xl">More Games</Link>
             </div>
           </motion.div>
         )}

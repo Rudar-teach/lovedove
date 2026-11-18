@@ -65,9 +65,13 @@ export default function LoveScramble2Page() {
   const intervalRef = useRef<any>(null);
 
   const startGame = () => {
-    let available = difficulty === 'easy' ? PHRASES.filter(p => p.difficulty === 1) : difficulty === 'medium' ? PHRASES.filter(p => p.difficulty <= 2) : [...PHRASES];
-    const shuffled = available.sort(() => Math.random() - 0.5).slice(0, maxRounds);
-    const prepared: GamePhrase[] = shuffled.map(p => ({ ...p, scrambled: scramblePhrase(p.original) }));
+    // Easy has only 3 single-difficulty phrases, so all difficulties draw
+    // from the full 15-phrase pool and are capped at maxRounds — otherwise
+    // the easy mode could only offer 3 rounds.
+    const available = [...PHRASES];
+    const shuffled = available.sort(() => Math.random() - 0.5);
+    const rounds = Math.min(maxRounds, shuffled.length);
+    const prepared: GamePhrase[] = shuffled.slice(0, rounds).map(p => ({ ...p, scrambled: scramblePhrase(p.original) }));
     setPool(prepared); setScore(0); setRoundNum(0); setHintsLeft(difficulty === 'easy' ? 3 : 2);
     setCurrent(prepared[0]);
     setAnswer(''); setFeedback('');

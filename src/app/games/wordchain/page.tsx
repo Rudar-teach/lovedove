@@ -7,21 +7,6 @@ import Link from 'next/link';
 import TiltCard from '@/components/3d/TiltCard';
 import Button from '@/components/ui/Button';
 
-const QUESTIONS = [
-  { q: "What's your partner's favorite food?", hint: "Think dinner!" },
-  { q: "Where did you first meet?", hint: "A special place" },
-  { q: "What's your partner's shoe size?", hint: "A number" },
-  { q: "What's your partner's biggest fear?", hint: "Something scary" },
-  { q: "What's your partner's dream job?", hint: "Career goals" },
-  { q: "What's your favorite song together?", hint: "Music time" },
-  { q: "What's your partner's middle name?", hint: "Birth certificate" },
-  { q: "What's your partner's favorite season?", hint: "Spring, summer..." },
-  { q: "How did your partner say 'I love you' first?", hint: "It was special" },
-  { q: "What's your partner's go-to comfort food?", hint: "When sad" },
-  { q: "What's your partner's pet peeve?", hint: "What annoys them" },
-  { q: "What's your partner's dream vacation?", hint: "Beach or mountains?" },
-];
-
 export default function WordChainPage() {
   const [phase, setPhase] = useState<'start' | 'playing' | 'result'>('start');
   const [chain, setChain] = useState<string[]>(['love']);
@@ -31,6 +16,8 @@ export default function WordChainPage() {
   const [score, setScore] = useState(0);
   const [round, setRound] = useState(0);
   const [totalRounds] = useState(5);
+  const [roundWins, setRoundWins] = useState(0);
+  const [roundOver, setRoundOver] = useState(false);
 
   const validWords: Record<string, string[]> = {
     e: ['echo', 'ever', 'every'], s: ['star', 'soul', 'sun'], t: ['together', 'trust', 'true'],
@@ -66,10 +53,13 @@ export default function WordChainPage() {
         const pick = available[Math.floor(Math.random() * available.length)];
         setChain(c => [...c, pick]);
         setScore(s => s + pick.length);
+        setTurn('your');
       } else {
-        setError('Partner can\'t continue! You win this round!');
+        // Partner is stuck — end the round with a visible way forward.
+        setError("Partner can't continue! You win this round 🏆");
+        setRoundOver(true);
+        setRoundWins(w => w + 1);
       }
-      setTurn('your');
     }, 1500);
   };
 
@@ -78,9 +68,11 @@ export default function WordChainPage() {
     setInput('');
     setTurn('your');
     setError('');
-    setRound(0);
+    setRoundOver(false);
     setScore(0);
-    if (Math.random() > 0.5) setTurn('partner');
+    // Always hand the first word back to the player so a round can never
+    // start on a stuck "Partner is thinking..." turn.
+    setPhase('playing');
   };
 
   return (
@@ -122,15 +114,22 @@ export default function WordChainPage() {
                 </div>
               </TiltCard>
 
-              <form onSubmit={handleSubmit} className="space-y-3">
-                <input type="text" value={input} onChange={e => setInput(e.target.value)} disabled={turn === 'partner'} placeholder={`Enter a word starting with "${chain[chain.length - 1][chain[chain.length - 1].length - 1].toUpperCase()}"`}
-                  className="w-full text-center text-lg font-bold rounded-xl border-2 border-pink-200 p-3 focus:border-primary-400 outline-none" autoFocus />
-                {error && <p className="text-red-500 text-center text-sm">{error}</p>}
-                <div className="flex gap-3">
-                  <Button type="submit" disabled={turn === 'partner'} variant="primary" className="flex-1">Submit Word</Button>
-                  <Button type="button" onClick={nextRound} variant="outline">New Chain</Button>
+              {roundOver ? (
+                <div className="text-center space-y-3">
+                  <p className="text-lg font-bold text-amber-600">🏆 Round {round + 1} — you won! You banked {score} pts.</p>
+                  <Button onClick={nextRound} variant="primary" size="lg" className="w-full">Next Round 🔄</Button>
                 </div>
-              </form>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-3">
+                  <input type="text" value={input} onChange={e => setInput(e.target.value)} disabled={turn === 'partner'} placeholder={`Enter a word starting with "${chain[chain.length - 1][chain[chain.length - 1].length - 1].toUpperCase()}"`}
+                    className="w-full text-center text-lg font-bold rounded-xl border-2 border-pink-200 p-3 focus:border-primary-400 outline-none" autoFocus />
+                  {error && <p className="text-red-500 text-center text-sm">{error}</p>}
+                  <div className="flex gap-3">
+                    <Button type="submit" disabled={turn === 'partner'} variant="primary" className="flex-1">Submit Word</Button>
+                    <Button type="button" onClick={nextRound} variant="outline">New Chain</Button>
+                  </div>
+                </form>
+              )}
 
               <div className="flex justify-center gap-4 mt-4">
                 <div className="bg-white/70 backdrop-blur-xl rounded-xl px-4 py-2 shadow border border-pink-100">
@@ -140,6 +139,10 @@ export default function WordChainPage() {
                 <div className="bg-white/70 backdrop-blur-xl rounded-xl px-4 py-2 shadow border border-pink-100">
                   <p className="text-xs text-gray-500">Chain Length</p>
                   <p className="text-xl font-bold text-gray-800">{chain.length}</p>
+                </div>
+                <div className="bg-white/70 backdrop-blur-xl rounded-xl px-4 py-2 shadow border border-pink-100">
+                  <p className="text-xs text-gray-500">Rounds Won</p>
+                  <p className="text-xl font-bold text-amber-600">🏆 {roundWins}</p>
                 </div>
               </div>
             </motion.div>

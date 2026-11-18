@@ -41,32 +41,38 @@ export default function TypingRacePage() {
     setPhase('playing');
   };
 
+  // The 30s clock starts on the first submitted word (`started`), then runs
+  // for the whole race. Previously the interval only mounted while `!started`,
+  // so it froze at 30s the moment the first word was submitted.
   useEffect(() => {
-    if (phase !== 'playing' || started) return;
+    if (phase !== 'playing' || !started) return;
     timerRef.current = window.setInterval(() => {
-      setTimeLeft(t => {
-        if (t <= 1) {
-          if (timerRef.current) clearInterval(timerRef.current);
-          setPhase('result');
-          return 0;
-        }
-        return t - 1;
-      });
+      setTimeLeft(t => Math.max(0, t - 1));
     }, 1000);
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+      timerRef.current = null;
+    };
   }, [phase, started]);
+
+  // When the clock hits 0, finish the race. Kept outside the updater so it
+  // never double-fires under StrictMode.
+  useEffect(() => {
+    if (phase === 'playing' && started && timeLeft === 0) setPhase('result');
+  }, [phase, started, timeLeft]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!started) { setStarted(true); return; }
+    if (!started) {
+      setStarted(true);
+      return;
+    }
     if (input.trim() === currentWord) {
       const pts = 10 + combo * 2;
       setScore(s => s + pts);
-      setCombo(c => {
-        const nc = c + 1;
-        if (nc > maxCombo) setMaxCombo(nc);
-        return nc;
-      });
+      const nc = combo + 1;
+      setCombo(nc);
+      setMaxCombo(mc => Math.max(mc, nc));
     } else {
       setCombo(0);
     }
@@ -76,13 +82,6 @@ export default function TypingRacePage() {
       setInput('');
     } else {
       setPhase('result');
-    }
-  };
-
-  const handleCountdown = () => {
-    setInput(input + currentWord[0]);
-    if (input.length + 1 >= currentWord.length) {
-      handleSubmit(new Event('submit') as any);
     }
   };
 

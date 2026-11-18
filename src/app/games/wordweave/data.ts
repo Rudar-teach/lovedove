@@ -24,7 +24,7 @@ export const WEAVE_PUZZLES: WeavePuzzle[] = [
   },
   {
     word: 'KISSYDUCK',
-    grid: 'KISTABSSYOQFDDRXCNCMHPEK',
+    grid: 'KISSYDSSYDUCKDUCKLOCAKESK',
     path: [0, 1, 6, 7, 8, 13, 14, 19, 24],
     emoji: '🦆',
   },

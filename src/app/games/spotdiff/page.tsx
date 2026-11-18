@@ -402,7 +402,7 @@ export default function SpotDiffPage() {
 
           {/* countdown overlay */}
           {phase === 'countdown' && (
-            <div className="absolute inset-0 z-30 bg-white/85 backdrop-blur-sm rounded-3xl flex flex-col items-center justify-center">
+            <div className="absolute inset-0 z-30 bg-white rounded-3xl flex flex-col items-center justify-center">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={countdown}
@@ -423,7 +423,7 @@ export default function SpotDiffPage() {
 
           {/* paused overlay */}
           {paused && (
-            <div className="absolute inset-0 z-40 bg-white/90 backdrop-blur rounded-3xl flex flex-col items-center justify-center">
+            <div className="absolute inset-0 z-40 bg-white rounded-3xl flex flex-col items-center justify-center">
               <Pause className="w-12 h-12 text-pink-400 mb-3" />
               <p className="text-pink-700 font-bold text-xl">Paused 🙈</p>
               <p className="text-pink-700/60 text-sm">Come back to the tab to keep peeking!</p>

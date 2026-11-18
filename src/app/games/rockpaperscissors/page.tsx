@@ -7,7 +7,7 @@ import Link from 'next/link';
 import TiltCard from '@/components/3d/TiltCard';
 import Button from '@/components/ui/Button';
 
-type Turn = 'start' | 'p1pick' | 'p1guess' | 'p2pick' | 'p2guess' | 'result';
+type Turn = 'start' | 'p1pick' | 'p2pick' | 'result';
 
 export default function RockPaperScissorsPage() {
   const [turn, setTurn] = useState<Turn>('start');
@@ -41,6 +41,9 @@ export default function RockPaperScissorsPage() {
     if (round >= totalRounds) {
       setTurn('result');
     } else {
+      setRound(r => r + 1);
+      setP1Choice('');
+      setP2Choice('');
       setTurn('p1pick');
     }
   };
@@ -51,14 +54,6 @@ export default function RockPaperScissorsPage() {
     setP2Score(0);
     setRound(1);
     setHistory([]);
-    setLastResult('');
-    setTurn('p1pick');
-  };
-
-  const nextRound = () => {
-    setRound(r => r + 1);
-    setP1Choice('');
-    setP2Choice('');
     setLastResult('');
     setTurn('p1pick');
   };
@@ -120,33 +115,17 @@ export default function RockPaperScissorsPage() {
               </motion.div>
             )}
 
-            {(turn === 'p1guess' || turn === 'p2guess') && (
-              <motion.div key="guess" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                <p className="text-center mb-4 text-lg font-semibold text-gray-700">
-                  {turn === 'p1guess' ? '💙 Player 2 - What will Player 1 pick?' : '💗 Player 1 - What will Player 2 pick?'}
-                </p>
-                {renderChoiceButtons(turn === 'p1guess' ? 'p1' : 'p2', true)}
-                <p className="text-center text-sm text-gray-500 mt-3">Hidden pick made!</p>
-                {lastResult && <p className="text-center text-lg font-bold text-primary-600 mt-2">{lastResult}</p>}
-              </motion.div>
-            )}
           </AnimatePresence>
 
           {turn === 'p1pick' && p1Choice && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center mt-4">
-              <Button onClick={() => { setTurn('p1guess'); setP2Choice(''); }} variant="outline">Next: Player 2 →</Button>
-            </motion.div>
-          )}
-
-          {turn === 'p1guess' && p2Choice && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center mt-4">
-              <Button onClick={playRound} variant="primary" size="lg">Reveal! 🎭</Button>
+              <Button onClick={() => setTurn('p2pick')} variant="outline">Next: Player 2 →</Button>
             </motion.div>
           )}
 
           {turn === 'p2pick' && p2Choice && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center mt-4">
-              <Button onClick={nextRound} variant="primary">Next Round →</Button>
+              <Button onClick={playRound} variant="primary" size="lg">Reveal! 🎭</Button>
             </motion.div>
           )}
 

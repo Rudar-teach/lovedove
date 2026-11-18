@@ -91,21 +91,29 @@ export default function TriviaBattlePage() {
     timerRef.current = setInterval(() => {
       setTimer(t => {
         if (t <= 1) {
-          clearInterval(timerRef.current!);
-          handleTimeout();
+          if (timerRef.current) clearInterval(timerRef.current);
           return 0;
         }
         return t - 1;
       });
     }, 1000);
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+      timerRef.current = null;
+    };
   }, [phase, showResult, currentQ]);
+
+  // Fire handleTimeout once when the timer hits 0, without running it inside
+  // the setTimer updater (updater side effects double-fire under StrictMode).
+  useEffect(() => {
+    if (phase !== 'playing' || showResult || timer !== 0) return;
+    handleTimeout();
+  }, [phase, showResult, timer]);
 
   const handleTimeout = () => {
     setSelected(null);
     setShowResult(true);
     setStreak(0);
-    setTimeout(() => advanceQuestion(), 1500);
   };
 
   const handleAnswer = (idx: number) => {
@@ -115,15 +123,12 @@ export default function TriviaBattlePage() {
     if (idx === questions[currentQ]?.answer) {
       const bonus = streak * 10;
       setScore(s => s + (questions[currentQ]?.points || 100) + bonus);
-      setStreak(st => {
-        const ns = st + 1;
-        setBestStreak(bs => Math.max(bs, ns));
-        return ns;
-      });
+      const ns = streak + 1;
+      setStreak(ns);
+      setBestStreak(bs => Math.max(bs, ns));
     } else {
       setStreak(0);
     }
-    setTimeout(() => advanceQuestion(), 1500);
   };
 
   const advanceQuestion = () => {

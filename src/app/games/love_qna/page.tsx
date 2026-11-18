@@ -76,7 +76,7 @@ export default function LoveQnAPage() {
 
   useEffect(() => {
     if (!timerActive) return;
-    if (timeLeft <= 0) { setTimerActive(false); setAnswered(true); return; }
+    if (timeLeft <= 0) { setTimerActive(false); setAnswered(true); setLastPts(0); return; }
     const t = setTimeout(() => setTimeLeft(t => t - 1), 1000);
     return () => clearTimeout(t);
   }, [timeLeft, timerActive]);
@@ -90,14 +90,14 @@ export default function LoveQnAPage() {
     setMaxStreak(0);
     setLastPts(0);
     setAnswered(false);
-    setTimerActive(false);
     setCurrent(shuffled[0] || null);
     setTimeLeft(15);
+    setTimerActive(true);
     setPhase('playing');
   };
 
   const answerYes = () => {
-    if (!current) return;
+    if (!current || answered) return;
     setAnswered(true);
     setTimerActive(false);
     setStreak(s => s + 1);
@@ -115,8 +115,8 @@ export default function LoveQnAPage() {
       setQueue(newQueue);
       setCurrent(newQueue[0]);
       setAnswered(false);
-      setTimerActive(false);
       setTimeLeft(15);
+      setTimerActive(true);
     }
   };
 
@@ -180,7 +180,7 @@ export default function LoveQnAPage() {
                     </div>
                   ) : (
                     <div className="text-center">
-                      <p className="text-pink-600 font-semibold mb-4">+{10 + streak * 5 + Math.floor(timeLeft / 3) * 2} points! Great answer! 💕</p>
+                      <p className="text-pink-600 font-semibold mb-4">+{lastPts} points! Great answer! 💕</p>
                       <button onClick={nextQuestion} className="bg-rose-500 text-white px-6 py-3 rounded-full font-semibold hover:scale-105 transition">
                         {queue.length > 1 ? 'Next Question' : 'See Results'}
                       </button>

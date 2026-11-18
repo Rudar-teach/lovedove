@@ -233,6 +233,10 @@ export default function SpicyGameRenderer({ game, onBack }: { game: SpicyGameDef
         {step.type === 'charades' && revealCharade && step.options && (
           <div className="p-4 rounded-xl bg-pink-500/20 border border-pink-400/30">
             <p className="text-white font-bold">Answer: {step.options[0]}</p>
+            <div className="flex items-center justify-between pt-2">
+              <span className="text-xs text-purple-300">Good guess attempt!</span>
+              <button onClick={next} className="px-5 py-2 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-xl font-bold hover:shadow-lg transition-all flex items-center gap-1">Continue <ChevronRight className="w-4 h-4" /></button>
+            </div>
           </div>
         )}
 
@@ -257,6 +261,15 @@ export default function SpicyGameRenderer({ game, onBack }: { game: SpicyGameDef
           </div>
         )}
 
+        {/* Defensive: a 'question' step with no options still needs a way to
+            advance — never strand the UI. */}
+        {step.type === 'question' && !step.options && !showResult && (
+          <div className="flex gap-2">
+            <button onClick={() => { setScore(s => s + 5); setShowResult(true); }} className="px-4 py-2 bg-pink-500 text-white rounded-xl font-bold hover:bg-pink-600 transition-all">I answered</button>
+            <button onClick={() => setShowResult(true)} className="px-4 py-2 bg-white/10 text-white rounded-xl font-bold hover:bg-white/20 transition-all">Pass</button>
+          </div>
+        )}
+
         {step.type === 'truth' && !step.options && !showResult && (
           <div className="flex gap-2">
             <button onClick={() => { setScore(s => s + 5); setShowResult(true); }} className="px-4 py-2 bg-pink-500 text-white rounded-xl font-bold hover:bg-pink-600 transition-all">I answered</button>
@@ -275,9 +288,9 @@ export default function SpicyGameRenderer({ game, onBack }: { game: SpicyGameDef
           <p className="text-sm text-pink-300">{selected === 0 ? step.aWin : step.bWin}</p>
         )}
 
-        {showResult && (
+        {(showResult || reactionDone) && (
           <div className="flex items-center justify-between pt-2">
-            <span className="text-sm text-purple-300">{isCorrect() ? '+points!' : ''}</span>
+            <span className="text-sm text-purple-300">{(isCorrect() || step.type === 'charades') && showResult ? '+points!' : ''}</span>
             {idx < steps.length - 1 ? (
               <button onClick={next} className="px-5 py-2 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-xl font-bold hover:shadow-lg transition-all flex items-center gap-1">Next <ChevronRight className="w-4 h-4" /></button>
             ) : (
@@ -301,7 +314,7 @@ export default function SpicyGameRenderer({ game, onBack }: { game: SpicyGameDef
         </div>
 
         <div className="mb-6 h-1.5 bg-white/10 rounded-full overflow-hidden">
-          <motion.div className="h-full bg-gradient-to-r from-pink-500 to-rose-500" animate={{ width: `${Math.min(100, progress + (showResult ? 100 / steps.length : 0))}%` }} transition={{ duration: 0.3 }} />
+          <motion.div className="h-full bg-gradient-to-r from-pink-500 to-rose-500" animate={{ width: `${Math.min(100, progress + ((showResult || reactionDone || (step?.type === 'charades' && revealCharade)) ? 100 / steps.length : 0))}%` }} transition={{ duration: 0.3 }} />
         </div>
 
         <div className="bg-white/5 rounded-2xl p-6 border border-purple-500/20 min-h-[300px] flex flex-col">

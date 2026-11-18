@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Heart, Play, RotateCcw, Sparkles } from 'lucide-react';
 import Link from 'next/link';
@@ -34,7 +34,6 @@ export default function RelationshipRiddlesPage() {
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [feedback, setFeedback] = useState('');
-  const timerRef = useRef<number | null>(null);
 
   const startGame = () => {
     const shuffled = [...RIDDLES].sort(() => Math.random() - 0.5).slice(0, 10);
@@ -50,20 +49,18 @@ export default function RelationshipRiddlesPage() {
 
   useEffect(() => {
     if (phase !== 'playing') return;
-    timerRef.current = window.setInterval(() => {
-      setTimeLeft(t => {
-        if (t <= 1) {
-          if (timerRef.current) clearInterval(timerRef.current);
-          setPhase('result');
-          return 0;
-        }
-        return t - 1;
-      });
+    const iv = window.setInterval(() => {
+      setTimeLeft((t) => Math.max(0, t - 1));
     }, 1000);
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+    return () => window.clearInterval(iv);
   }, [phase]);
 
+  useEffect(() => {
+    if (phase === 'playing' && timeLeft === 0) setPhase('result');
+  }, [timeLeft, phase]);
+
   const handleAnswer = (choice: string) => {
+    if (feedback) return;
     const correct = riddles[currentIdx].answer;
     if (choice === correct) {
       setScore(s => s + 10);

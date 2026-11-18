@@ -115,6 +115,11 @@ export const STATIC_GAMES: StaticGame[] = [
   { id: 's-wordweave', slug: 'wordweave', name: 'Word Weave', description: 'Weave a letter path to spell the word.', category: 'funny', emoji: '🧵', difficulty: 'medium', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/wordweave' },
   { id: 's-dontfry', slug: 'dontfry', name: "Don't Fry the Doves", description: 'Co-op hop across the hot floor without frying either dove.', category: 'funny', emoji: '🕊️', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/dontfry' },
   { id: 's-duckdash', slug: 'duckdash', name: 'Duckling Dash', description: 'Dodge the stream, reach the nest faster than your partner.', category: 'funny', emoji: '🦆', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/duckdash' },
+
+  // ── New relay & reveal games ───────────────────────────────────────
+  { id: 's-volleyball', slug: 'volleyball', name: 'Love Volley', description: 'A heart-ball volleys over the net — out-reflex your partner to five points.', category: 'funny', emoji: '🏐', difficulty: 'medium', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/volleyball' },
+  { id: 's-seventythree', slug: 'seventythree', name: '73 of Us', description: '73 statements about you two, secret reactions, big reveal — find your in-sync %.', category: 'romantic', emoji: '💞', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: true, play_count: 0, route_path: '/games/seventythree' },
+  { id: 's-loveyouknot', slug: 'loveyouknot', name: 'Love Knot', description: 'Co-op relay: alternate turns untangling a string of rotatable loops, three knots deep.', category: 'funny', emoji: '🪢', difficulty: 'medium', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/loveyouknot' },
 ];
 
 export default STATIC_GAMES;

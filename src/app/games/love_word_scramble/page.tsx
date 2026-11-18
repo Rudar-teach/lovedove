@@ -60,11 +60,16 @@ export default function LoveWordScramblePage() {
   const intervalRef = useRef<any>(null);
 
   const startGame = () => {
-    let available = difficulty === 'easy' ? WORDS.filter(w => w.difficulty === 1) : difficulty === 'medium' ? WORDS.filter(w => w.difficulty <= 2) : [...WORDS];
-    const shuffled = available.sort(() => Math.random() - 0.5).slice(0, maxRounds);
-    setPool(shuffled); setScore(0); setRounds(0); setSkips(0); setHintsLeft(difficulty === 'easy' ? 3 : 2); setAnswer('');
+    // Easy has only 3 difficulty-1 words, so all difficulties draw from the
+    // full 15-word pool and are capped at maxRounds — otherwise the easy
+    // mode could only offer 3 rounds instead of 10.
+    const available = [...WORDS];
+    const shuffled = available.sort(() => Math.random() - 0.5);
+    const rounds = Math.min(maxRounds, shuffled.length);
+    const pool: Word[] = shuffled.slice(0, rounds);
+    setPool(pool); setScore(0); setRounds(0); setSkips(0); setHintsLeft(difficulty === 'easy' ? 3 : 2); setAnswer('');
     setTimer(timeLimit); setTimerOn(false);
-    nextWord(shuffled);
+    nextWord(pool);
     setPhase('playing');
   };
 

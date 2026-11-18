@@ -14,10 +14,12 @@ export default function SpicyGamePage() {
   const game = SPICY_GAMES.find(g => g.slug === slug);
 
   useEffect(() => {
+    // spicy_duo is a two-device game — it has its own dedicated route.
+    if (slug === 'spicy_duo') { router.replace('/games/spicy/spicy_duo'); return; }
     if (!game) router.replace('/games/spicy');
-  }, [game, router]);
+  }, [game, router, slug]);
 
-  if (!game) {
+  if (!game || slug === 'spicy_duo') {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-950 to-black flex items-center justify-center">
         <div className="text-center text-white">

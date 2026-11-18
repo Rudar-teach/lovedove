@@ -61,7 +61,8 @@ export default function LoveLanguageTest() {
     setSelected(idx);
     setScores(s => {
       const ns = [...s];
-      QUESTIONS[current].languages.forEach(lang => { ns[lang]++; });
+      const lang = QUESTIONS[current].languages[idx];
+      if (lang !== undefined) ns[lang]++;
       return ns;
     });
     setShowNext(true);

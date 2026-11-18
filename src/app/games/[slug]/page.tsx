@@ -19,6 +19,8 @@ import {
   respondToPlayInvite,
   FriendRelation,
 } from '@/lib/social';
+import BollywoodGame from '@/components/games/BollywoodGame';
+import { CATCHALL_GAME_DEFS } from './gameDefs';
 
 const gameData: Record<string, { name: string; icon: string; desc: string; gradient: string; category: string; players: string; color: string }> = {
   tictactoe: { name: 'Tic-Tac-Toe', icon: '⭕❌', desc: 'Classic strategy', gradient: 'from-pink-400 to-rose-500', category: 'Classic', players: '2 Players', color: '#ec4899' },
@@ -460,6 +462,25 @@ export default function GamePage() {
                       <p className="text-xs text-gray-500 mt-3">
                         They will get a notification. The game starts automatically when they accept.
                       </p>
+
+                      {/* ── Solo / pass-and-play start ───────────────── */}
+                      <div className="flex items-center gap-3 my-5">
+                        <div className="h-px flex-1 bg-rose-100" />
+                        <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">or</span>
+                        <div className="h-px flex-1 bg-rose-100" />
+                      </div>
+                      <motion.button
+                        onClick={startGame}
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        className="px-8 sm:px-12 py-3.5 sm:py-4 rounded-2xl font-bold text-base sm:text-lg shadow-xl transition-all flex items-center gap-2 mx-auto bg-gradient-to-r from-pink-500 to-rose-500 text-white hover:shadow-2xl"
+                      >
+                        <Play className="w-5 h-5" />
+                        Play Now
+                      </motion.button>
+                      <p className="text-xs text-gray-500 mt-3">
+                        No friends yet? Play on this device and share the session code with your partner.
+                      </p>
                     </>
                   )}
                 </GlassCard>
@@ -469,7 +490,11 @@ export default function GamePage() {
                 <GlassCard glow="pink" className="p-6 sm:p-10 text-center">
                   <div className="text-6xl sm:text-8xl mb-4 sm:mb-6">{game.icon}</div>
                   <h2 className="text-2xl sm:text-3xl font-display font-black text-gray-900 mb-3 sm:mb-4">{game.name}</h2>
-                  <p className="text-gray-600 mb-4 sm:mb-6">You're playing with {invitedFriendName}!</p>
+                  <p className="text-gray-600 mb-4 sm:mb-6">
+                    {invitedFriendId
+                      ? `You're playing with ${invitedFriendName}!`
+                      : 'Pass & play on this device — share the code with your partner.'}
+                  </p>
 
                   <div className="bg-gradient-to-r from-pink-500 to-rose-500 text-pink-700 text-3xl sm:text-5xl font-black tracking-widest px-6 sm:px-10 py-4 sm:py-6 rounded-2xl mb-4 sm:mb-6 inline-block shadow-2xl">
                     {sessionCode}
@@ -491,12 +516,18 @@ export default function GamePage() {
                     </div>
                   </div>
 
-                  <div className="mt-6 sm:mt-8 p-4 bg-amber-50 rounded-xl border border-amber-100">
-                    <p className="text-amber-700 text-sm">
-                      <Sparkles className="w-4 h-4 inline mr-1" />
-                      Game content coming soon! The session system is ready.
-                    </p>
-                  </div>
+                  {CATCHALL_GAME_DEFS[slug] ? (
+                    <div className="mt-6 sm:mt-8 text-left">
+                      <BollywoodGame game={CATCHALL_GAME_DEFS[slug]} />
+                    </div>
+                  ) : (
+                    <div className="mt-6 sm:mt-8 p-4 bg-amber-50 rounded-xl border border-amber-100">
+                      <p className="text-amber-700 text-sm">
+                        <Sparkles className="w-4 h-4 inline mr-1" />
+                        Game content coming soon! The session system is ready.
+                      </p>
+                    </div>
+                  )}
                 </GlassCard>
               </CinematicReveal>
             )}

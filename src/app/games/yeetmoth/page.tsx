@@ -490,7 +490,7 @@ export default function YeetMothPage() {
             </AnimatePresence>
 
             {phase === 'countdown' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/70 backdrop-blur-[2px]">
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-white">
                 <p className="text-pink-500 font-semibold mb-2">
                   {dutyName}, defend your wall & yeet!
                 </p>

@@ -41,7 +41,6 @@ export default function CoupleQuizPage() {
   const [currentQ, setCurrentQ] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
-  const [answers, setAnswers] = useState<boolean[]>([]);
   const [best, setBest] = useState(0);
   const [showResult, setShowResult] = useState(false);
   const [questions, setQuestions] = useState<typeof QUESTIONS>([]);
@@ -60,7 +59,6 @@ export default function CoupleQuizPage() {
     setCurrentQ(0);
     setSelected(null);
     setScore(0);
-    setAnswers([]);
     setShowResult(false);
     setState('playing');
   }, [generateQuestions]);
@@ -71,10 +69,9 @@ export default function CoupleQuizPage() {
     if (currentQ >= questions.length - 1) {
       setTimeout(() => {
         setState('finished');
-        const finalScore = score + (selected === questions[currentQ].answer ? 10 : 0);
-        if (finalScore > best) {
-          setBest(finalScore);
-          localStorage.setItem('couplequiz_best', String(finalScore));
+        if (score > best) {
+          setBest(score);
+          localStorage.setItem('couplequiz_best', String(score));
         }
       }, 1200);
     } else {
@@ -102,16 +99,16 @@ export default function CoupleQuizPage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white/10 backdrop-blur-lg rounded-3xl p-6 shadow-2xl"
+            className="bg-white rounded-3xl p-6 shadow-2xl border border-pink-100"
           >
             <div className="flex justify-between items-center mb-4">
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Score</div>
-                <div className="text-xl font-bold text-white">{score}</div>
+                <div className="text-xl font-bold text-gray-900">{score}</div>
               </div>
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Question</div>
-                <div className="text-xl font-bold text-white">{questions.length > 0 ? `${currentQ + 1}/${questions.length}` : '-'}</div>
+                <div className="text-xl font-bold text-gray-900">{questions.length > 0 ? `${currentQ + 1}/${questions.length}` : '-'}</div>
               </div>
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Best</div>
@@ -146,15 +143,15 @@ export default function CoupleQuizPage() {
                 animate={{ opacity: 1, x: 0 }}
                 className="space-y-4"
               >
-                <h3 className="text-xl font-bold text-white">{questions[currentQ].q}</h3>
+                <h3 className="text-xl font-bold text-gray-900">{questions[currentQ].q}</h3>
 
                 <div className="space-y-2">
                   {questions[currentQ].options.map((opt, idx) => {
-                    let bg = 'bg-white/10 hover:bg-white/20';
+                    let bg = 'bg-white hover:bg-pink-50 border border-pink-100';
                     if (showResult) {
-                      if (idx === questions[currentQ].answer) bg = 'bg-green-500/30 border border-green-400';
-                      else if (idx === selected && idx !== questions[currentQ].answer) bg = 'bg-red-500/30 border border-red-400';
-                      else bg = 'bg-white/5 opacity-50';
+                      if (idx === questions[currentQ].answer) bg = 'bg-green-50 border border-green-400';
+                      else if (idx === selected && idx !== questions[currentQ].answer) bg = 'bg-red-50 border border-red-400';
+                      else bg = 'bg-white opacity-50 border border-pink-100';
                     }
                     return (
                       <button
@@ -163,16 +160,14 @@ export default function CoupleQuizPage() {
                           if (selected === null) {
                             setSelected(idx);
                             setShowResult(true);
-                            const correct = idx === questions[currentQ].answer;
-                            if (correct) setScore((s) => s + 10);
-                            setAnswers((a) => [...a, correct]);
+                            if (idx === questions[currentQ].answer) setScore((s) => s + 10);
                           }
                         }}
                         disabled={selected !== null}
-                        className={`w-full p-4 rounded-xl text-left text-white font-medium transition-all ${bg}`}
+                        className={`w-full p-4 rounded-xl text-left text-gray-800 font-medium transition-all ${bg}`}
                       >
                         <div className="flex items-center gap-3">
-                          <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-sm font-bold">
+                          <span className="w-8 h-8 rounded-full bg-pink-100 text-pink-700 flex items-center justify-center text-sm font-bold">
                             {String.fromCharCode(65 + idx)}
                           </span>
                           <span>{opt}</span>
@@ -197,7 +192,7 @@ export default function CoupleQuizPage() {
                       {score >= 80 ? '🏆 Soulmates!' : score >= 50 ? '💖 Great Match!' : '💕 Getting There!'}
                     </h2>
                     <p className="text-pink-700/70">
-                      {answers.filter((a) => a).length}/{answers.length} correct
+                      {score / 10}/{questions.length} correct
                     </p>
                   </div>
                   <button

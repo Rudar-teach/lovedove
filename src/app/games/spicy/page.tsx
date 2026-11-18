@@ -1,11 +1,19 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { motion } from 'framer-motion';
-import { Search, Play, Flame, Film, Clapperboard, ArrowLeft } from 'lucide-react';
+import { Search, Play, Flame, Film, Clapperboard, ArrowLeft, Users } from 'lucide-react';
 import { SPICY_GAMES } from '@/lib/spicyGames';
+import { supabase } from '@/lib/supabase';
+import { sendPlayInvite, pairId, respondToPlayInvite } from '@/lib/social';
+import FriendPanel, { Friend } from '@/components/games/FriendPanel';
 import GameArt from '@/components/games/GameArt';
+import toast from 'react-hot-toast';
+
+type WaitingInvite = { name: string; matchId: string; inviteId: string };
 
 type SpicyCategory = 'all' | 'Spicy' | 'Truth' | 'Dare' | 'Romance' | 'Party' | 'Couple';
 
@@ -20,8 +28,82 @@ const CATEGORIES: { id: SpicyCategory; label: string; emoji: string }[] = [
 ];
 
 export default function SpicyGamesPage() {
+  const router = useRouter();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<SpicyCategory>('all');
+
+  // ── "Play with friend" (Spicy Duo two-device invite) ──
+  const [friendOpen, setFriendOpen] = useState(false);
+  const [waiting, setWaiting] = useState<WaitingInvite | null>(null);
+  const watchChannelRef = useRef<RealtimeChannel | null>(null);
+  const cancelingRef = useRef(false);
+
+  const stopWatching = () => {
+    if (watchChannelRef.current) {
+      void supabase.removeChannel(watchChannelRef.current);
+      watchChannelRef.current = null;
+    }
+  };
+  useEffect(() => () => stopWatching(), []);
+
+  /** Watch our sent spicy_duo invite; on accept, enter the shared room. */
+  const startWatching = (inviteId: string, matchId: string, friendName: string) => {
+    stopWatching();
+    cancelingRef.current = false;
+    const channel = supabase.channel(`play-invite-watch-${inviteId}`);
+    channel
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'play_invites', filter: `id=eq.${inviteId}` },
+        (payload: { new?: { status?: string } }) => {
+          const status = payload.new?.status;
+          if (status === 'accepted') {
+            stopWatching();
+            setWaiting(null);
+            toast.success(`Let's go! Spicy Duo with ${friendName} 💞`);
+            router.push(`/play-together/${matchId}?g=spicy_duo`);
+          } else if (status === 'declined' || status === 'expired') {
+            if (cancelingRef.current) return; // we declined it ourselves — stay quiet
+            stopWatching();
+            setWaiting(null);
+            toast(`${friendName} declined the invite.`);
+          }
+        }
+      )
+      .subscribe();
+    watchChannelRef.current = channel;
+  };
+
+  const inviteToRoom = async (f: Friend) => {
+    const { data: { user: me } } = await supabase.auth.getUser();
+    if (!me) {
+      toast(`Sign in to invite ${f.name} to Spicy Duo.`);
+      setFriendOpen(false);
+      return;
+    }
+    const res = await sendPlayInvite(me.id, f.id, 'spicy_duo');
+    if (!res.ok) {
+      toast.error(res.error || 'Could not send the invite');
+      return;
+    }
+    const matchId = pairId(me.id, f.id);
+    setFriendOpen(false);
+    if (res.inviteId) {
+      setWaiting({ name: f.name, matchId, inviteId: res.inviteId });
+      toast(`Waiting for ${f.name} to accept…`);
+      startWatching(res.inviteId, matchId, f.name);
+    } else {
+      // Could not read back the invite id — still send the friend into the room.
+      router.push(`/play-together/${matchId}?g=spicy_duo`);
+    }
+  };
+
+  const cancelWaiting = () => {
+    cancelingRef.current = true;
+    if (waiting) void respondToPlayInvite(waiting.inviteId, false);
+    stopWatching();
+    setWaiting(null);
+  };
 
   const filtered = useMemo(() => {
     let games = SPICY_GAMES;
@@ -60,8 +142,24 @@ export default function SpicyGamesPage() {
             <div className="text-xs font-bold uppercase tracking-widest text-white/70 mb-1">18+ Only</div>
             <h2 className="text-3xl sm:text-4xl font-black mb-2">Spicy Games</h2>
             <p className="text-white/80 text-sm max-w-xl">Truths, dares, quizzes, and challenges for couples who want to turn up the heat.</p>
+            <button
+              onClick={() => setFriendOpen(true)}
+              disabled={!!waiting}
+              className="mt-4 inline-flex items-center gap-2 px-5 py-3 bg-white text-gray-900 font-black rounded-2xl shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all disabled:opacity-50 disabled:hover:scale-100"
+            >
+              <Users className="w-5 h-5 text-pink-600" />
+              {waiting ? `Waiting for ${waiting.name} to accept…` : 'PLAY WITH FRIEND'}
+            </button>
           </div>
         </div>
+
+        {waiting && (
+          <div className="flex items-center gap-3 px-4 py-3 bg-white/10 rounded-2xl border border-purple-500/30 mb-8 text-sm font-bold text-purple-100">
+            <span className="inline-block w-3 h-3 rounded-full bg-pink-400 animate-pulse" />
+            Waiting for {waiting.name} to accept…
+            <button onClick={cancelWaiting} className="ml-auto text-purple-300 hover:text-pink-300 font-bold">Cancel</button>
+          </div>
+        )}
 
         <div className="bg-white/5 backdrop-blur rounded-2xl p-4 mb-8 border border-purple-500/20">
           <div className="flex flex-col md:flex-row gap-4">
@@ -110,6 +208,14 @@ export default function SpicyGamesPage() {
           </div>
         )}
       </div>
+
+      <FriendPanel
+        gameName="Spicy Duo — Live Answers"
+        gameSlug="spicy_duo"
+        open={friendOpen}
+        onClose={() => setFriendOpen(false)}
+        onPlayFriend={inviteToRoom}
+      />
     </div>
   );
 }

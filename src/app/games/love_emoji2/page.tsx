@@ -35,7 +35,7 @@ export default function LoveEmoji2() {
     if (gameState === 'playing' && timeLeft > 0) {
       const t = setTimeout(() => setTimeLeft(t => t - 1), 1000);
       return () => clearTimeout(t);
-    } else if (timeLeft === 0 && gameState === 'playing') {
+    } else if (timeLeft === 0 && gameState === 'playing' && !answered) {
       // Time's up: mark this question missed and move on instead of abandoning the quiz.
       setFeedback(`Time's up! It was "${shuffledEmojis[currentQ].a}"`);
       setAnswered(true);
@@ -59,7 +59,7 @@ export default function LoveEmoji2() {
     if (answered) return;
     const correct = shuffledEmojis[currentQ].a.toLowerCase();
     const guess = answer.trim().toLowerCase();
-    if (guess === correct || correct.includes(guess)) {
+    if (guess && (guess === correct || correct.includes(guess))) {
       setScore(s => s + 1);
       setFeedback('Correct! 🎉');
     } else {
@@ -77,6 +77,7 @@ export default function LoveEmoji2() {
       setShowHint(false);
       setFeedback('');
       setAnswered(false);
+      setTimeLeft(90);
     }
   };
   

@@ -125,6 +125,9 @@ export default function LoveMadLibsPage() {
 
   const submitAnswer = () => {
     if (!inputVal.trim()) return;
+    // Last blank already submitted and the story transition is pending:
+    // block a second submit so it can't double-advance or duplicate answers.
+    if (answers.length >= totalBlanks) return;
     const newAnswers = [...answers, inputVal.trim()];
     setAnswers(newAnswers);
     setScore(s => s + 10);
