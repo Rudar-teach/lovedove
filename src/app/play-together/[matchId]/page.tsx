@@ -349,7 +349,7 @@ function PlayTogetherRoom() {
           </div>
 
           {/* the two-device live-answer flow (own spicy broadcast channel) */}
-          <SpicyDuo pairId={myId ? matchId : null} />
+          <SpicyDuo pair={myId ? matchId : null} myId={myId} light />
         </div>
       </div>
     );

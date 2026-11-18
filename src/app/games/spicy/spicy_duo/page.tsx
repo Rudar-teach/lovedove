@@ -65,7 +65,7 @@ function SpicyDuoRoom() {
         </div>
 
         {pairId ? (
-          <SpicyDuo pairId={pairId} />
+          <SpicyDuo pair={pairId} />
         ) : (
           <div className="rounded-3xl border border-purple-500/30 bg-white/5 p-8 text-center text-white">
             <div className="text-4xl mb-3">🔗</div>
