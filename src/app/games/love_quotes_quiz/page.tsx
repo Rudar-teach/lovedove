@@ -115,7 +115,7 @@ export default function LoveQuotesQuiz() {
             </motion.div>
           )}
 
-          {gameState !== 'idle' && questions[current] && (
+          {gameState === 'playing' && questions[current] && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <p className="text-center text-sm font-medium text-gray-600 mb-4">
                 Q {current + 1}/{questions.length} • Score: {score}

@@ -79,12 +79,36 @@ const QUESTIONS: DuoQuestion[] = [
 
 type Phase = 'idle' | 'playing' | 'reveal' | 'done';
 
+/**
+ * Cross-tab partner sync (same device): open this page in a second tab,
+ * switch it to "I'm the partner", and pick a heart there — the choice is
+ * written to localStorage and delivered to the player tab via storage
+ * events. The stored value is `"<questionIndex>:<choice>"` so a late or
+ * early write only applies to the question it belongs to. With no partner
+ * tab around, `reveal` falls back to a simulated partner.
+ */
+const PARTNER_KEY = 'love-duo-partner-choice';
+
 export default function LoveDuoQuizPage() {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>('idle');
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<number | null>(null);
   const [partnerChoice, setPartnerChoice] = useState<number | null>(null);
+  const [partnerShown, setPartnerShown] = useState<number | null>(null);
+  const [partnerMode, setPartnerMode] = useState(false);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== PARTNER_KEY || e.newValue === null) return;
+      const [idx, ch] = e.newValue.split(':');
+      const numIdx = Number(idx);
+      const numCh = Number(ch);
+      if (numIdx === index && (numCh === 0 || numCh === 1 || numCh === 2)) setPartnerChoice(numCh);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [index]);
   const [chemistry, setChemistry] = useState(0);
   const [matches, setMatches] = useState(0);
   const [celebrated, setCelebrated] = useState(false);
@@ -96,6 +120,8 @@ export default function LoveDuoQuizPage() {
     setChemistry(0);
     setMatches(0);
     setCelebrated(false);
+    setPartnerChoice(null);
+    try { localStorage.removeItem(PARTNER_KEY); } catch { /* ignore */ }
     setPhase('playing');
   };
 

@@ -171,10 +171,10 @@ export default function LoveDaresEnhanced() {
               <div className="w-full h-3 bg-white/50 rounded-full mb-6 overflow-hidden">
                 <motion.div className="h-full bg-gradient-to-r from-red-500 to-pink-500 rounded-full" style={{ width: `${percent}%` }} />
               </div>
-              <div className={`bg-gradient-to-br ${COLORS[current.difficulty].grad} rounded-[2rem] shadow-2xl p-8 mb-4 text-pink-700 text-center`}>
+              <div className={`bg-gradient-to-br ${COLORS[current.difficulty].grad} rounded-[2rem] shadow-2xl p-8 mb-4 text-white text-center`}>
                 <span className="text-4xl block mb-3">{COLORS[current.difficulty].icon}</span>
                 <p className="text-xl font-black leading-relaxed mb-2">{current.text}</p>
-                <p className="text-sm text-pink-700/70">+{POINTS[current.difficulty]} pts{streak > 1 ? ` (+${streak * 5} bonus)` : ''}</p>
+                <p className="text-sm text-white/80">+{POINTS[current.difficulty]} pts{streak > 1 ? ` (+${streak * 5} bonus)` : ''}</p>
               </div>
               <div className="flex gap-2 justify-center mb-4">
                 {Object.entries(CATEGORY_META).map(([key, cat]) => (

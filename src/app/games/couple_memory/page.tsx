@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import { Heart, ArrowLeft, Trophy, Play, RotateCcw } from 'lucide-react';
+import { Heart, ArrowLeft, Play, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 
 

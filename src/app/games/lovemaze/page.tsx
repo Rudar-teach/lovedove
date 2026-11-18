@@ -48,18 +48,23 @@ export default function LoveMazePage() {
   const timerRef = useRef<number | null>(null);
   const startRef = useRef<number>(0);
 
-  const resetTimer = useCallback(() => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    startRef.current = Date.now();
-    timerRef.current = window.setInterval(() => {
-      setTime1(t => Math.floor((Date.now() - startRef.current) / 1000));
-      setTime2(t => Math.floor((Date.now() - startRef.current) / 1000));
-    }, 1000);
-  }, []);
-
   const stopTimer = useCallback(() => {
     if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
   }, []);
+
+  // Timer belongs to the round being played: only the current round's
+  // clock is ticked, otherwise both players' times collapse to the same
+  // value and the win/lose comparison on the result screen is meaningless.
+  const roundRef = useRef<'p1' | 'p2'>('p1');
+  const startTimer = useCallback((round: 'p1' | 'p2') => {
+    stopTimer();
+    roundRef.current = round;
+    startRef.current = Date.now();
+    timerRef.current = window.setInterval(() => {
+      const s = Math.floor((Date.now() - startRef.current) / 1000);
+      if (roundRef.current === 'p1') setTime1(s); else setTime2(s);
+    }, 1000);
+  }, [stopTimer]);
 
   const setupMaze = useCallback(() => {
     const m1 = generateMaze(rows, cols);
@@ -74,11 +79,15 @@ export default function LoveMazePage() {
 
   const startGame = () => {
     setupMaze();
-    resetTimer();
+    startTimer('p1');
     setTime1(0);
     setTime2(0);
     setPhase('p1');
   };
+
+  useEffect(() => {
+    return () => stopTimer();
+  }, [stopTimer]);
 
   useEffect(() => {
     if (phase === 'p1' || phase === 'p2') {
@@ -97,12 +106,12 @@ export default function LoveMazePage() {
             setSteps1(s => s + 1);
             if (nx === cols - 2 && ny === rows - 2) {
               stopTimer();
-              setTime1(t => Math.floor((Date.now() - startRef.current) / 1000));
+              setTime1(Math.floor((Date.now() - startRef.current) / 1000));
               setTimeout(() => {
                 setupMaze();
                 setPos2({ x: 1, y: 1 });
                 setSteps2(0);
-                resetTimer();
+                startTimer('p2');
                 setTime2(0);
                 setPhase('p2');
               }, 1500);
@@ -115,7 +124,7 @@ export default function LoveMazePage() {
             setSteps2(s => s + 1);
             if (nx === cols - 2 && ny === rows - 2) {
               stopTimer();
-              setTime2(t => Math.floor((Date.now() - startRef.current) / 1000));
+              setTime2(Math.floor((Date.now() - startRef.current) / 1000));
               setPhase('result');
             }
           }
@@ -124,7 +133,7 @@ export default function LoveMazePage() {
       window.addEventListener('keydown', handleKey);
       return () => window.removeEventListener('keydown', handleKey);
     }
-  }, [phase, pos1, pos2, maze1, maze2, cols, rows, setupMaze, resetTimer, stopTimer]);
+  }, [phase, pos1, pos2, maze1, maze2, cols, rows, setupMaze, startTimer, stopTimer]);
 
   const atGoal1 = pos1.x === cols - 2 && pos1.y === rows - 2;
   const atGoal2 = pos2.x === cols - 2 && pos2.y === rows - 2;
@@ -203,10 +212,10 @@ export default function LoveMazePage() {
                       else { setPos2({ x: nx, y: ny }); setSteps2(s => s + 1); }
                       if (nx === cols - 2 && ny === rows - 2) {
                         stopTimer();
-                        if (phase === 'p1') setTime1(t => Math.floor((Date.now() - startRef.current) / 1000));
-                        else { setTime2(t => Math.floor((Date.now() - startRef.current) / 1000)); setPhase('result'); }
+                        if (phase === 'p1') setTime1(Math.floor((Date.now() - startRef.current) / 1000));
+                        else { setTime2(Math.floor((Date.now() - startRef.current) / 1000)); setPhase('result'); }
                         if (phase === 'p1') {
-                          setTimeout(() => { setupMaze(); setPos2({ x: 1, y: 1 }); setSteps2(0); resetTimer(); setTime2(0); setPhase('p2'); }, 1500);
+                          setTimeout(() => { setupMaze(); setPos2({ x: 1, y: 1 }); setSteps2(0); startTimer('p2'); setTime2(0); setPhase('p2'); }, 1500);
                         }
                       }
                     }

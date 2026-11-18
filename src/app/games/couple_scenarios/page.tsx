@@ -104,16 +104,18 @@ export default function CoupleScenariosPage() {
 
   const handleChoice = (idx: number) => {
     if (selected !== null) return;
+    const pts = scenarios[currentS].choices[idx].points;
+    const newScore = score + pts;
     setSelected(idx);
-    setScore((s) => s + scenarios[currentS].choices[idx].points);
+    setScore(newScore);
     setShowResult(true);
 
     setTimeout(() => {
       if (currentS >= scenarios.length - 1) {
         setState('finished');
-        if (score + scenarios[currentS].choices[idx].points > best) {
-          setBest(score + scenarios[currentS].choices[idx].points);
-          localStorage.setItem('scenarios_best', String(score + scenarios[currentS].choices[idx].points));
+        if (newScore > best) {
+          setBest(newScore);
+          localStorage.setItem('scenarios_best', String(newScore));
         }
       } else {
         setCurrentS((s) => s + 1);

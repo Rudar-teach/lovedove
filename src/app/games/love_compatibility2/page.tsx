@@ -75,8 +75,10 @@ export default function LoveCompatibility2() {
   };
 
   const handleAnswer = (optionIndex: number) => {
+    const p1 = phase === 'p1' ? [...player1Answers, optionIndex] : player1Answers;
+    const p2 = phase === 'p2' ? [...player2Answers, optionIndex] : player2Answers;
     if (phase === 'p1') {
-      setPlayer1Answers(prev => [...prev, optionIndex]);
+      setPlayer1Answers(p1);
       setTimeout(() => {
         if (current < COMPAT_QUESTIONS.length - 1) {
           setCurrent(c => c + 1);
@@ -86,12 +88,12 @@ export default function LoveCompatibility2() {
         }
       }, 400);
     } else {
-      setPlayer2Answers(prev => [...prev, optionIndex]);
+      setPlayer2Answers(p2);
       setTimeout(() => {
         if (current < COMPAT_QUESTIONS.length - 1) {
           setCurrent(c => c + 1);
         } else {
-          calculateCompatibility();
+          calculateCompatibility(p1, p2);
           setPhase('result');
           setGameState('finished');
         }
@@ -99,10 +101,10 @@ export default function LoveCompatibility2() {
     }
   };
 
-  const calculateCompatibility = () => {
+  const calculateCompatibility = (p1: number[], p2: number[]) => {
     let matches = 0;
-    for (let i = 0; i < COMPAT_QUESTIONS.length; i++) {
-      if (player1Answers[i] === player2Answers[i]) {
+    for (let i = 0; i < Math.min(p1.length, p2.length, COMPAT_QUESTIONS.length); i++) {
+      if (p1[i] === p2[i]) {
         matches++;
       }
     }

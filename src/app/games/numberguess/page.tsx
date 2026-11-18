@@ -51,11 +51,14 @@ export default function NumberGuessPage() {
     if (isNaN(g) || g < 1 || g > 100) return;
     if (g === number2) {
       setHistory2(prev => [...prev, { guess: g, hint: '🎉 Correct!' }]);
-      const a1 = history1.length + 1;
-      const a2 = history2.length + 1;
-      if (a1 < a2) setResult(`💙 Player 1 wins in ${a1} vs ${a2} guesses!`);
-      else if (a2 < a1) setResult(`💗 Player 2 wins in ${a2} vs ${a1} guesses!`);
-      else setResult(`🤝 Tie! Both needed ${a1} guesses!`);
+      // P2 guessed P1's number (history1 already holds P2's final correct
+      // guess); P1 guessed P2's number (the correct entry is being added
+      // above, so +1). Fewer guesses wins.
+      const p2Total = history1.length;
+      const p1Total = history2.length + 1;
+      if (p2Total < p1Total) setResult(`💗 Player 2 wins in ${p2Total} vs ${p1Total} guesses!`);
+      else if (p1Total < p2Total) setResult(`💙 Player 1 wins in ${p1Total} vs ${p2Total} guesses!`);
+      else setResult(`🤝 Tie! Both needed ${p1Total} guesses!`);
       setTurn('result');
     } else if (g < number2) {
       setHistory2(prev => [...prev, { guess: g, hint: '📈 Higher!' }]);

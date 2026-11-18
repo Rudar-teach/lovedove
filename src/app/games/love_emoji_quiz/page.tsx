@@ -37,8 +37,8 @@ export default function LoveEmojiQuiz() {
   const [questions, setQuestions] = useState<typeof EMOJI_QUIZ>([]);
 
   useEffect(() => { setQuestions([...EMOJI_QUIZ].sort(() => Math.random() - 0.5)); }, []);
-  const handleAnswer = (idx: number) => { setSelected(idx); setTimeout(() => { if (idx === questions[currentIndex]?.options.indexOf(questions[currentIndex].answer)) setScore(s => s + 10); setSelected(null); if (currentIndex < questions.length - 1) setCurrentIndex(i => i + 1); else setGameState('finished'); }, 600); };
-  const startGame = () => { setGameState('playing'); setCurrentIndex(0); setScore(0); setSelected(null); setQuestions(prev => [...prev].sort(() => Math.random() - 0.5)); };
+  const handleAnswer = (idx: number) => { if (selected !== null) return; const q = questions[currentIndex]; if (!q) return; setSelected(idx); setTimeout(() => { if (q.options[idx] === q.answer) setScore(s => s + 10); setSelected(null); if (currentIndex < questions.length - 1) setCurrentIndex(i => i + 1); else setGameState('finished'); }, 600); };
+  const startGame = () => { setGameState('playing'); setCurrentIndex(0); setScore(0); setSelected(null); setQuestions([...EMOJI_QUIZ].sort(() => Math.random() - 0.5)); };
 
   return (
       <div className="min-h-screen pb-20">

@@ -63,8 +63,17 @@ export default function CoupleMusicQuizPage() {
     setState('playing');
   }, []);
 
+  const handleSelect = (idx: number) => {
+    if (selected !== null || showResult) return;
+    if (!questions[currentQ]) return;
+    setSelected(idx);
+    setShowResult(true);
+    if (idx === questions[currentQ].answer) setScore((s) => s + 10);
+    setAnswers((a) => [...a, idx === questions[currentQ].answer]);
+  };
+
   useEffect(() => {
-    if (state !== 'playing' || selected === null || !showResult) return;
+    if (state !== 'playing' || selected === null || !showResult || !questions[currentQ]) return;
     if (currentQ >= questions.length - 1) {
       setTimeout(() => {
         setState('finished');
@@ -157,14 +166,8 @@ export default function CoupleMusicQuizPage() {
                     return (
                       <button
                         key={idx}
-                        onClick={() => {
-                          if (selected !== null) return;
-                          setSelected(idx);
-                          setShowResult(true);
-                          if (idx === questions[currentQ].answer) setScore((s) => s + 10);
-                          setAnswers((a) => [...a, idx === questions[currentQ].answer]);
-                        }}
-                        disabled={selected !== null}
+                        onClick={() => handleSelect(idx)}
+                        disabled={selected !== null || showResult}
                         className={`w-full p-4 rounded-xl text-left text-gray-800 font-medium transition-all ${bg}`}
                       >
                         <div className="flex items-center gap-3">

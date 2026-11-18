@@ -55,7 +55,7 @@ export default function LoveStory2Page() {
 
         {state === 'idle' && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl mx-auto text-center mt-20">
-            <BookOpen className="w-20 h-20 text-rose-300 mx-auto mb-6" />
+            <BookOpen className="w-20 h-20 text-rose-500 mx-auto mb-6" />
             <h1 className="text-5xl font-bold text-pink-700 mb-4">Love Story 2</h1>
             <p className="text-pink-700/80 mb-8 text-lg">Write a 5-chapter love story together. Each chapter is a new page in your forever.</p>
             <button onClick={start} className="px-8 py-4 bg-gradient-to-r from-rose-500 to-purple-500 text-white rounded-2xl font-semibold flex items-center gap-2 mx-auto">
@@ -66,16 +66,16 @@ export default function LoveStory2Page() {
 
         {state === 'writing' && (
           <motion.div key={chapterIndex} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} className="max-w-2xl mx-auto">
-            <div className="flex justify-between items-center mb-4 text-white">
-              <span className="bg-white/10 px-4 py-2 rounded-full">Chapter {chapterIndex + 1}/{CHAPTERS.length}</span>
-              <span className="bg-white/10 px-4 py-2 rounded-full">Score: {score}</span>
+            <div className="flex justify-between items-center mb-4">
+              <span className="bg-white px-4 py-2 rounded-full shadow border border-pink-100/60 text-gray-700">Chapter {chapterIndex + 1}/{CHAPTERS.length}</span>
+              <span className="bg-white px-4 py-2 rounded-full shadow border border-pink-100/60 text-gray-700">Score: {score}</span>
             </div>
             <div className="flex gap-1 mb-6">
               {CHAPTERS.map((_, i) => (
-                <div key={i} className={`flex-1 h-2 rounded-full ${i <= chapterIndex ? 'bg-gradient-to-r from-rose-400 to-purple-400' : 'bg-white/10'}`} />
+                <div key={i} className={`flex-1 h-2 rounded-full ${i <= chapterIndex ? 'bg-gradient-to-r from-rose-400 to-purple-400' : 'bg-gray-200'}`} />
               ))}
             </div>
-            <div className="bg-white/10 backdrop-blur-md rounded-3xl p-6 mb-4 border border-white/20">
+            <div className="bg-white backdrop-blur-md rounded-3xl p-6 mb-4 border border-pink-100/60 shadow-xl">
               <h2 className="text-2xl font-bold text-pink-700 mb-2">{currentChapter.title}</h2>
               <p className="text-pink-700/70 italic mb-2">{currentChapter.desc}</p>
               <p className="text-pink-700/50 text-xs">{currentChapter.wordCount[0]}-{currentChapter.wordCount[1]} words</p>
@@ -98,8 +98,8 @@ export default function LoveStory2Page() {
           <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} className="max-w-3xl mx-auto">
             <Sparkles className="w-20 h-20 text-yellow-300 mx-auto mb-6" />
             <h2 className="text-4xl font-bold text-pink-700 mb-6 text-center">Your Love Story</h2>
-            <div className="bg-white/10 backdrop-blur-md rounded-3xl p-8 mb-6 border border-white/20">
-              <div className="text-6xl font-bold text-rose-300 mb-2">{score}</div>
+            <div className="bg-white backdrop-blur-md rounded-3xl p-8 mb-6 border border-pink-100/60 shadow-xl">
+              <div className="text-6xl font-bold text-rose-500 mb-2">{score}</div>
               <div className="text-pink-700/80">Story Score</div>
             </div>
             <div className="space-y-6 mb-8">
@@ -114,7 +114,7 @@ export default function LoveStory2Page() {
               <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-rose-500 to-purple-500 text-pink-700 rounded-2xl flex items-center gap-2">
                 <RotateCcw size={18} /> Write New Story
               </button>
-              <Link href="/games" className="px-6 py-3 bg-white/20 text-pink-700 rounded-2xl">More Games</Link>
+              <Link href="/games" className="px-6 py-3 bg-white border border-pink-200 text-pink-700 rounded-2xl shadow">More Games</Link>
             </div>
           </motion.div>
         )}

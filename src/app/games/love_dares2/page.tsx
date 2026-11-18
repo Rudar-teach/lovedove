@@ -146,7 +146,7 @@ export default function LoveDares2Page() {
                   <button key={f} onClick={() => startGame(f)} className="px-4 py-2 rounded-full bg-white/70 text-sm font-bold text-gray-700 hover:bg-white transition">{f === 'all' ? 'All' : f}</button>
                 ))}
               </div>
-              <button onClick={() => startGame('all')} className="px-10 py-4 bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl text-pink-700 font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition"><Play className="w-5 h-5 inline mr-2" /> Start</button>
+              <button onClick={() => startGame('all')} className="px-10 py-4 bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl text-white font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition"><Play className="w-5 h-5 inline mr-2" /> Start</button>
             </motion.div>
           )}
 

@@ -105,6 +105,7 @@ export default function LoveMadLibsPage() {
   const [madLibIdx, setMadLibIdx] = useState(0);
   const [blankIdx, setBlankIdx] = useState(0);
   const [answers, setAnswers] = useState<(string | number)[]>([]);
+  const [allAnswers, setAllAnswers] = useState<(string | number)[]>([]);
   const [inputVal, setInputVal] = useState('');
   const [score, setScore] = useState(0);
 
@@ -112,6 +113,7 @@ export default function LoveMadLibsPage() {
     setMadLibIdx(0);
     setBlankIdx(0);
     setAnswers([]);
+    setAllAnswers([]);
     setScore(0);
     setInputVal('');
     setPhase('playing');
@@ -131,6 +133,7 @@ export default function LoveMadLibsPage() {
       setBlankIdx(b => b + 1);
     } else {
       setTimeout(() => {
+        setAllAnswers(prev => [...prev, ...newAnswers]);
         if (madLibIdx < MAD_LIBS.length - 1) {
           setMadLibIdx(i => i + 1);
           setBlankIdx(0);
@@ -179,7 +182,7 @@ export default function LoveMadLibsPage() {
                     ))}
                   </div>
                 </div>
-                <button onClick={startGame} className="bg-gradient-to-r from-rose-500 to-pink-500 text-pink-700 px-8 py-4 rounded-full font-semibold shadow-lg hover:scale-105 transition inline-flex items-center gap-2">
+                <button onClick={startGame} className="bg-gradient-to-r from-rose-500 to-pink-500 text-white px-8 py-4 rounded-full font-semibold shadow-lg hover:scale-105 transition inline-flex items-center gap-2">
                   <Play className="w-5 h-5" /> Start Mad Libs
                 </button>
               </motion.div>
@@ -238,7 +241,7 @@ export default function LoveMadLibsPage() {
                 <div className="text-left bg-rose-50 rounded-xl p-4 mb-4 max-h-80 overflow-y-auto">
                   {MAD_LIBS.map((m, mi) => {
                     const startIdx = MAD_LIBS.slice(0, mi).reduce((sum, ml) => sum + ml.blanks.length, 0);
-                    const libAnswers = answers.slice(startIdx, startIdx + m.blanks.length);
+                    const libAnswers = allAnswers.slice(startIdx, startIdx + m.blanks.length);
                     const filled = m.template.map((line, li) => {
                       let l = line;
                       libAnswers.forEach((ans, ai) => { l = l.replace(`{${ai}}`, String(ans)); });
@@ -256,7 +259,7 @@ export default function LoveMadLibsPage() {
                 </div>
                 <div className="text-6xl font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent my-4">{score}</div>
                 <div className="flex gap-3 justify-center">
-                  <button onClick={startGame} className="bg-rose-500 text-pink-700 px-6 py-3 rounded-full font-semibold hover:scale-105 transition inline-flex items-center gap-2">
+                  <button onClick={startGame} className="bg-rose-500 text-white px-6 py-3 rounded-full font-semibold hover:scale-105 transition inline-flex items-center gap-2">
                     <RotateCcw className="w-4 h-4" /> Play Again
                   </button>
                   <Link href="/games" className="bg-pink-100 text-rose-700 px-6 py-3 rounded-full font-semibold hover:bg-pink-200 transition">More Games</Link>

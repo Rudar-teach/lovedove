@@ -46,12 +46,18 @@ export default function LoveSpinPage() {
 
   const spinNow = () => {
     if (state === 'spinning' || completed >= SEGMENTS_PER_TURN) return;
-    // 4.5-6.5 turns then settle on a random segment; add a bit of drift so
-    // the pointer doesn't always land dead-center of the wedge.
+    // Whole turns, then settle inside the target wedge. The pointer sits at
+    // 12 o'clock and wedge i occupies local angles from i*step - 90 to
+    // (i+1)*step - 90, so a final rotation of 360*T - i*step - drift with
+    // a small drift inside one step parks the pointer inside wedge i.
+    // The old formula used a fractional turn plus a 180 offset, which
+    // landed the pointer on the adjacent wedge and contradicted the
+    // challenge shown.
     const target = Math.floor(Math.random() * SEGMENTS.length);
-    const drift = (Math.random() * 0.5 + 0.25) * (360 / SEGMENTS.length);
-    const turns = 4.5 + Math.random() * 2;
-    const from = 360 * turns - target * (360 / SEGMENTS.length) - 180 + drift;
+    const step = 360 / SEGMENTS.length;
+    const turns = 4 + Math.floor(Math.random() * 2);
+    const drift = Math.min(Math.max(Math.random() * step, 1), step - 1);
+    const from = 360 * turns - target * step - drift;
     setSpin(from);
     setState('spinning');
     setResult(target);

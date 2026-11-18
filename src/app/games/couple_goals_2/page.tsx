@@ -1,8 +1,8 @@
 'use client';
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Heart, Sparkles, Trophy, Flame, Calendar, Star, Zap, Medal, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Heart, Flame, Calendar, Star, Medal, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
 
 
@@ -154,6 +154,14 @@ export default function CoupleGoals2Page() {
                   {d.completed ? '✓' : d.day}
                 </button>
               ))}
+            </div>
+          )}
+
+          {completedCount === CHALLENGES.length && (
+            <div className="mb-6 rounded-2xl border border-green-200 bg-gradient-to-r from-green-50 to-emerald-50 p-5 text-center">
+              <div className="text-4xl mb-2">🏆</div>
+              <h3 className="text-xl font-display font-black text-gray-900 mb-1">30-Day Challenge Complete!</h3>
+              <p className="text-sm text-gray-600">You finished all 30 days together — {score} pts earned. Look back at the whole month you built. 💞</p>
             </div>
           )}
 

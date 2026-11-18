@@ -161,9 +161,9 @@ export default function HeartCatcherPage() {
               {items.map((item) => (
                 <motion.div
                   key={item.id}
-                  animate={{ y: item.y + '%', opacity: item.y > 95 ? 0 : 1 }}
+                  animate={{ opacity: item.y > 95 ? 0 : 1 }}
                   className="absolute text-2xl pointer-events-none"
-                  style={{ left: `${item.x}%`, top: `${item.y}%` }}
+                  style={{ left: `${item.x}%`, top: `${item.y}%`, transition: 'top 0.3s linear, opacity 0.3s linear' }}
                 >
                   {item.emoji}
                 </motion.div>

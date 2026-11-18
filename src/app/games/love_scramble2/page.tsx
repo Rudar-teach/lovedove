@@ -69,44 +69,46 @@ export default function LoveScramble2Page() {
     const shuffled = available.sort(() => Math.random() - 0.5).slice(0, maxRounds);
     const prepared: GamePhrase[] = shuffled.map(p => ({ ...p, scrambled: scramblePhrase(p.original) }));
     setPool(prepared); setScore(0); setRoundNum(0); setHintsLeft(difficulty === 'easy' ? 3 : 2);
-    nextWord(prepared);
-    setTimer(timeLimit); setTimerOn(false);
+    setCurrent(prepared[0]);
+    setAnswer(''); setFeedback('');
+    setTimer(timeLimit); setTimerOn(true);
     setPhase('playing');
   };
 
-  const nextWord = (p: GamePhrase[]) => {
-    if (roundNum + 1 >= p.length) { setPhase('finished'); return; }
-    const next = p[roundNum + 1];
-    setCurrent(next);
+  // Advance to the next phrase in the pool. roundNum is the index of the
+  // phrase currently on screen, so the next one is roundNum + 1.
+  const goNext = () => {
+    const nextIdx = roundNum + 1;
+    if (nextIdx >= pool.length) { setPhase('finished'); setTimerOn(false); return; }
+    setRoundNum(nextIdx);
+    setCurrent(pool[nextIdx]);
     setAnswer('');
     setFeedback('');
-    setTimer(timeLimit); setTimerOn(false);
+    setTimer(timeLimit); setTimerOn(true);
   };
 
+  // Round countdown: ticks while a round is live. Hitting 0 auto-skips,
+  // handled by the effect below so it can't double-fire in a state updater.
   useEffect(() => {
     if (!timerOn || timer <= 0) return;
-    const t = setInterval(() => { setTimer(t => { if (t <= 1) { handleSkip(); return 0; } return t - 1; }); }, 1000);
+    const t = setInterval(() => { setTimer(x => Math.max(0, x - 1)); }, 1000);
     intervalRef.current = t;
     return () => clearInterval(t);
   }, [timerOn, timer]);
 
   useEffect(() => {
-    if (current && phase === 'playing') {
-      setTimer(timeLimit);
-      const updated = { ...current, scrambled: scramblePhrase(current.original) };
-      setCurrent(updated);
-    }
-  }, [roundNum]);
+    if (timerOn && phase === 'playing' && timer === 0) goNext();
+  }, [timer, timerOn, phase]);
 
   const handleSubmit = () => {
-    if (!current) return;
+    if (!current || feedback === 'correct') return;
     const correct = answer.trim().toLowerCase() === current.original.toLowerCase();
     if (correct) {
       const bonus = timer > 15 ? 15 : 0;
       setScore(s => s + current.points + bonus);
       setFeedback('correct');
-      setRoundNum(r => r + 1);
-      setTimeout(() => nextWord(pool), 1500);
+      setTimerOn(false); // hold the round while the result shows
+      setTimeout(goNext, 1500);
     } else {
       setFeedback('wrong');
       setAnswer('');
@@ -124,16 +126,8 @@ export default function LoveScramble2Page() {
   };
 
   const handleSkip = () => {
-    setRoundNum(r => r + 1);
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    if (roundNum + 1 >= pool.length) setPhase('finished');
-    else {
-      const next = pool[roundNum + 1];
-      setCurrent(next);
-      setAnswer('');
-      setFeedback('');
-      setTimer(timeLimit); setTimerOn(false);
-    }
+    if (feedback === 'correct') return;
+    goNext();
   };
 
   return (

@@ -139,6 +139,15 @@ export default function MemoryPalacePage() {
     setRound(r => r + 1);
   };
 
+  const restart = () => {
+    setStats([]);
+    setAllStats([]);
+    setBestStats(null);
+    setGameOver(false);
+    initRound();
+    setRound(1);
+  };
+
   const shareLink = () => {
     if (typeof navigator !== 'undefined' && (navigator as any).share) {
       (navigator as any).share({ title: 'Memory Palace', url: typeof window !== 'undefined' ? window.location.href : '' });
@@ -233,7 +242,7 @@ export default function MemoryPalacePage() {
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <Button onClick={nextRound} variant="primary"><Star className="w-4 h-4 mr-1" /> Next Round</Button>
-                      <Button onClick={() => setRound(1)} variant="outline"><RotateCcw className="w-4 h-4 mr-1" /> New Game</Button>
+                      <Button onClick={restart} variant="outline"><RotateCcw className="w-4 h-4 mr-1" /> New Game</Button>
                     </div>
                   </div>
                 </TiltCard>
@@ -262,7 +271,7 @@ export default function MemoryPalacePage() {
             <Button onClick={shareLink} variant="outline" size="sm">
               <Share2 className="w-4 h-4 mr-1" /> Invite Friend
             </Button>
-            <Button onClick={() => setRound(1)} variant="ghost" size="sm">
+            <Button onClick={restart} variant="ghost" size="sm">
               <RotateCcw className="w-4 h-4 mr-1" /> Reset
             </Button>
           </div>

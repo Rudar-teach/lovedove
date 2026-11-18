@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { useRouter } from 'next/navigation';
-import { Heart, ArrowLeft, Trophy, Play, RotateCcw, Calendar, Sparkles } from 'lucide-react';
+import { Heart, ArrowLeft, Play, RotateCcw, Calendar, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 
 
@@ -58,7 +57,6 @@ const PLAN_SECTIONS = [
 ];
 
 export default function AnniversaryPlanner() {
-  const router = useRouter();
   const [gameState, setGameState] = useState<'idle' | 'playing' | 'finished'>('idle');
   const [selectedMilestone, setSelectedMilestone] = useState<Milestone | null>(null);
   const [selectedActivities, setSelectedActivities] = useState<string[]>([]);
@@ -101,7 +99,7 @@ export default function AnniversaryPlanner() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
               <div className="flex justify-between items-center h-16">
                 <div className="flex items-center gap-3">
-                  <button onClick={() => router.back()} className="p-2 rounded-xl hover:bg-white/60 transition-colors">
+                  <button onClick={() => window.history.back()} className="p-2 rounded-xl hover:bg-white/60 transition-colors">
                     <ArrowLeft className="w-5 h-5 text-gray-600" />
                   </button>
                   <Link href="/" className="flex items-center gap-2.5">

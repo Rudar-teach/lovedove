@@ -130,7 +130,11 @@ export default function LoveWordSearch2Page() {
     const word = selected.map(s => grid[s.row][s.col]).join('');
     const reversed = word.split('').reverse().join('');
     const match = placements.find(p => (p.word === word || p.word === reversed) && !foundWords.includes(p.word));
-    if (match) { setFoundWords(f => [...f, match.word]); setScore(s => s + match.word.length * 10 + (timer > 30 ? 20 : 0)); }
+    if (match) {
+      setFoundWords(f => [...f, match.word]);
+      setPlacements(ps => ps.map(p => p.word === match.word ? { ...p, found: true } : p));
+      setScore(s => s + match.word.length * 10 + (timer > 30 ? 20 : 0));
+    }
     setSelected([]); setIsSelecting(false);
   };
 
@@ -139,6 +143,7 @@ export default function LoveWordSearch2Page() {
     if (unfound.length === 0 || hintsLeft <= 0) return;
     const pick = unfound[Math.floor(Math.random() * unfound.length)];
     setFoundWords(f => [...f, pick.word]);
+    setPlacements(ps => ps.map(p => p.word === pick.word ? { ...p, found: true } : p));
     setScore(s => s + 5);
     setHintsLeft(h => h - 1);
   };

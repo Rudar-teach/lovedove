@@ -1,8 +1,8 @@
 'use client';
-import { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Heart, Play, RotateCcw, Trophy, Flame, Calendar, CheckCircle, Sparkles } from 'lucide-react';
+import { ArrowLeft, Heart, Play, RotateCcw, Flame, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 
 

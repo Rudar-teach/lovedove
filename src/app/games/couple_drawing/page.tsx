@@ -1,9 +1,8 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Heart, Play, RotateCcw, Sparkles, Pencil } from 'lucide-react';
+import { ArrowLeft, Play, RotateCcw, Pencil } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 
 type Phase = 'idle' | 'playing' | 'finished';
@@ -69,7 +68,6 @@ const CHALLENGES: Challenge[] = [
 ];
 
 export default function CoupleDrawingPage() {
-  const router = useRouter();
   const [phase, setPhase] = useState<Phase>('idle');
   const [challengeIdx, setChallengeIdx] = useState(0);
   const [challenges, setChallenges] = useState<Challenge[]>([]);
@@ -77,7 +75,6 @@ export default function CoupleDrawingPage() {
   const [timeLeft, setTimeLeft] = useState(0);
   const [timerActive, setTimerActive] = useState(false);
   const [showTip, setShowTip] = useState(false);
-  const [rating, setRating] = useState('');
 
   useEffect(() => {
     if (!timerActive) return;
