@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { Heart, ArrowLeft, Trophy, Play, RotateCcw, Timer, Crown } from 'lucide-react';
@@ -33,6 +33,10 @@ export default function GirlfriendRulesGame() {
   const [answers, setAnswers] = useState<{ question: string; answer: string; scenario: string }[]>([]);
   const [currentAnswer, setCurrentAnswer] = useState('');
   const [questions, setQuestions] = useState<typeof RULES_QUESTIONS>([]);
+  const answeredRef = useRef(false);
+  // Bumped on every (re)start so a pending 500ms advance from the previous
+  // run can never skip/corrupt questions in the new run.
+  const runTokenRef = useRef(0);
 
   useEffect(() => {
     setQuestions([...RULES_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 10));
@@ -45,7 +49,7 @@ export default function GirlfriendRulesGame() {
   }, [gameState, timeLeft]);
 
   useEffect(() => {
-    if (gameState === 'playing' && timeLeft === 0) {
+    if (gameState === 'playing' && timeLeft === 0 && !answeredRef.current) {
       if (currentAnswer.trim()) {
         saveAnswer(currentAnswer.trim());
       } else {
@@ -55,6 +59,9 @@ export default function GirlfriendRulesGame() {
   }, [timeLeft, gameState, currentIndex]);
 
   const saveAnswer = (answer: string) => {
+    if (answeredRef.current) return;
+    answeredRef.current = true;
+    const token = runTokenRef.current;
     setAnswers(prev => {
       const updated = [...prev];
       updated[currentIndex] = { question: questions[currentIndex].question, answer, scenario: questions[currentIndex].scenario };
@@ -62,10 +69,12 @@ export default function GirlfriendRulesGame() {
     });
 
     setTimeout(() => {
+      if (runTokenRef.current !== token) return; // a (re)start superseded this run
       if (currentIndex < questions.length - 1) {
         setCurrentIndex(i => i + 1);
         setCurrentAnswer('');
         setTimeLeft(15);
+        answeredRef.current = false;
       } else {
         setGameState('finished');
       }
@@ -78,6 +87,8 @@ export default function GirlfriendRulesGame() {
   };
 
   const startGame = () => {
+    runTokenRef.current += 1;
+    answeredRef.current = false;
     setGameState('playing');
     setCurrentIndex(0);
     setTimeLeft(15);

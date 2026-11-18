@@ -139,16 +139,16 @@ export default function CoupleScenariosPage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white/10 backdrop-blur-lg rounded-3xl p-6 shadow-2xl"
+            className="bg-white rounded-3xl p-6 shadow-2xl border border-pink-100"
           >
             <div className="flex justify-between items-center mb-4">
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Score</div>
-                <div className="text-xl font-bold text-white">{score}</div>
+                <div className="text-xl font-bold text-gray-900">{score}</div>
               </div>
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Scenario</div>
-                <div className="text-xl font-bold text-white">{currentS + 1}/{scenarios.length}</div>
+                <div className="text-xl font-bold text-gray-900">{currentS + 1}/{scenarios.length}</div>
               </div>
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Best</div>
@@ -163,7 +163,7 @@ export default function CoupleScenariosPage() {
                 className="text-center"
               >
                 <Heart className="text-pink-400 mx-auto mb-4" size={48} />
-                <p className="text-pink-700 text-lg mb-2">What Would You Do?</p>
+                <p className="text-gray-900 text-lg mb-2">What Would You Do?</p>
                 <p className="text-pink-700/60 text-sm mb-4">
                   Choose how you'd respond to each scenario
                 </p>
@@ -183,28 +183,28 @@ export default function CoupleScenariosPage() {
                 animate={{ opacity: 1, x: 0 }}
                 className="space-y-4"
               >
-                <div className="bg-black/30 rounded-xl p-4">
+                <div className="bg-rose-50 border border-rose-100 rounded-xl p-4">
                   <p className="text-pink-600 text-xs uppercase mb-2">Scenario {currentS + 1}</p>
-                  <p className="text-pink-700 text-lg italic">"{scenarios[currentS].scenario}"</p>
+                  <p className="text-gray-800 text-lg italic">"{scenarios[currentS].scenario}"</p>
                 </div>
 
-                <p className="text-pink-700/60 text-sm text-center">What would you do?</p>
+                <p className="text-gray-500 text-sm text-center">What would you do?</p>
 
                 <div className="space-y-2">
                   {scenarios[currentS].choices.map((choice, idx) => {
-                    let bg = 'bg-white/10 hover:bg-white/20';
+                    let bg = 'bg-rose-50 hover:bg-rose-100 border-2 border-rose-100';
                     if (showResult) {
                       const maxPts = Math.max(...scenarios[currentS].choices.map((c) => c.points));
-                      if (choice.points === maxPts) bg = 'bg-green-500/30 border border-green-400';
-                      else if (idx === selected) bg = 'bg-blue-500/20 border border-blue-400';
-                      else bg = 'bg-white/5 opacity-50';
+                      if (choice.points === maxPts) bg = 'bg-green-50 border-2 border-green-400';
+                      else if (idx === selected) bg = 'bg-blue-50 border-2 border-blue-400';
+                      else bg = 'bg-gray-50 border-2 border-gray-100 opacity-60';
                     }
                     return (
                       <button
                         key={idx}
                         onClick={() => handleChoice(idx)}
                         disabled={selected !== null}
-                        className={`w-full p-4 rounded-xl text-left text-white transition-all ${bg}`}
+                        className={`w-full p-4 rounded-xl text-left text-gray-800 font-medium transition-all ${bg}`}
                       >
                         <div className="flex items-center justify-between">
                           <span>{choice.text}</span>

@@ -35,24 +35,16 @@ const generateGrid = (wordList: string[]): { grid: string[][]; placements: Place
 
   for (const word of wordList) {
     let placed = false;
-    for (let attempt = 0; attempt < 100 && !placed; attempt++) {
+    for (let attempt = 0; attempt < 300 && !placed; attempt++) {
       const dir = DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
       const startRow = Math.floor(Math.random() * GRID_SIZE);
       const startCol = Math.floor(Math.random() * GRID_SIZE);
       const cells = canPlace(word, startRow, startCol, dir[0], dir[1]);
       if (cells) {
-        cells.forEach((c) => { grid[c.row][c.col] = c.row !== startRow || c.col !== startCol ? c.toString() : word[0]; });
+        cells.forEach((c, i) => { grid[c.row][c.col] = word[i]; });
         placements.push({ word, cells, found: false });
         placed = true;
       }
-    }
-  }
-
-  for (let i = 0; i < wordList.length; i++) {
-    const word = wordList[i];
-    const cells = placements[i].cells;
-    for (let j = 0; j < cells.length; j++) {
-      grid[cells[j].row][cells[j].col] = word[j];
     }
   }
 
@@ -78,6 +70,7 @@ export default function CoupleWordSearchPage() {
   const intervalRef = useRef<any>(null);
 
   const startGame = () => {
+    if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null; }
     const result = generateGrid(WORD_LIST);
     setGrid(result.grid);
     setPlacements(result.placements);
@@ -155,6 +148,7 @@ export default function CoupleWordSearchPage() {
     const reversed = word.split('').reverse().join('');
     const match = placements.find(p => (p.word === word || p.word === reversed) && !foundWords.includes(p.word));
     if (match) {
+      setPlacements(ps => ps.map(p => p.word === match.word ? { ...p, found: true } : p));
       setFoundWords(f => [...f, match.word]);
       setScore(s => s + match.word.length * 10 + (timer > 30 ? 20 : 0));
     }
@@ -210,7 +204,7 @@ export default function CoupleWordSearchPage() {
           {gameState === 'playing' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <div className="flex items-center justify-between mb-4">
-                <span className="px-4 py-1.5 rounded-full bg-white text-gray-700 text-sm font-bold border">{foundWords.length}/{WORD_LIST.length}</span>
+                <span className="px-4 py-1.5 rounded-full bg-white text-gray-700 text-sm font-bold border">{foundWords.length}/{placements.length || WORD_LIST.length}</span>
                 <span className={`text-lg font-black ${timer <= 10 ? 'text-red-500 animate-pulse' : 'text-gray-700'}`}>⏱️ {timer}s</span>
               </div>
               <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] shadow-xl border border-pink-100/60 p-3 mb-4 select-none">

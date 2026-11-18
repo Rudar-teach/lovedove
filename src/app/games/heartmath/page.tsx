@@ -59,12 +59,11 @@ export default function HeartMathPage() {
           clearInterval(timerRef.current!);
           if (phase === 'p1') {
             setP1Answers(a => [...a, 'timeout']);
-            setP1Turn(false);
-            setTimer(15);
             if (currentIdx + 1 >= questions.length) {
-              setTimeout(() => { setPhase('p2'); setCurrentIdx(0); setInput(''); setFeedback(''); }, 1000);
+              setP1Turn(false);
+              setTimeout(() => { setPhase('p2'); setCurrentIdx(0); setInput(''); setFeedback(''); setTimer(15); }, 1000);
             } else {
-              setTimeout(() => { setCurrentIdx(i => i + 1); setInput(''); setFeedback(''); }, 1000);
+              setTimeout(() => { setCurrentIdx(i => i + 1); setInput(''); setFeedback(''); setTimer(15); }, 1000);
             }
           } else {
             setP2Answers(a => [...a, 'timeout']);
@@ -89,7 +88,6 @@ export default function HeartMathPage() {
       setP1Score(s => s + points);
       setP1Answers(a => [...a, input.trim()]);
       setFeedback(`+${points} points!`);
-      setP1Turn(false);
       setTimer(15);
       if (currentIdx + 1 < questions.length) {
         setTimeout(() => { setCurrentIdx(i => i + 1); setInput(''); setFeedback(''); }, 1000);

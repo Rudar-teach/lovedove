@@ -110,7 +110,10 @@ export default function CoupleBucketlist() {
                   </button>
                 ))}
               </div>
-              <button onClick={resetChecked} className="w-full mt-4 px-4 py-3 bg-gray-200 text-gray-600 font-semibold rounded-xl hover:bg-gray-300 transition">Reset</button>
+              <div className="flex gap-2 mt-4">
+                <button onClick={resetChecked} className="flex-1 px-4 py-3 bg-gray-200 text-gray-600 font-semibold rounded-xl hover:bg-gray-300 transition">Reset</button>
+                <button onClick={() => setGameState('finished')} className="flex-1 px-4 py-3 bg-gradient-to-r from-teal-500 to-blue-500 text-white font-semibold rounded-xl hover:shadow-lg transition">Finish ✓</button>
+              </div>
             </motion.div>
           )}
     

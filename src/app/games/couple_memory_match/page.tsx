@@ -58,7 +58,7 @@ export default function CoupleMemoryMatch() {
         </div></nav>
         <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8">
           {gameState === 'idle' && (<motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center">
-            <div className="text-6xl mb-6">🎴</div><h1 className="text-4xl font-display font-black text-gray-900 mb-4">Couple Memory Match</h1><p className="text-gray-600 mb-8 text-lg">Match the pairs of love emojis!</p>
+            <div className="text-6xl mb-6">🎴</div><h1 className="text-4xl font-display font-black text-gray-900 mb-4">Couple Memory Match</h1><p className="text-gray-600 mb-3 text-lg">Match the pairs of love emojis before the timer runs out!</p>
             <button onClick={initGame} className="px-10 py-4 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl text-pink-700 font-bold text-lg shadow-xl"><Play className="w-5 h-5 inline mr-2" /> Start</button>
           </motion.div>)}
           {gameState !== 'idle' && (<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>

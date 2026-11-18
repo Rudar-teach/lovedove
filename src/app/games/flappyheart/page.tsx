@@ -1,7 +1,7 @@
 'use client';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Heart, Play, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowLeft, Heart, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 
 const GAME_WIDTH = 320;
@@ -19,10 +19,16 @@ export default function FlappyHeartPage() {
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stateRef = useRef<'idle' | 'playing' | 'finished'>('idle');
+  const bestRef = useRef(0);
+  const flapRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     const b = localStorage.getItem('flappyheart_best');
-    if (b) setBest(Number(b));
+    if (b) {
+      bestRef.current = Number(b);
+      setBest(Number(b));
+    }
   }, []);
 
   useEffect(() => {
@@ -33,15 +39,16 @@ export default function FlappyHeartPage() {
 
     const W = GAME_WIDTH;
     const H = GAME_HEIGHT;
+    const cx = 60;
 
     let heartY = H / 2;
     let heartVel = 0;
     let pipes: { x: number; gapY: number; scored: boolean }[] = [];
     let frameCount = 0;
     let gameScore = 0;
-    let animId: number;
     let lastPipe = 0;
     let running = false;
+    let animId: number | null = null;
 
     const drawHeart = (x: number, y: number) => {
       ctx.save();
@@ -83,6 +90,36 @@ export default function FlappyHeartPage() {
       ctx.fillRect(x - 4, botY, PIPE_W + 8, 12);
     };
 
+    const drawBackground = () => {
+      ctx.clearRect(0, 0, W, H);
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, '#1e1b4b');
+      bgGrad.addColorStop(1, '#4c1d95');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      for (let i = 0; i < 30; i++) {
+        const sx = (i * 47 + frameCount * 0.3) % W;
+        const sy = (i * 31) % H;
+        const sz = ((i * 13) % 3) + 1;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sz, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    const finishRun = () => {
+      running = false;
+      stateRef.current = 'finished';
+      setState('finished');
+      if (gameScore > bestRef.current) {
+        bestRef.current = gameScore;
+        setBest(gameScore);
+        localStorage.setItem('flappyheart_best', String(gameScore));
+      }
+    };
+
     const loop = () => {
       if (!running) return;
 
@@ -110,53 +147,23 @@ export default function FlappyHeartPage() {
       });
 
       // collision
-      const cx = 60;
       for (const p of pipes) {
         if (cx + HEART_W / 2 > p.x && cx - HEART_W / 2 < p.x + PIPE_W) {
           const topPipeBottom = p.gapY - PIPE_GAP / 2;
           const botPipeTop = p.gapY + PIPE_GAP / 2;
           if (heartY - HEART_H / 2 < topPipeBottom || heartY + HEART_H / 2 > botPipeTop) {
-            running = false;
-            setState('finished');
-            if (gameScore > best) {
-              setBest(gameScore);
-              localStorage.setItem('flappyheart_best', String(gameScore));
-            }
+            finishRun();
             return;
           }
         }
       }
 
       if (heartY < 0 || heartY > H) {
-        running = false;
-        setState('finished');
-        if (gameScore > best) {
-          setBest(gameScore);
-          localStorage.setItem('flappyheart_best', String(gameScore));
-        }
+        finishRun();
         return;
       }
 
-      // draw
-      ctx.clearRect(0, 0, W, H);
-
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-      bgGrad.addColorStop(0, '#1e1b4b');
-      bgGrad.addColorStop(1, '#4c1d95');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, W, H);
-
-      // stars
-      ctx.fillStyle = 'rgba(255,255,255,0.5)';
-      for (let i = 0; i < 30; i++) {
-        const sx = (i * 47 + frameCount * 0.3) % W;
-        const sy = (i * 31) % H;
-        const sz = ((i * 13) % 3) + 1;
-        ctx.beginPath();
-        ctx.arc(sx, sy, sz, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
+      drawBackground();
       pipes.forEach((p) => drawPipe(p.x, p.gapY));
       drawHeart(cx, heartY);
 
@@ -177,34 +184,48 @@ export default function FlappyHeartPage() {
       lastPipe = 0;
       running = true;
       setScore(0);
+      stateRef.current = 'playing';
       setState('playing');
       loop();
     };
 
     const flap = () => {
-      if (state === 'idle') {
-        startGame();
-      } else if (state === 'playing') {
-        heartVel = -7;
+      if (stateRef.current === 'idle') startGame();
+      else if (stateRef.current === 'playing') heartVel = -7;
+    };
+    flapRef.current = flap;
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === ' ' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        flap();
       }
     };
+    window.addEventListener('keydown', onKey);
 
-    (window as any).__flappyFlap = flap;
+    // static scene for idle
+    drawBackground();
+    drawHeart(cx, H / 2);
 
     return () => {
       running = false;
-      cancelAnimationFrame(animId);
-      delete (window as any).__flappyFlap;
+      window.removeEventListener('keydown', onKey);
+      if (animId !== null) cancelAnimationFrame(animId);
     };
-  }, [best, state]);
-
-  const restart = useCallback(() => {
-    setState('idle');
-    setScore(0);
   }, []);
 
+  const onPointerDown = () => {
+    if (stateRef.current !== 'finished') flapRef.current();
+  };
+
+  const restart = () => {
+    stateRef.current = 'idle';
+    setScore(0);
+    setState('idle');
+  };
+
   return (
-      <div className="min-h-screen p-4 md:p-8 flex flex-col items-center">
+      <div className="min-h-screen bg-white p-4 md:p-8 flex flex-col items-center">
         <div className="w-full max-w-md">
           <div className="flex items-center justify-between mb-4">
             <Link href="/games" className="flex items-center gap-2 text-pink-700/80 hover:text-pink-500 transition">
@@ -219,38 +240,37 @@ export default function FlappyHeartPage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white/10 backdrop-blur-lg rounded-3xl p-4 shadow-2xl"
+            className="bg-white rounded-3xl p-4 shadow-2xl border border-pink-100"
           >
             <div className="flex justify-between items-center mb-3">
               <div className="text-center">
-                <div className="text-pink-700/60 text-xs uppercase">Score</div>
-                <div className="text-xl font-bold text-white">{score}</div>
+                <div className="text-pink-400 text-xs uppercase">Score</div>
+                <div className="text-xl font-bold text-pink-600">{score}</div>
               </div>
               <div className="text-center">
-                <div className="text-pink-700/60 text-xs uppercase">Best</div>
+                <div className="text-pink-400 text-xs uppercase">Best</div>
                 <div className="text-xl font-bold text-pink-600">{best}</div>
               </div>
             </div>
 
-            <div className="relative">
+            <div className="relative" onPointerDown={onPointerDown}>
               <canvas
                 ref={canvasRef}
                 width={GAME_WIDTH}
                 height={GAME_HEIGHT}
-                className="w-full rounded-2xl cursor-pointer"
+                className="w-full rounded-2xl cursor-pointer border-2 border-pink-100"
                 style={{ aspectRatio: `${GAME_WIDTH}/${GAME_HEIGHT}` }}
-                onClick={() => (window as any).__flappyFlap?.()}
               />
 
               {state === 'idle' && (
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 rounded-2xl"
+                  className="absolute inset-0 flex flex-col items-center justify-center bg-white/70 rounded-2xl"
                 >
-                  <Heart className="text-pink-400 mb-2" size={48} />
-                  <p className="text-pink-700 text-lg font-bold">Tap or Space to Fly</p>
-                  <p className="text-pink-700/60 text-sm">Avoid the purple pipes!</p>
+                  <Heart className="text-pink-500 mb-2" size={48} />
+                  <p className="text-gray-800 text-lg font-bold">Tap or Space to Fly</p>
+                  <p className="text-gray-500 text-sm">Avoid the purple pipes!</p>
                 </motion.div>
               )}
 
@@ -260,10 +280,10 @@ export default function FlappyHeartPage() {
                   animate={{ opacity: 1, scale: 1 }}
                   className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 rounded-2xl"
                 >
-                  <h2 className="text-2xl font-bold text-pink-700 mb-2">
+                  <h2 className="text-2xl font-bold text-white mb-2">
                     {score >= 20 ? '🏆 Amazing!' : score >= 10 ? '💖 Great!' : '💕 Good Try!'}
                   </h2>
-                  <p className="text-pink-700/80 mb-4">Score: {score}</p>
+                  <p className="text-white/80 mb-4">Score: {score}</p>
                   <button
                     onClick={restart}
                     className="px-6 py-3 bg-pink-500 text-white rounded-xl font-bold flex items-center gap-2"
@@ -275,11 +295,11 @@ export default function FlappyHeartPage() {
             </div>
 
             {state === 'playing' && (
-              <p className="text-center text-pink-700/50 text-sm mt-2">Tap / Space to flap</p>
+              <p className="text-center text-pink-600/70 text-sm mt-2">Tap / Space to flap</p>
             )}
           </motion.div>
         </div>
       </div>
-    
+
 );
 }

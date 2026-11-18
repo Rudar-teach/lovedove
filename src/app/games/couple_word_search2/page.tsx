@@ -90,6 +90,7 @@ export default function CoupleWordSearch2Page() {
   const categories = useMemo(() => [...new Set(WORD_DATA.map(w => w.category))], []);
 
   const startGame = () => {
+    if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null; }
     const words = wordList.slice(0, size > 10 ? 10 : 8);
     const result = generateGrid(words.map(w => w.word), size);
     setGrid(result.grid);
@@ -139,7 +140,10 @@ export default function CoupleWordSearch2Page() {
     const word = selected.map(s => grid[s.row][s.col]).join('');
     const reversed = word.split('').reverse().join('');
     const match = placements.find(p => (p.word === word || p.word === reversed) && !foundWords.includes(p.word));
-    if (match) { setFoundWords(f => [...f, match.word]); setScore(s => s + match.word.length * 10 + (timeLeft > 30 ? 20 : 0)); }
+    if (match) {
+      setPlacements(ps => ps.map(p => p.word === match.word ? { ...p, found: true } : p));
+      setFoundWords(f => [...f, match.word]); setScore(s => s + match.word.length * 10 + (timeLeft > 30 ? 20 : 0));
+    }
     setSelected([]); setIsSelecting(false);
   };
 
@@ -148,6 +152,7 @@ export default function CoupleWordSearch2Page() {
     const unfound = placements.filter(p => !foundWords.includes(p.word));
     if (unfound.length === 0) return;
     const pick = unfound[Math.floor(Math.random() * unfound.length)];
+    setPlacements(ps => ps.map(p => p.word === pick.word ? { ...p, found: true } : p));
     setFoundWords(f => [...f, pick.word]);
     setScore(s => s + 5);
     setHintsLeft(h => h - 1);

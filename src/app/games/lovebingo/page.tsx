@@ -29,6 +29,10 @@ const WORD_DATA: WordData[] = [
   { word: 'WISH', emoji: '⭐', hint: 'Hopeful desire' },
   { word: 'BLISS', emoji: '😇', hint: 'Perfect happiness' },
   { word: 'DAZZLE', emoji: '💫', hint: 'Impressive sparkle' },
+  { word: 'SWEET', emoji: '🍬', hint: 'The taste of love' },
+  { word: 'DANCE', emoji: '💃', hint: 'Move to the beat' },
+  { word: 'HAPPY', emoji: '🥰', hint: 'Merry and bright' },
+  { word: 'SERENADE', emoji: '🎵', hint: 'A love song by the window' },
 ];
 
 const WIN_PATTERNS: { name: string; cells: number[][] }[] = [

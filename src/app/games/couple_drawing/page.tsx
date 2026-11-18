@@ -82,8 +82,16 @@ export default function CoupleDrawingPage() {
   useEffect(() => {
     if (!timerActive) return;
     if (timeLeft <= 0) {
+      // Time's up on this challenge — advance to the next one (or finish the
+      // gallery if it was the last) instead of ending the whole game.
       setTimerActive(false);
-      setPhase('finished');
+      if (challengeIdx < challenges.length - 1) {
+        const nextIdx = challengeIdx + 1;
+        setChallengeIdx(nextIdx);
+        loadChallenge(challenges[nextIdx]);
+      } else {
+        setPhase('finished');
+      }
       return;
     }
     const t = setTimeout(() => setTimeLeft(s => s - 1), 1000);
@@ -124,6 +132,7 @@ export default function CoupleDrawingPage() {
       setChallengeIdx(i => i + 1);
       loadChallenge(challenges[challengeIdx + 1]);
     } else {
+      setTimerActive(false);
       setPhase('finished');
     }
   };

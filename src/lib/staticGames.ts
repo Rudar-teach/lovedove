@@ -52,6 +52,7 @@ export const STATIC_GAMES: StaticGame[] = [
   { id: 's-bfrules', slug: 'boyfriend_rules', name: 'Boyfriend Rules', description: 'Fun rules game for couples.', category: 'multiplayer', emoji: '👨', difficulty: 'easy', min_players: 2, max_players: 4, is_featured: false, play_count: 380, route_path: '/games/boyfriend_rules' },
   { id: 's-kissing', slug: 'kissinggame', name: 'Kissing Spinner', description: 'Spin the wheel for a romantic dare.', category: 'multiplayer', emoji: '💋', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 350, route_path: '/games/kissinggame' },
   { id: 's-loveemoji2', slug: 'love_emoji2', name: 'Love Emoji 2', description: 'Emoji guessing fun for groups.', category: 'multiplayer', emoji: '😂', difficulty: 'easy', min_players: 2, max_players: 6, is_featured: false, play_count: 290, route_path: '/games/love_emoji2' },
+  { id: 's-loveqna', slug: 'love_qna', name: 'Love Q&A', description: 'Answer spicy & sweet questions about your partner.', category: 'multiplayer', emoji: '💬', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 180, route_path: '/games/love_qna' },
   { id: 's-couplephoto', slug: 'couple_photo', name: 'Couple Photo', description: 'Photo challenge for couples.', category: 'multiplayer', emoji: '📷', difficulty: 'easy', min_players: 2, max_players: 4, is_featured: false, play_count: 260, route_path: '/games/couple_photo' },
 
   // ── Quiz ───────────────────────────────────────────────────────────

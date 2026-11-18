@@ -88,10 +88,11 @@ export default function AnniversaryPlanner() {
     if (step === 0) return selectedMilestone !== null;
     if (step === 1) return selectedActivities.length > 0;
     if (step === 2) return selectedGifts.length > 0;
+    if (step === 3) return selectedDecor.length > 0;
     return true;
   };
 
-  const isFinished = step === PLAN_SECTIONS.length;
+  const isFinished = step === PLAN_SECTIONS.length + 2;
 
   return (
       <div className="min-h-screen pb-20">
@@ -144,12 +145,12 @@ export default function AnniversaryPlanner() {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <div className="flex justify-between items-center mb-4">
                 <span className="text-sm font-medium text-gray-600">
-                  {step === 0 ? 'Step 1' : step === 1 ? 'Step 2' : 'Step 3'} of 3
+                  {step === 0 ? 'Step 1' : step === 1 ? 'Step 2' : step === 2 ? 'Step 3' : step === 3 ? 'Step 4' : 'Step 5'} of 5
                 </span>
               </div>
               <div className="w-full h-2 bg-white/50 rounded-full mb-8 overflow-hidden">
                 <motion.div className="h-full bg-gradient-to-r from-red-500 to-rose-500 rounded-full"
-                  style={{ width: `${((step + 1) / PLAN_SECTIONS.length) * 100}%` }} />
+                  style={{ width: `${((step + 1) / (PLAN_SECTIONS.length + 2)) * 100}%` }} />
               </div>
 
               {step === 0 && (
@@ -177,9 +178,12 @@ export default function AnniversaryPlanner() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
                     {PLAN_SECTIONS[step - 1].items.map(item => {
-                      const isSelected = step === 1 ? selectedActivities.includes(item) : selectedGifts.includes(item);
+                      const isSelected =
+                        step === 1 ? selectedActivities.includes(item) :
+                        step === 2 ? selectedGifts.includes(item) :
+                        selectedDecor.includes(item);
                       return (
-                        <button key={item} onClick={() => toggleItem(item, step === 1 ? selectedActivities : selectedGifts, step === 1 ? setSelectedActivities : setSelectedGifts)}
+                        <button key={item} onClick={() => toggleItem(item, step === 1 ? selectedActivities : step === 2 ? selectedGifts : selectedDecor, step === 1 ? setSelectedActivities : step === 2 ? setSelectedGifts : setSelectedDecor)}
                           className={`p-4 rounded-2xl text-sm font-medium text-left transition-all ${isSelected ? 'bg-gradient-to-br from-red-500 to-rose-500 text-white shadow-lg' : 'bg-white/70 border-2 border-gray-200 text-gray-700 hover:border-red-400'}`}>
                           {isSelected && <Sparkles className="w-4 h-4 inline mr-2" />}
                           {item}
@@ -190,7 +194,7 @@ export default function AnniversaryPlanner() {
                 </motion.div>
               )}
 
-              {step === PLAN_SECTIONS.length && (
+              {step === PLAN_SECTIONS.length + 1 && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                   <h2 className="text-2xl font-display font-black text-gray-900 mb-4 text-center">Add Personal Notes</h2>
                   <textarea
@@ -214,7 +218,7 @@ export default function AnniversaryPlanner() {
                   <button onClick={() => { if (canProceed()) setStep(s => s + 1); }}
                     disabled={!canProceed()}
                     className="flex-1 px-4 py-3 bg-gradient-to-r from-red-500 to-rose-500 text-white font-semibold rounded-xl disabled:opacity-50">
-                    {step === PLAN_SECTIONS.length ? 'Finish' : 'Next'}
+                    {step === PLAN_SECTIONS.length + 1 ? 'Finish' : 'Next'}
                   </button>
                 )}
               </div>
@@ -241,6 +245,14 @@ export default function AnniversaryPlanner() {
                     <h3 className="font-bold text-gray-900 mb-3">🎁 Gifts</h3>
                     {selectedGifts.map(g => (
                       <p key={g} className="text-sm text-gray-700 ml-2">• {g}</p>
+                    ))}
+                  </div>
+                )}
+                {selectedDecor.length > 0 && (
+                  <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] shadow-xl border border-red-100/60 p-6">
+                    <h3 className="font-bold text-gray-900 mb-3">🎊 Decorations</h3>
+                    {selectedDecor.map(d => (
+                      <p key={d} className="text-sm text-gray-700 ml-2">• {d}</p>
                     ))}
                   </div>
                 )}

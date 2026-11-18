@@ -48,6 +48,12 @@ export default function CoupleGolfsPage() {
 
   const ballRef = useRef<BallState>({ x: 10, y: 85, power: 50, angle: 45, moving: false });
   const animRef = useRef<number | null>(null);
+  const [ballPos, setBallPos] = useState({ x: 10, y: 85 });
+
+  const resetBall = () => {
+    ballRef.current = { x: 10, y: 85, power: 50, angle: 45, moving: false };
+    setBallPos({ x: 10, y: 85 });
+  };
 
   const startGame = () => {
     const shuffled = [...HOLES].sort(() => Math.random() - 0.5).slice(0, 6);
@@ -63,7 +69,7 @@ export default function CoupleGolfsPage() {
     setShots(0);
     setTotalShots({ 1: 0, 2: 0 });
     setComment('');
-    ballRef.current = { x: 10, y: 85, power: 50, angle: 45, moving: false };
+    resetBall();
     setPhase('p1turn');
   };
 
@@ -90,11 +96,13 @@ export default function CoupleGolfsPage() {
       dist += Math.sqrt(dx * dx + dy * dy) * 0.05;
       ballRef.current.x = bx;
       ballRef.current.y = by;
+      setBallPos({ x: bx, y: by });
 
       if (dist > maxDist || bx < 0 || bx > 100 || by < 0 || by > 100) {
         ballRef.current.moving = false;
         ballRef.current.x = Math.max(5, Math.min(95, bx));
         ballRef.current.y = Math.max(5, Math.min(95, by));
+        setBallPos({ x: ballRef.current.x, y: ballRef.current.y });
         finishHole();
         return;
       }
@@ -104,6 +112,7 @@ export default function CoupleGolfsPage() {
         ballRef.current.moving = false;
         ballRef.current.x = hx;
         ballRef.current.y = hy;
+        setBallPos({ x: hx, y: hy });
         finishHole();
         return;
       }
@@ -137,20 +146,20 @@ export default function CoupleGolfsPage() {
           setCurrentHole(h => h + 1);
           setCurrentPlayer(1);
           setShots(0);
-          ballRef.current = { x: 10, y: 85, power: 50, angle: 45, moving: false };
+          resetBall();
         } else {
           setPhase('result');
         }
       } else {
         setCurrentPlayer(2);
         setShots(0);
-        ballRef.current = { x: 10, y: 85, power: 50, angle: 45, moving: false };
+        resetBall();
       }
     }, 1500);
   };
 
-  const ballX = ballRef.current.x;
-  const ballY = ballRef.current.y;
+  const ballX = ballPos.x;
+  const ballY = ballPos.y;
 
   return (
       <div className="min-h-screen py-8 px-4">

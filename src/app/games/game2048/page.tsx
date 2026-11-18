@@ -53,63 +53,67 @@ export default function Game2048Page() {
     (dr: number, dc: number) => {
       if (state !== 'playing') return;
       setGrid((prev) => {
-        const map: Record<string, Tile> = {};
-        prev.forEach((t) => (map[`${t.r}-${t.c}`] = t));
-        const newTiles: Tile[] = [];
+        // Lines ordered from the wall tiles travel toward: the closest line first
+        const lines: [number, number][][] = [];
+        for (let i = 0; i < SIZE; i++) {
+          const line: [number, number][] = [];
+          for (let j = 0; j < SIZE; j++) {
+            if (dr === -1) line.push([j, i]);
+            else if (dr === 1) line.push([SIZE - 1 - j, i]);
+            else if (dc === -1) line.push([i, j]);
+            else line.push([i, SIZE - 1 - j]);
+          }
+          lines.push(line);
+        }
+
+        const tiles: Tile[] = [];
+        let moved = false;
         let addScore = 0;
 
-        const rows = dr === 1 ? [SIZE - 1, SIZE - 2, 0] : [0, 1, SIZE - 1];
-        const cols = dc === 1 ? [SIZE - 1, SIZE - 2, 0] : [0, 1, SIZE - 1];
+        for (const line of lines) {
+          const lineTiles = line.map(([r, c]) => {
+            const t = prev.find((tile) => tile.r === r && tile.c === c);
+            return t ? { ...t, _merged: false } : null;
+          });
 
-        for (const r of rows) {
-          for (const c of cols) {
-            const key = `${r}-${c}`;
-            if (!map[key]) continue;
-            const tile = map[key];
-            let nr = tile.r + dr;
-            let nc = tile.c + dc;
-
-            while (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE) {
-              const nk = `${nr}-${nc}`;
-              if (map[nk] && map[nk].v === tile.v && !map[nk]._merged) {
-                map[nk].v *= 2;
-                map[nk]._merged = true;
-                addScore += map[nk].v;
-                delete map[key];
-                break;
-              }
-              if (map[nk]) break;
-              map[key].r = nr;
-              map[key].c = nc;
-              nr += dr;
-              nc += dc;
+          const placed: Tile[] = [];
+          for (const t of lineTiles) {
+            if (!t) continue;
+            const last = placed[placed.length - 1];
+            if (last && last.v === t.v && !last._merged) {
+              last.v *= 2;
+              last._merged = true;
+              addScore += last.v;
+              moved = true;
+            } else {
+              placed.push(t);
             }
           }
+
+          line.forEach(([r, c], k) => {
+            const t = placed[k];
+            if (!t) return;
+            if (t.r !== r || t.c !== c) moved = true;
+            t.r = r;
+            t.c = c;
+            tiles.push(t);
+          });
         }
 
-        const result = Object.values(map).filter((t) => !t._merged);
-        const merged = Object.values(map).filter((t) => t._merged);
-        delete (merged as any)._merged;
-
+        if (!moved && addScore === 0) return prev;
         if (addScore > 0) setScore((s) => s + addScore);
 
-        if (result.length + merged.length < SIZE * SIZE) {
-          const occupied = new Set([
-            ...result.map((t) => `${t.r}-${t.c}`),
-            ...merged.map((t) => `${t.r}-${t.c}`),
-          ]);
-          const free: [number, number][] = [];
-          for (let r = 0; r < SIZE; r++)
-            for (let c = 0; c < SIZE; c++)
-              if (!occupied.has(`${r}-${c}`)) free.push([r, c]);
-          const pick = free.sort(() => Math.random() - 0.5).slice(0, 1);
-          if (pick.length > 0) {
-            const [r, c] = pick[0];
-            result.push({ r, c, v: getCellValue(r, c), _merged: false });
-          }
+        const occupied = new Set(tiles.map((t) => `${t.r}-${t.c}`));
+        const free: [number, number][] = [];
+        for (let r = 0; r < SIZE; r++)
+          for (let c = 0; c < SIZE; c++)
+            if (!occupied.has(`${r}-${c}`)) free.push([r, c]);
+        if (free.length > 0) {
+          const [r, c] = free[Math.floor(Math.random() * free.length)];
+          tiles.push({ r, c, v: getCellValue(r, c), _merged: false });
         }
 
-        return [...result, ...merged];
+        return tiles;
       });
     },
     [state],
@@ -153,9 +157,8 @@ export default function Game2048Page() {
           [tile.r, tile.c + 1],
         ].some(([r, c]) => {
           if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return false;
-          const nk = `${r}-${c}`;
-          const neighbor = Object.values(cellMap).find((_, i) => grid[i] && grid[i].r === r && grid[i].c === c);
-          return neighbor?.v === tile.v;
+          const neighbor = cellMap[`${r}-${c}`];
+          return neighbor !== undefined && neighbor.v === tile.v;
         });
       });
       if (!canMerge) {
@@ -240,7 +243,7 @@ export default function Game2048Page() {
                         cell ? getColor(cell.v) + ' shadow-lg scale-100' : 'bg-white/5'
                       }`}
                     >
-                      {cell ? SYMBOLS[Math.min(Math.floor(Math.log2(cell.v)) - 1, SYMBOLS.length - 1)] : ''}
+                      {cell ? SYMBOLS[Math.max(0, Math.min(Math.floor(Math.log2(cell.v)) - 1, SYMBOLS.length - 1))] : ''}
                     </div>
                   );
                 })}

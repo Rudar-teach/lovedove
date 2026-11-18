@@ -65,10 +65,11 @@ export default function CoupleRiddlesPage() {
   }, [phase]);
 
   useEffect(() => {
-    if (phase === 'playing' && timeLeft === 0 && currentIdx >= riddles.length) {
+    if (phase === 'playing' && timeLeft === 0) {
+      if (timerRef.current) clearInterval(timerRef.current);
       setPhase('result');
     }
-  }, [timeLeft, currentIdx, riddles.length, phase]);
+  }, [timeLeft, phase]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
