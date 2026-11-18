@@ -45,7 +45,7 @@ const categoryConfig: Record<string, { label: string; icon: any; color: string }
 export default function GamesCatalog() {
   const [games, setGames] = useState<Game[]>(STATIC_GAMES as any);
   const [filteredGames, setFilteredGames] = useState<Game[]>(STATIC_GAMES as any);
-  const [category, setCategory] = useState<GameCategory>('all');
+  const [category, setCategory] = useState<GameCategory>('funny');
   const [search, setSearch] = useState('');
   const [difficulty, setDifficulty] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -151,6 +151,26 @@ export default function GamesCatalog() {
             </span>
           </div>
         </Link>
+
+        {/* Funny Games Banner */}
+        <button
+          onClick={() => setCategory('funny')}
+          className="block mb-6 w-full text-left group bg-gradient-to-r from-amber-500 via-pink-500 to-rose-600 rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden shadow-xl hover:shadow-2xl transition-all">
+          <div className="absolute inset-0 opacity-10 pointer-events-none">
+            <div className="absolute top-2 right-6 text-8xl">😂</div>
+            <div className="absolute bottom-2 left-6 text-6xl">🎉</div>
+          </div>
+          <div className="relative flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-widest text-white/70 mb-1">New</div>
+              <h2 className="text-2xl sm:text-3xl font-black mb-1">Funny Games</h2>
+              <p className="text-white/80 text-sm">15 laugh-out-loud two-player games for you two.</p>
+            </div>
+            <span className="inline-flex items-center gap-2 px-5 py-3 bg-white text-gray-900 font-bold rounded-2xl group-hover:scale-105 transition-all flex-shrink-0">
+              Play now 😂
+            </span>
+          </div>
+        </button>
 
         {/* Bollywood Hub Banner */}
         <Link href="/games/bollywood"
