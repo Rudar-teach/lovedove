@@ -325,6 +325,7 @@ export default function Guestbook({ siteId, siteSlug, accentColor, textColor, mu
                       height={176}
                       className="max-h-44 w-auto rounded-xl object-cover"
                       loading="lazy"
+                      decoding="async"
                     />
                   </a>
                 )}

@@ -397,7 +397,7 @@ export default function GamePage() {
                                 <div className="relative shrink-0">
                                   <div className="relative w-10 h-10 rounded-full bg-gradient-to-br from-rose-400 to-pink-500 flex items-center justify-center text-pink-700 font-bold overflow-hidden">
                                     {f.friend.avatar_url
-                                      ? <Image src={f.friend.avatar_url} alt={`${f.friend.full_name || 'Friend'}'s avatar`} fill className="rounded-full object-cover" loading="lazy" />
+                                      ? <Image src={f.friend.avatar_url} alt={`${f.friend.full_name || 'Friend'}'s avatar`} fill className="rounded-full object-cover" loading="lazy" decoding="async" />
                                       : (f.friend.full_name?.charAt(0)?.toUpperCase() || '?')}
                                   </div>
                                   <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />
@@ -422,7 +422,7 @@ export default function GamePage() {
                                 <div className="relative shrink-0">
                                   <div className="relative w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-pink-700 font-bold overflow-hidden">
                                     {f.friend.avatar_url
-                                      ? <Image src={f.friend.avatar_url} alt={`${f.friend.full_name || 'Friend'}'s avatar`} fill className="rounded-full object-cover" loading="lazy" />
+                                      ? <Image src={f.friend.avatar_url} alt={`${f.friend.full_name || 'Friend'}'s avatar`} fill className="rounded-full object-cover" loading="lazy" decoding="async" />
                                       : (f.friend.full_name?.charAt(0)?.toUpperCase() || '?')}
                                   </div>
                                   <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-gray-400 border-2 border-white rounded-full" />

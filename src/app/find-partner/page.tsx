@@ -551,7 +551,7 @@ export default function FindPartner() {
                     <div className="flex items-start gap-4">
                       <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-white text-2xl font-bold shadow-lg flex-shrink-0 overflow-hidden">
                         {match.user.avatar_url
-                          ? <Image src={match.user.avatar_url} alt={`${match.user.full_name || match.user.username}'s avatar`} fill className="object-cover" loading="lazy" />
+                          ? <Image src={match.user.avatar_url} alt={`${match.user.full_name || match.user.username}'s avatar`} fill className="object-cover" loading="lazy" decoding="async" />
                           : (match.user.full_name || match.user.username || '?')[0].toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">
