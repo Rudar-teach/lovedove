@@ -174,7 +174,7 @@ export default function FriendChatPage() {
                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-white font-bold overflow-hidden">
                   {friend.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={friend.avatar_url} alt="" decoding="async" width={40} height={40} className="w-10 h-10 rounded-full object-cover" />
+                    <img src={friend.avatar_url} alt="" loading="lazy" decoding="async" width={40} height={40} className="w-10 h-10 rounded-full object-cover" />
                   ) : friend.name.charAt(0).toUpperCase()}
                 </div>
                 <span className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${friend.is_online ? 'bg-green-400' : 'bg-gray-300'}`} />

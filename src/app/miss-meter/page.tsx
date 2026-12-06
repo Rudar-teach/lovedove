@@ -266,7 +266,7 @@ export default function MissMeterPage() {
                         <div key={e.id} className="bg-white rounded-xl p-3 shadow-sm">
                           {e.photo_url && (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={e.photo_url} alt="shared memory" loading="lazy" decoding="async" className="max-h-40 max-w-full w-full rounded-lg object-cover mb-2" />
+                            <img src={e.photo_url} alt="shared memory" loading="lazy" decoding="async" width={400} height={300} className="max-h-40 max-w-full w-full rounded-lg object-cover mb-2" />
                           )}
                           <p className="text-sm text-gray-700">{e.message}</p>
                           <p className="text-[10px] text-gray-400 mt-1">{new Date(e.created_at).toLocaleString()}</p>

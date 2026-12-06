@@ -447,7 +447,7 @@ export default function CallCenter() {
                 <div className="w-12 h-12 rounded-full bg-gradient-to-br from-pink-500 to-purple-500 flex items-center justify-center text-white font-black text-lg">
                   {peer.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={peer.avatar_url} alt="" decoding="async" width={48} height={48} className="w-12 h-12 rounded-full object-cover" />
+                    <img src={peer.avatar_url} alt="" loading="lazy" decoding="async" width={48} height={48} className="w-12 h-12 rounded-full object-cover" />
                   ) : (
                     peer.name.charAt(0).toUpperCase()
                   )}
