@@ -212,7 +212,7 @@ export default function NotificationsPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h3 className={`font-semibold ${notification.is_read ? 'text-gray-700' : 'text-gray-900'}`}>
+                        <h3 className={`font-semibold ${isRead(notification) ? 'text-gray-700' : 'text-gray-900'}`}>
                           {notification.title}
                         </h3>
                         <p className="text-sm text-gray-500 mt-0.5">{notification.message}</p>
@@ -220,7 +220,7 @@ export default function NotificationsPage() {
                       </div>
 
                       <div className="flex items-center gap-1 flex-shrink-0">
-                        {!notification.is_read && (
+                        {!isRead(notification) && (
                           <button
                             onClick={() => markAsRead(notification.id)}
                             className="p-1.5 text-gray-400 hover:text-green-500 hover:bg-green-50 rounded-lg transition-all"

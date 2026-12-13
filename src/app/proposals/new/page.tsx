@@ -44,7 +44,7 @@ const CATEGORY_MESSAGES: Record<string, string[]> = {
 function CreateProposalContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuthStore();
   const [sending, setSending] = useState(false);
   const [receiver, setReceiver] = useState<PublicProfile | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -59,13 +59,14 @@ function CreateProposalContent() {
   const categoryParam = searchParams.get('category');
 
   useEffect(() => {
+    if (authLoading) return;
     if (!isAuthenticated) { router.push('/auth/login'); return; }
     if (receiverId) loadReceiver(receiverId);
     if (categoryParam) {
       const found = PROPOSAL_CATEGORIES.find(c => c.id === categoryParam);
       if (found) { setCategory(found.id); setSelectedCategory(found); }
     }
-  }, [isAuthenticated, receiverId, categoryParam]);
+  }, [authLoading, isAuthenticated, receiverId, categoryParam]);
 
   useEffect(() => {
     if (category && !categoryParam) {
@@ -175,6 +176,16 @@ function CreateProposalContent() {
       setSending(false);
     }
   };
+
+  if (authLoading) {
+    return (
+      <PremiumBackground>
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="w-10 h-10 border-4 border-primary-200 border-t-primary-500 rounded-full animate-spin" />
+        </div>
+      </PremiumBackground>
+    );
+  }
 
   if (!isAuthenticated || !user) return null;
 

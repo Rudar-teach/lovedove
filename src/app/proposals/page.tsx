@@ -31,16 +31,17 @@ const PROPOSAL_CATEGORIES: ProposalCategory[] = [
 
 export default function ProposalsPage() {
   const router = useRouter();
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuthStore();
   const [friends, setFriends] = useState<PublicProfile[]>([]);
   const [sentProposals, setSentProposals] = useState<string[]>([]);
   const [selectedFriend, setSelectedFriend] = useState<PublicProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (authLoading) return;
     if (!isAuthenticated) { router.push('/auth/login'); return; }
     loadData();
-  }, [isAuthenticated]);
+  }, [authLoading, isAuthenticated]);
 
   const loadData = async () => {
     if (!user) return;
@@ -81,6 +82,16 @@ export default function ProposalsPage() {
       setLoading(false);
     }
   };
+
+  if (authLoading) {
+    return (
+      <PremiumBackground>
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="w-10 h-10 border-4 border-primary-200 border-t-primary-500 rounded-full animate-spin" />
+        </div>
+      </PremiumBackground>
+    );
+  }
 
   if (!isAuthenticated || !user) return null;
 
@@ -177,11 +188,13 @@ export default function ProposalsPage() {
                         key={friend.id}
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        onClick={() => { setSelectedFriend(friend); router.push(`/proposals/new?receiverId=${friend.id}`); }}
+                        onClick={() => setSelectedFriend(friend)}
                         className={`flex items-center gap-3 px-5 py-3 rounded-2xl border-2 transition-all duration-300 ${
                           isPending
                             ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed'
-                            : 'bg-white/70 backdrop-blur-xl border-pink-100 hover:border-primary-300 hover:shadow-lg hover:shadow-pink-200/30 cursor-pointer'
+                            : selectedFriend?.id === friend.id
+                              ? 'bg-pink-50 border-primary-500 shadow-lg shadow-pink-200/30 cursor-pointer'
+                              : 'bg-white/70 backdrop-blur-xl border-pink-100 hover:border-primary-300 hover:shadow-lg hover:shadow-pink-200/30 cursor-pointer'
                         }`}
                         disabled={isPending}
                       >
@@ -228,6 +241,8 @@ export default function ProposalsPage() {
                             router.push('/proposals/new');
                           } else if (selectedFriend) {
                             router.push(`/proposals/new?receiverId=${selectedFriend.id}&category=${category.id}`);
+                          } else {
+                            toast.error('Select someone special first 💕');
                           }
                         }}
                       >

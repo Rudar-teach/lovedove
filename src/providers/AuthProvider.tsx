@@ -23,6 +23,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const setZustandUser = useAuthStore((s) => s.setUser);
+  const setZustandLoading = useAuthStore((s) => s.setLoading);
 
   useEffect(() => {
     let current = true;
@@ -36,6 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUserState(null);
         setZustandUser(null);
         setIsLoading(false);
+        setZustandLoading(false);
         return;
       }
 
@@ -66,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUserState(profile);
       setZustandUser(profile);
       setIsLoading(false);
+      setZustandLoading(false);
       startPresence(profile.id);
     };
 
@@ -83,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       subscription.unsubscribe();
       stopPresence();
     };
-  }, [setZustandUser]);
+  }, [setZustandUser, setZustandLoading]);
 
   return (
     <AuthContext.Provider value={{ user, isLoading, isAuthenticated: !!user }}>

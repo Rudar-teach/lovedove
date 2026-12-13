@@ -21,7 +21,16 @@ export default function ChatPage() {
   useEffect(() => {
     if (!user) return;
     loadMatches();
-    updateActive();
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+    void updateActive().then((fn) => {
+      if (cancelled) fn?.();
+      else cleanup = fn;
+    });
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
   }, [user]);
 
   useEffect(() => {
@@ -34,7 +43,7 @@ export default function ChatPage() {
 
   async function checkAuth() {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { router.push('/login'); return; }
+    if (!user) { router.push('/auth/login'); return; }
     setUser(user);
   }
 

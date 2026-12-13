@@ -415,7 +415,7 @@ export default function CreateBirthdaySite() {
                     animate={{ scale: 1, opacity: 1 }}
                     className="relative aspect-square rounded-2xl overflow-hidden group shadow-md"
                   >
-                    <Image src={url} alt={`Uploaded photo ${i + 1}`} fill className="object-cover" loading="lazy" />
+                    <Image src={url} alt={`Uploaded photo ${i + 1}`} fill sizes="(max-width: 640px) 33vw, 200px" className="object-cover" loading="lazy" />
                     <button
                       onClick={() => removePhoto(i)}
                       className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-red-500 text-white flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"

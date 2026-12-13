@@ -176,7 +176,7 @@ export default function MySitesPage() {
                     {/* Cover */}
                     <div className={`w-24 sm:w-32 flex-shrink-0 bg-gradient-to-br ${THEME_COLORS[site.theme] || THEME_COLORS.pink} flex items-center justify-center relative overflow-hidden`}>
                       {site.photos && site.photos.length > 0 ? (
-                        <Image src={site.photos[0]} alt={`Cover photo for ${site.name} birthday site`} fill className="object-cover" loading="lazy" />
+                        <Image src={site.photos[0]} alt={`Cover photo for ${site.name} birthday site`} fill sizes="(max-width: 640px) 96px, 128px" className="object-cover" loading="lazy" />
                       ) : (
                         <span className="text-4xl">🎂</span>
                       )}

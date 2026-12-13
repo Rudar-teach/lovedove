@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, Suspense } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -71,6 +71,10 @@ function AddFriendsContent() {
   const inviteLink = useMemo(() => (userId ? getFriendInviteLink(userId) : ''), [userId]);
 
   // ── Load everything ─────────────────────────────────────────────────────
+  // One-time invite send guard: load() can legitimately run again (realtime
+  // refresh, after adding a friend) and must not re-send the ?invite request.
+  const inviteSentRef = useRef(false);
+
   const load = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) { router.replace('/auth/login'); return; }
@@ -83,18 +87,23 @@ function AddFriendsContent() {
 
     // Your own @username — shown with its own copy button so you can hand it
     // to your partner to add you by username.
-    if (!ownUsername) {
-      try {
-        const rows = await supabase.from('profiles').select('username').eq('id', session.user.id).maybeSingle();
-        if (rows.data?.username) setOwnUsername(rows.data.username);
-      } catch { /* presence migration pending — skip */ }
-    }
+    setOwnUsername((prev) => {
+      if (prev) return prev;
+      void (async () => {
+        try {
+          const rows = await supabase.from('profiles').select('username').eq('id', session.user.id).maybeSingle();
+          if (rows.data?.username) setOwnUsername(rows.data.username);
+        } catch { /* presence migration pending — skip */ }
+      })();
+      return prev;
+    });
 
     // If the page was opened via ?invite=<id>, auto-send a request so the
     // inviter's friend list shows a pending request immediately.
     // inviteCode is the inviter's USER ID (not a username) — use the id path
     // and report the REAL result. Never claim "sent" if the insert failed.
-    if (inviteCode && inviteCode !== session.user.id) {
+    if (inviteCode && inviteCode !== session.user.id && !inviteSentRef.current) {
+      inviteSentRef.current = true;
       const res = await sendFriendRequest(session.user.id, inviteCode);
       if (res.ok) {
         toast.success(
@@ -110,7 +119,7 @@ function AddFriendsContent() {
     }
 
     setLoading(false);
-  }, [router, inviteCode, ownUsername]);
+  }, [router, inviteCode]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -182,28 +191,41 @@ function AddFriendsContent() {
     if (!userId) return;
     const clean = search.trim().replace(/^@/, '');
     if (!clean) return;
+    // Optimistic: clear the form instantly; restore the draft on failure.
+    const draft = search;
+    setSearch('');
+    setResults([]);
     const res = await sendFriendRequestByUsername(userId, clean);
     if (res.ok) {
       if (res.alreadyFriends) toast.success('You are already friends! 💕');
       else toast.success('Friend request sent! 💕');
-      setSearch('');
-      setResults([]);
       void load();
     } else {
+      setSearch(draft);
       toast.error(res.error || 'Could not send request');
     }
   };
 
   const handleAddFromResults = async (profile: FriendProfile) => {
-    if (!userId) return;
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return;
-    const res = await sendFriendRequestByUsername(session.user.id, profile.username || '');
+    if (!userId || statusOf(profile.id) !== 'stranger') return;
+    // Optimistic: the request shows as pending the instant you tap Add;
+    // roll it back if the insert fails, reconcile with the server on success.
+    const temp: FriendRelation = {
+      id: `temp-${profile.id}`,
+      status: 'pending',
+      direction: 'sent',
+      created_at: new Date().toISOString(),
+      accepted_at: null,
+      friend: profile,
+    };
+    setOutgoing((prev) => [temp, ...prev]);
+    const res = await sendFriendRequestByUsername(userId, profile.username || '');
     if (res.ok) {
       if (res.alreadyFriends) toast.success(`You and @${profile.username} are already friends! 💕`);
       else toast.success(`Friend request sent to @${profile.username}! 💕`);
       void load();
     } else {
+      setOutgoing((prev) => prev.filter((o) => o.id !== temp.id));
       toast.error(res.error || 'Could not send request');
     }
   };

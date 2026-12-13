@@ -16,6 +16,7 @@ import {
 import type { CoupleState, UnreadEntry } from '@/lib/couple';
 import { fetchFriendRelations } from '@/lib/social';
 import MessengerPick, { type MessengerPickFriend } from '@/components/MessengerPick';
+import toast from 'react-hot-toast';
 
 type Tab = 'meter' | 'wall' | 'live';
 
@@ -118,7 +119,7 @@ export default function MissMeterPage() {
     } else {
       setHistory((prev) => prev.filter((e) => e.id !== temp.id));
       setMessage(text); // restore the draft so nothing is lost
-      alert(res.error || 'Could not send your note');
+      toast.error(res.error || 'Could not send your note');
     }
   };
 
@@ -244,7 +245,7 @@ export default function MissMeterPage() {
                   onClick={() => {
                     const url = `${window.location.origin}/miss-meter`;
                     navigator.clipboard?.writeText(url).catch(() => {});
-                    alert('Link copied! Send it to ' + (partner.full_name || partner.username) + ' so they can see how much you missed them. 💕');
+                    toast.success('Link copied! Send it to ' + (partner.full_name || partner.username) + ' so they can see how much you missed them. 💕');
                   }}
                   className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-pink-500 to-rose-500 text-white text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition-all"
                 >
@@ -266,7 +267,7 @@ export default function MissMeterPage() {
                         <div key={e.id} className="bg-white rounded-xl p-3 shadow-sm">
                           {e.photo_url && (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={e.photo_url} alt="shared memory" loading="lazy" decoding="async" className="max-h-40 max-w-full w-full rounded-lg object-cover mb-2" />
+                            <img src={e.photo_url} alt="shared memory" loading="lazy" decoding="async" width={800} height={600} className="max-h-40 max-w-full w-full rounded-lg object-cover mb-2" />
                           )}
                           <p className="text-sm text-gray-700">{e.message}</p>
                           <p className="text-[10px] text-gray-400 mt-1">{new Date(e.created_at).toLocaleString()}</p>

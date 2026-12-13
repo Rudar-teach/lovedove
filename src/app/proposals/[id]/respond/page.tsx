@@ -52,7 +52,7 @@ const RESPONSE_MESSAGES: Record<string, { emoji: string; title: string; subtitle
 export default function RespondProposalPage() {
   const router = useRouter();
   const params = useParams();
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuthStore();
   const [proposal, setProposal] = useState<any>(null);
   const [sender, setSender] = useState<PublicProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -63,9 +63,10 @@ export default function RespondProposalPage() {
   const [existingResponse, setExistingResponse] = useState<string | null>(null);
 
   useEffect(() => {
+    if (authLoading) return;
     if (!isAuthenticated) { router.push('/auth/login'); return; }
     if (params.id) loadProposal(params.id as string);
-  }, [isAuthenticated, params.id]);
+  }, [authLoading, isAuthenticated, params.id]);
 
   const loadProposal = async (id: string) => {
     setLoading(true);

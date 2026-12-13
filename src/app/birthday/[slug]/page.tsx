@@ -377,7 +377,7 @@ export default function BirthdaySitePage() {
                     onClick={() => setPhotoIdx(i)}
                     className={`relative flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 transition-all ${i === photoIdx ? 'border-white scale-105' : 'border-transparent opacity-60'}`}
                   >
-                    <Image src={url} alt={`Photo ${i + 1} of ${site?.name || 'birthday'} site`} fill className="object-cover" loading="lazy" />
+                    <Image src={url} alt={`Photo ${i + 1} of ${site?.name || 'birthday'} site`} fill sizes="64px" className="object-cover" loading="lazy" />
                   </button>
                 ))}
               </div>
