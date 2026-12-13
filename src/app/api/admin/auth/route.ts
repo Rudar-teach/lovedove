@@ -1,109 +1,53 @@
-import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { createClient } from '@supabase/supabase-js';
+import { ADMIN_COOKIE, adminJson, getAdministrator, isAdministrator } from '@/lib/adminSession';
+import { createAuthClient } from '@/lib/supabase/request';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-
-function getClient(token?: string) {
-  return createClient(
-    supabaseUrl,
-    supabaseAnonKey,
-    token ? { global: { headers: { Authorization: `Bearer ${token}` } } } : {}
-  );
-}
-
-async function resolveToken(request: Request): Promise<string | null> {
-  const authHeader = request.headers.get('authorization');
-  if (authHeader?.startsWith('Bearer ')) {
-    return authHeader.replace('Bearer ', '').trim();
-  }
-  const cookieStore = await cookies();
-  return cookieStore.get('admin_token')?.value || null;
-}
-
-export async function GET(request: Request) {
-  try {
-    const token = await resolveToken(request);
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const client = getClient(token);
-    const { data: { user }, error: authError } = await client.auth.getUser(token);
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { data: profile } = await client
-      .from('profiles')
-      .select('is_admin')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    if (!profile?.is_admin) {
-      return NextResponse.json({ error: 'Forbidden - Admin access required' }, { status: 403 });
-    }
-
-    return NextResponse.json({ success: true, user: { id: user.id, email: user.email } });
-  } catch (error) {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 });
-  }
+export async function GET() {
+  const user = await getAdministrator();
+  return user ? adminJson({ success: true }) : adminJson({ error: 'Not found' }, 404);
 }
 
 export async function POST(request: Request) {
+  let credentials: unknown;
   try {
-    const { email, password } = await request.json();
+    credentials = await request.json();
+  } catch {
+    return adminJson({ error: 'Invalid credentials' }, 400);
+  }
 
-    if (!email || !password) {
-      return NextResponse.json({ error: 'Email and password required' }, { status: 400 });
-    }
+  if (!credentials || typeof credentials !== 'object' ||
+      !('email' in credentials) || typeof credentials.email !== 'string' ||
+      !('password' in credentials) || typeof credentials.password !== 'string' ||
+      !credentials.email.trim() || !credentials.password) {
+    return adminJson({ error: 'Invalid credentials' }, 400);
+  }
 
-    const client = getClient();
-    const { data, error } = await client.auth.signInWithPassword({
-      email: email.trim(),
-      password,
+  try {
+    const { data, error } = await createAuthClient().auth.signInWithPassword({
+      email: credentials.email.trim(),
+      password: credentials.password,
     });
 
-    if (error || !data.user || !data.session) {
-      return NextResponse.json({ error: error?.message || 'Invalid credentials' }, { status: 401 });
+    if (error || !data.user || !data.session || !isAdministrator(data.user)) {
+      return adminJson({ error: 'Invalid credentials' }, 401);
     }
 
-    // Verify admin privileges
-    const authClient = getClient(data.session.access_token);
-    const { data: profile } = await authClient
-      .from('profiles')
-      .select('is_admin')
-      .eq('id', data.user.id)
-      .maybeSingle();
-
-    if (!profile?.is_admin) {
-      return NextResponse.json({ error: 'Access denied: account is not an administrator' }, { status: 403 });
-    }
-
-    // Set HTTP-only session cookie
     const cookieStore = await cookies();
-    cookieStore.set('admin_token', data.session.access_token, {
+    cookieStore.set(ADMIN_COOKIE, data.session.access_token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: 'strict',
       path: '/',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
+      maxAge: data.session.expires_in,
     });
 
-    return NextResponse.json({
-      success: true,
-      user: { id: data.user.id, email: data.user.email },
-      token: data.session.access_token,
-    });
-  } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Server error' }, { status: 500 });
+    return adminJson({ success: true });
+  } catch {
+    return adminJson({ error: 'Sign-in is temporarily unavailable' }, 503);
   }
 }
 
 export async function DELETE() {
-  const cookieStore = await cookies();
-  cookieStore.delete('admin_token');
-  return NextResponse.json({ success: true });
+  (await cookies()).delete(ADMIN_COOKIE);
+  return adminJson({ success: true });
 }

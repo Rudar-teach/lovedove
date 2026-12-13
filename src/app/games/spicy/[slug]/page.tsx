@@ -1,6 +1,6 @@
 'use client';
 
-import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { SPICY_GAMES } from '@/lib/spicyGames';
 import SpicyGameRenderer from '@/components/games/SpicyGameRenderer';
@@ -8,7 +8,6 @@ import SpicyGameRenderer from '@/components/games/SpicyGameRenderer';
 export default function SpicyGamePage() {
   const params = useParams();
   const router = useRouter();
-  const pathname = usePathname();
   const slug = params?.slug as string;
 
   const game = SPICY_GAMES.find(g => g.slug === slug);
@@ -31,6 +30,6 @@ export default function SpicyGamePage() {
   }
 
   return (
-    <SpicyGameRenderer game={game} onBack={() => router.replace('/games/spicy')} />
+    <SpicyGameRenderer key={game.slug} game={game} onBack={() => router.replace('/games/spicy')} />
   );
 }

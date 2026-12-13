@@ -10,7 +10,7 @@ import {
 import Link from 'next/link';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { supabase } from '@/lib/supabase';
-import { Profile, ProposalCategory } from '@/lib/supabase';
+import { type PublicProfile, type ProposalCategory } from '@/lib/supabase';
 import Button from '@/components/ui/Button';
 import PremiumBackground from '@/components/PremiumBackground';
 import toast from 'react-hot-toast';
@@ -54,7 +54,7 @@ export default function RespondProposalPage() {
   const params = useParams();
   const { user, isAuthenticated } = useAuthStore();
   const [proposal, setProposal] = useState<any>(null);
-  const [sender, setSender] = useState<Profile | null>(null);
+  const [sender, setSender] = useState<PublicProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [responding, setResponding] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -96,7 +96,7 @@ export default function RespondProposalPage() {
       // Load sender profile
       const { data: senderData } = await supabase
         .from('profiles')
-        .select('*')
+        .select('id, full_name, username, avatar_url')
         .eq('id', data.sender_id)
         .single();
       if (senderData) setSender(senderData);
@@ -119,15 +119,19 @@ export default function RespondProposalPage() {
     setResponding(true);
 
     try {
-      const { error } = await supabase
+      const { data: updated, error } = await supabase
         .from('proposals')
         .update({
           response,
           responded_at: new Date().toISOString(),
         })
-        .eq('id', proposal.id);
+        .eq('id', proposal.id)
+        .is('response', null)
+        .select('id')
+        .maybeSingle();
 
       if (error) throw error;
+      if (!updated) throw new Error('This proposal already has a reply.');
 
       if (response === 'yes') {
         setShowCelebration(true);
@@ -138,65 +142,17 @@ export default function RespondProposalPage() {
       setHasResponded(true);
       setExistingResponse(response);
 
-      // Create notification for sender
-      const typeMap: Record<string, string> = {
-        yes: 'proposal_accepted',
-        no: 'proposal_declined',
-        maybe: 'proposal_declined',
-      };
-
-      const titleMap: Record<string, string> = {
-        yes: `${user.full_name} accepted your proposal!`,
-        no: `${user.full_name} responded to your proposal`,
-        maybe: `${user.full_name} needs more time to respond`,
-      };
-
-      const messageMap: Record<string, string> = {
-        yes: `"${proposal.title}"`,
-        no: `"${proposal.title}"`,
-        maybe: `"${proposal.title}"`,
-      };
-
-      const { error: notifError } = await supabase
-        .from('notifications')
-        .insert({
-          user_id: proposal.sender_id,
-          type: typeMap[response],
-          title: titleMap[response],
-          message: messageMap[response],
-          link: `/proposals`,
-          read: false,
-        });
-
-      if (notifError) console.error('Notification error:', notifError);
-
       // Send email to sender
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        if (session && sender) {
-          const responseData = {
-            proposalId: proposal.id,
-            senderName: user.full_name,
-            receiverName: sender.full_name,
-            title: proposal.title,
-            message: proposal.message,
-            category: proposal.category,
-            categoryEmoji: getCategoryEmoji(proposal.category),
-            responseUrl: `${window.location.origin}/proposals`,
-            isResponse: true,
-            response,
-          };
-
+        if (session) {
           const apiResponse = await fetch('/api/send-proposal-email', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               Authorization: `Bearer ${session.access_token}`,
             },
-            body: JSON.stringify({
-              to: sender.email,
-              proposalData: responseData,
-            }),
+            body: JSON.stringify({ proposalId: proposal.id }),
           });
 
           if (!apiResponse.ok) {

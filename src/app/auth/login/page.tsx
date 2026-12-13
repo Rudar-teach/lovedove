@@ -90,8 +90,8 @@ export default function LoginPage() {
       try { sessionStorage.removeItem(RETRY_KEY); } catch { /* ignore */ }
       setLoading(false);
       if (data.user) {
-        // Track login
-        await trackLogin(data.user.id, e);
+        // Track login (never block sign-in on telemetry).
+        void trackLogin(data.user.id, e).catch(() => {});
       }
 
       // Always send the user to the add-friends flow after sign-in so they

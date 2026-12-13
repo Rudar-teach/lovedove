@@ -1,34 +1,14 @@
-import { createClient } from '@supabase/supabase-js';
+import { authenticateRequest } from '@/lib/supabase/request';
 import { type Proposal } from '@/lib/supabase';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
-
-async function getAuthUser(
-  request: Request
-): Promise<{ user: { id: string } } | null> {
-  const authHeader = request.headers.get('authorization') ?? '';
-  const token = authHeader.replace('Bearer ', '');
-
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser(token);
-
-  if (error || !user) return null;
-  return { user: { id: user.id } };
-}
 
 export async function GET(request: Request) {
   try {
-    const authUser = await getAuthUser(request);
+    const authUser = await authenticateRequest(request);
     if (!authUser) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await authUser.client
       .from('proposals')
       .select(
         `
@@ -53,7 +33,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const authUser = await getAuthUser(request);
+    const authUser = await authenticateRequest(request);
     if (!authUser) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -72,7 +52,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await authUser.client
       .from('proposals')
       .insert({
         sender_id: authUser.user.id,
@@ -81,7 +61,6 @@ export async function POST(request: Request) {
         message: body.message,
         category: body.category ?? 'other',
         response: null,
-        responded_at: null,
         email_sent: false,
       } as Partial<Proposal>)
       .select(

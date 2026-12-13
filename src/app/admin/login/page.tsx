@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Lock } from 'lucide-react';
 
@@ -10,7 +9,6 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,8 +28,7 @@ export default function AdminLogin() {
         return;
       }
 
-      router.push('/admin/dashboard');
-      router.refresh();
+      window.location.replace('/admin/dashboard');
     } catch {
       setError('Network error. Please try again.');
     } finally {

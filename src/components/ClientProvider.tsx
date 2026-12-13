@@ -1,25 +1,11 @@
 'use client';
 
 import { Toaster } from 'react-hot-toast';
-import { useState, useEffect } from 'react';
+import { MotionConfig } from 'framer-motion';
 
 export default function ClientProvider({ children }: { children: React.ReactNode }) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return (
-      <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #fdf2f8, #ffffff, #fdf2f8)' }}>
-        {children}
-      </div>
-    );
-  }
-
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <Toaster
         position="top-center"
         toastOptions={{
@@ -34,6 +20,6 @@ export default function ClientProvider({ children }: { children: React.ReactNode
         }}
       />
       {children}
-    </>
+    </MotionConfig>
   );
 }

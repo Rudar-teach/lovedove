@@ -53,7 +53,7 @@ export default function ProfilePage() {
 
         // 2) Fire ALL three queries in parallel — this is the big speed win.
         const [profileRes, statsRes, badgeRes] = await Promise.all([
-          supabase.from('profiles').select('id, full_name, username, email, avatar_url, bio, created_at').eq('id', u.id).maybeSingle(),
+          supabase.from('profiles').select('id, full_name, username, avatar_url, bio, created_at').eq('id', u.id).maybeSingle(),
           supabase.from('game_stats').select('id, game_type, games_played, total_time_played, wins, losses, last_played').eq('user_id', u.id).order('total_time_played', { ascending: false }),
           supabase.from('user_badges').select('id, earned_at, badge_id, badges(badge_key, name, description)').eq('user_id', u.id).order('earned_at', { ascending: false }),
         ]);

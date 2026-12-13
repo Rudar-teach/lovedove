@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import SpicyDuo from '@/components/games/SpicyDuo';
+import { inviteGameDestination } from '@/lib/playInviteRoute';
 
 type Cell = 'X' | 'O' | null;
 type Winner = Cell | 'draw';
@@ -46,7 +47,7 @@ function checkWinner(board: Cell[]): Winner {
 
 /** Same channel key as the legacy 3D sync (useGameSync): sorted pair. */
 function roomChannelName(idA: string, idB: string): string {
-  return `ld-game-${[idA, idB].sort().join(':')}`;
+  return `ld-private:game:${[idA, idB].sort().join(':')}`;
 }
 
 type RoomState = {
@@ -89,7 +90,9 @@ function PlayTogetherRoom() {
   const slug = searchParams.get('g') || 'tictactoe';
 
   const [myId, setMyId] = useState<string | null>(null);
-  const [isAdmin, setIsAdmin] = useState(true);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [hostId, setHostId] = useState<string | null>(null);
+  const [connectionError, setConnectionError] = useState(false);
   const [friendName, setFriendName] = useState('your friend');
   const [connected, setConnected] = useState(false);
 
@@ -112,13 +115,15 @@ function PlayTogetherRoom() {
   // the state value it captured at mount).
   const roleRef = useRef<'admin' | 'friend'>('admin');
 
-  useEffect(() => { roleRef.current = isAdmin ? 'admin' : 'friend'; }, [isAdmin]);
 
   const otherId = useMemo(() => {
     const halves = matchId.split(':');
     if (halves.length !== 2) return '';
     return halves[0] === myId ? halves[1] : halves[1] === myId ? halves[0] : '';
   }, [matchId, myId]);
+
+  const isAdmin = myId === (hostId ?? [myId, otherId].sort()[0]);
+  useEffect(() => { roleRef.current = isAdmin ? 'admin' : 'friend'; }, [isAdmin]);
 
   const channelName = useMemo(
     () => (myId && otherId ? roomChannelName(myId, otherId) : null),
@@ -132,8 +137,9 @@ function PlayTogetherRoom() {
     let alive = true;
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!alive || !user) { setMyId(null); return; }
-      setMyId(user.id);
+      if (!alive) return;
+      setMyId(user?.id ?? null);
+      setAuthChecked(true);
     })();
     return () => { alive = false; };
   }, []);
@@ -161,11 +167,11 @@ function PlayTogetherRoom() {
           .from('play_invites')
           .select('from_user_id, status')
           .or(
-            `and(from_user_id.eq.${myId},to_user_id.eq.${otherId}),(from_user_id.eq.${otherId},to_user_id.eq.${myId})`
+            `and(from_user_id.eq.${myId},to_user_id.eq.${otherId}),and(from_user_id.eq.${otherId},to_user_id.eq.${myId})`
           )
           .order('created_at', { ascending: false })
           .limit(1);
-        if (alive && data?.[0]) setIsAdmin(data[0].from_user_id === myId);
+        if (alive) setHostId(data?.[0]?.from_user_id ?? null);
       } catch { /* play_invites missing — default (I am admin) stands */ }
     })();
 
@@ -174,15 +180,15 @@ function PlayTogetherRoom() {
 
   // ── Realtime room: presence pings + game sync, one long-lived channel ──
   useEffect(() => {
-    if (!myId || !channelName) return;
+    if (!myId || !channelName || (slug !== 'tictactoe' && slug !== 'spicy_duo')) return;
 
-    const channel = supabase.channel(channelName);
+    const channel = supabase.channel(channelName, { config: { private: true } });
     roomChannelRef.current = channel;
 
     channel
       .on('broadcast', { event: 'room-ping' }, (payload: any) => {
         const p = payload?.payload;
-        if (!p?.userId || p.userId === myId) return;
+        if (p?.userId !== otherId || p.slug !== slug) return;
         setFriendLastPing(Date.now());
         // Late-joiner catch-up: if the friend already started the game,
         // mirror it here so both screens match (a 'game-start' that was
@@ -195,14 +201,14 @@ function PlayTogetherRoom() {
       })
       .on('broadcast', { event: 'game-start' }, (payload: any) => {
         const p = payload?.payload;
-        if (!p?.userId || p.userId === myId) return;
+        if (p?.userId !== otherId) return;
         startedRef.current = true;
         setState(FRESH_STATE);
         setStarted(true);
       })
       .on('broadcast', { event: 'game-state' }, (payload: any) => {
         const p = payload?.payload;
-        if (!p?.userId || p.userId === myId) return;
+        if (p?.userId !== otherId) return;
         if (!Array.isArray(p.board) || p.board.length !== 9) return;
         setState({
           board: p.board,
@@ -212,8 +218,9 @@ function PlayTogetherRoom() {
         });
       })
       .subscribe((status) => {
+        setConnected(status === 'SUBSCRIBED');
+        setConnectionError(status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED');
         if (status !== 'SUBSCRIBED') return;
-        setConnected(true);
         void channel.send({ type: 'broadcast', event: 'room-ping', payload: { userId: myId, role: roleRef.current, slug, started: startedRef.current } }).catch(() => {});
       });
 
@@ -230,7 +237,7 @@ function PlayTogetherRoom() {
       void supabase.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myId, channelName]);
+  }, [myId, otherId, channelName, slug]);
 
   /** Broadcast on the long-lived room channel (no new socket per send). */
   const sendOnRoom = useCallback((event: 'game-start' | 'game-state', payload: Record<string, unknown>) => {
@@ -274,6 +281,15 @@ function PlayTogetherRoom() {
   }, [myId, sendOnRoom]);
 
   // ── Loading / auth gate ───────────────────────────────────────────────
+  if (authChecked && !myId) {
+    return (
+      <div className="mx-auto max-w-md px-5 py-20 text-center">
+        <h1 className="text-2xl font-bold text-gray-900">Sign in to join your game</h1>
+        <Link href="/auth/login" className="mt-4 inline-block font-bold text-rose-700">Sign in</Link>
+      </div>
+    );
+  }
+
   if (myId === null) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
@@ -285,7 +301,7 @@ function PlayTogetherRoom() {
     );
   }
 
-  if (!otherId) {
+  if (!otherId || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(otherId) || otherId === myId) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center bg-white rounded-2xl border-2 border-pink-100 shadow-lg px-8 py-10">
@@ -295,6 +311,27 @@ function PlayTogetherRoom() {
             ← Back to Games
           </Link>
         </div>
+      </div>
+    );
+  }
+
+  if (slug !== 'tictactoe' && slug !== 'spicy_duo') {
+    return (
+      <div className="mx-auto max-w-md px-5 py-20 text-center">
+        <h1 className="text-2xl font-bold text-gray-900">Open your game</h1>
+        <p className="mt-2 text-gray-600">This game runs on your own device.</p>
+        <Link href={inviteGameDestination(matchId, slug)} className="mt-4 inline-block font-bold text-rose-700">Go to game</Link>
+      </div>
+    );
+  }
+
+  if (connectionError) {
+    return (
+      <div className="mx-auto max-w-md px-5 py-20 text-center">
+        <WifiOff className="mx-auto mb-4 text-rose-600" aria-hidden="true" />
+        <h1 className="text-2xl font-bold text-gray-900">Couldn’t connect to this room</h1>
+        <p className="mt-2 text-gray-600">Check your connection or ask your friend for a new invite.</p>
+        <button type="button" className="mt-5 rounded-full bg-rose-700 px-5 py-2 font-semibold text-white" onClick={() => window.location.reload()}>Try again</button>
       </div>
     );
   }

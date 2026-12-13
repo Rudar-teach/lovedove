@@ -15,13 +15,23 @@ interface MatchResult {
     id: string;
     full_name: string;
     username: string;
-    avatar_url: string;
-    bio: string;
+    avatar_url: string | null;
+    bio: string | null;
     interests: string[];
   };
   score: number;
   reasons: string[];
 }
+
+type MatchCandidate = {
+  id: string;
+  full_name: string;
+  username: string;
+  avatar_url: string | null;
+  bio: string | null;
+  interests: string[] | null;
+  location: string | null;
+};
 
 export default function FindPartner() {
   const [step, setStep] = useState<Step>('preferences');
@@ -63,11 +73,7 @@ export default function FindPartner() {
       if (!user) { window.location.href = '/auth/login'; return; }
       setUserId(user.id);
 
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('gender, interests, location, bio, relationship_type')
-        .eq('id', user.id)
-        .single();
+      const { data: profile } = await supabase.rpc('get_my_lovedove_profile');
 
       const { data: prefs } = await supabase
         .from('partner_preferences')
@@ -151,10 +157,13 @@ export default function FindPartner() {
 
     try {
       // Save my profile fields
-      await supabase.from('profiles').update({
+      const { error: profileError } = await supabase.from('profiles').update({
         gender, interests, location, bio,
         relationship_type: relationshipType || null,
+        search_visible: true,
       }).eq('id', userId);
+
+      if (profileError) throw profileError;
 
       // Save my partner preferences (upsert)
       const { error: prefError } = await supabase.from('partner_preferences').upsert({
@@ -164,29 +173,21 @@ export default function FindPartner() {
         relationship_goals: relationshipType || 'any',
         traits_looking_for: partnerTraits,
       }, { onConflict: 'user_id' });
-      if (prefError) console.error('Prefs save error:', prefError);
+      if (prefError) throw prefError;
 
       // Small delay so the "searching" animation is visible
       await new Promise(r => setTimeout(r, 1400));
 
-      // Pull candidates (RLS makes search-visible profiles readable)
-      const { data: candidates } = await supabase
-        .from('profiles')
-        .select('id, full_name, username, avatar_url, bio, gender, interests, traits, location')
-        .neq('id', userId)
-        .eq('search_visible', true)
-        .limit(200);
+      const { data, error: candidatesError } = await supabase.rpc('get_lovedove_match_candidates');
+      if (candidatesError) throw candidatesError;
+      const candidates = data as MatchCandidate[] | null;
 
       if (!candidates || candidates.length === 0) {
         setStep('waiting');
         return;
       }
 
-      const { data: myProfile } = await supabase
-        .from('profiles')
-        .select('id, gender, interests, traits, location')
-        .eq('id', userId)
-        .single();
+      const { data: myProfile } = await supabase.rpc('get_my_lovedove_profile');
 
       const { data: myPrefs } = await supabase
         .from('partner_preferences')
@@ -198,14 +199,14 @@ export default function FindPartner() {
       const { data: allPrefs } = await supabase
         .from('partner_preferences')
         .select('user_id, gender_preference, interests, relationship_goals, traits_looking_for')
-        .in('user_id', candidates.map(c => c.id));
+        .in('user_id', candidates.map((c: MatchCandidate) => c.id));
 
       const prefsById: Record<string, any> = {};
       for (const p of allPrefs || []) prefsById[p.user_id] = p;
 
       // Score everyone
       const scored = candidates
-        .map(c => ({ c, ...scoreMatch(myProfile || {}, c, myPrefs, prefsById[c.id]) }))
+        .map((c: MatchCandidate) => ({ c, ...scoreMatch(myProfile || {}, c, myPrefs, prefsById[c.id]) }))
         .filter(m => m.score >= 20)
         .sort((a, b) => b.score - a.score)
         .slice(0, 20);
@@ -230,7 +231,7 @@ export default function FindPartner() {
 
       setMatches(scored.map(m => ({
         id: `${userId}-${m.c.id}`,
-        user: m.c,
+        user: { ...m.c, interests: m.c.interests ?? [] },
         score: m.score,
         reasons: m.reasons,
       })));

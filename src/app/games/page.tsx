@@ -6,7 +6,6 @@ import { Heart, Gamepad2, Users, Search, Filter, Flame, Sparkles, Zap, Crown, Fi
 import { ALL_BOLLYWOOD_GAMES } from '@/lib/bollywoodGames';
 import GameArt from '@/components/games/GameArt';
 import GameArtPro, { PRO_ART_SLUGS } from '@/components/games/GameArtPro';
-import FriendPanel from '@/components/games/FriendPanel';
 import { STATIC_GAMES } from '@/lib/staticGames';
 import { getGameCatalog } from '@/lib/gameCatalog';
 
@@ -43,13 +42,10 @@ const categoryConfig: Record<string, { label: string; icon: any; color: string }
 };
 
 export default function GamesCatalog() {
-  const [games, setGames] = useState<Game[]>(STATIC_GAMES as any);
-  const [filteredGames, setFilteredGames] = useState<Game[]>(STATIC_GAMES as any);
-  const [category, setCategory] = useState<GameCategory>('funny');
+  const [games, setGames] = useState<Game[]>(STATIC_GAMES);
+  const [category, setCategory] = useState<GameCategory>('all');
   const [search, setSearch] = useState('');
   const [difficulty, setDifficulty] = useState('all');
-  const [loading, setLoading] = useState(true);
-  const [friendPanelOpen, setFriendPanelOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,166 +63,71 @@ export default function GamesCatalog() {
           const merged = STATIC_GAMES.filter((sg) => !data.some((lg: any) => lg.slug === sg.slug));
           const all = [...data, ...merged] as Game[];
           setGames(all);
-          setFilteredGames(all);
         }
       } catch (err) {
         console.error('Failed to load games:', err);
-      } finally {
-        if (!cancelled) setLoading(false);
       }
     };
     fetchGames();
     return () => { cancelled = true; };
   }, []);
 
-  useEffect(() => {
-    let filtered = games;
-
-    if (category !== 'all') {
-      filtered = filtered.filter(g => g.category === category);
-    }
-
-    if (search) {
-      filtered = filtered.filter(g =>
-        g.name.toLowerCase().includes(search.toLowerCase()) ||
-        g.description?.toLowerCase().includes(search.toLowerCase())
-      );
-    }
-
-    if (difficulty !== 'all') {
-      filtered = filtered.filter(g => g.difficulty === difficulty);
-    }
-
-    setFilteredGames(filtered);
-  }, [category, search, difficulty, games]);
+  const query = search.trim().toLowerCase();
+  const filteredGames = games.filter(game =>
+    (category === 'all' || game.category === category) &&
+    (difficulty === 'all' || game.difficulty === difficulty) &&
+    (!query || game.name.toLowerCase().includes(query) || game.description?.toLowerCase().includes(query))
+  );
 
   const featuredGames = games.filter(g => g.is_featured);
-  const totalPlays = games.reduce((sum, g) => sum + g.play_count, 0);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-rose-50">
-      {/* Header */}
-      <header className="bg-white/80 backdrop-blur-md shadow-sm border-b border-purple-100 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <Link href="/" className="text-2xl font-bold bg-gradient-to-r from-pink-500 to-purple-600 bg-clip-text text-transparent">
-              Love Dove Games
-            </Link>
-            <div className="flex items-center gap-4">
-              <div className="hidden sm:flex items-center gap-2 text-sm text-gray-500">
-                <Flame className="w-4 h-4 text-orange-400" />
-                {totalPlays.toLocaleString()} total plays
-              </div>
-              <button
-                onClick={() => setFriendPanelOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition-all"
+      <div className="mx-auto max-w-7xl px-4 pb-12 pt-7 sm:px-6 sm:pt-10">
+        <section className="relative isolate grid overflow-hidden rounded-[2rem] bg-[#23132e] text-white shadow-xl shadow-purple-950/15 lg:grid-cols-[1.15fr_1fr]">
+          <div className="relative z-10 flex flex-col items-start justify-center px-6 py-11 sm:px-12 sm:py-16">
+            <h1 className="font-display text-5xl font-bold leading-none tracking-tight sm:text-7xl">Game night<br />starts here</h1>
+            <p className="mt-5 max-w-sm text-base leading-relaxed text-violet-100/85">
+              Pick from {games.length} love, trivia, and arcade games. Bring a friend or play a round on your own.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href="/games/tictactoe?friend=1"
+                className="inline-flex items-center gap-2 rounded-full bg-[#f9cb93] px-5 py-3 font-bold text-[#2d1733] transition-colors hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
               >
-                <Gamepad2 className="w-4 h-4" />
-                Play with friend
-              </button>
-              <Link href="/" className="text-purple-600 hover:text-purple-800 text-sm font-medium">
-                ← Home
+                <Users className="h-4 w-4" aria-hidden="true" /> Play with a friend
               </Link>
+              <a href="#game-catalog" className="rounded-full border border-white/40 px-5 py-3 font-semibold transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                Browse games
+              </a>
             </div>
           </div>
-        </div>
-      </header>
+          <div aria-hidden="true" className="relative mx-5 mb-5 min-h-36 overflow-hidden rounded-[1.6rem] bg-[radial-gradient(ellipse_at_35%_80%,#bf527c,#5d325e_58%,#301c44)] sm:mx-9 lg:m-5">
+            <div className="absolute inset-0 bg-[radial-gradient(circle,#ffffff50_1px,transparent_1.5px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse,#000,transparent_75%)]" />
+            <div className="absolute left-1/2 top-1/2 grid aspect-square w-[65%] max-w-[19rem] -translate-x-1/2 -translate-y-1/2 rotate-[-12deg] place-items-center rounded-[2rem] border border-white/20 bg-[#f8dda7] text-[#4e2758] shadow-2xl shadow-black/40">
+              <div className="absolute inset-[8%] rounded-[1.6rem] border-2 border-[#4e2758]/25" />
+              <Gamepad2 className="h-1/2 w-1/2" strokeWidth={1.25} />
+              <Heart className="absolute right-[13%] top-[13%] h-[12%] w-[12%] fill-[#bb3d68] text-[#bb3d68]" />
+            </div>
+            <Sparkles className="absolute right-[10%] top-[17%] h-8 w-8 text-[#fbe1bc]" />
+          </div>
+        </section>
 
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        {/* Spicy Games Banner */}
-        <Link href="/games/spicy"
-          className="block mb-6 group bg-gradient-to-r from-pink-600 via-rose-600 to-red-700 rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden shadow-xl">
-          <div className="absolute inset-0 opacity-10 pointer-events-none">
-            <div className="absolute top-2 right-6 text-8xl">🔥</div>
-            <div className="absolute bottom-2 left-6 text-6xl">💋</div>
-          </div>
-          <div className="relative flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-widest text-white/70 mb-1">18+</div>
-              <h2 className="text-2xl sm:text-3xl font-black mb-1">Spicy Games</h2>
-              <p className="text-white/80 text-sm">25 adult-themed couple games — truths, dares, quizzes & challenges.</p>
-            </div>
-            <span className="inline-flex items-center gap-2 px-5 py-3 bg-white text-gray-900 font-bold rounded-2xl group-hover:scale-105 transition-all flex-shrink-0">
-              Play now 🔥
-            </span>
-          </div>
-        </Link>
-
-        {/* Funny Games Banner */}
-        <button
-          onClick={() => setCategory('funny')}
-          className="block mb-6 w-full text-left group bg-gradient-to-r from-amber-500 via-pink-500 to-rose-600 rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden shadow-xl hover:shadow-2xl transition-all">
-          <div className="absolute inset-0 opacity-10 pointer-events-none">
-            <div className="absolute top-2 right-6 text-8xl">😂</div>
-            <div className="absolute bottom-2 left-6 text-6xl">🎉</div>
-          </div>
-          <div className="relative flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-widest text-white/70 mb-1">New</div>
-              <h2 className="text-2xl sm:text-3xl font-black mb-1">Funny Games</h2>
-              <p className="text-white/80 text-sm">15 laugh-out-loud two-player games for you two.</p>
-            </div>
-            <span className="inline-flex items-center gap-2 px-5 py-3 bg-white text-gray-900 font-bold rounded-2xl group-hover:scale-105 transition-all flex-shrink-0">
-              Play now 😂
-            </span>
-          </div>
-        </button>
-
-        {/* Bollywood Hub Banner */}
-        <Link href="/games/bollywood"
-          className="block mb-10 group bg-gradient-to-r from-amber-500 via-orange-600 to-red-700 rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden shadow-xl">
-          <div className="absolute inset-0 opacity-10 pointer-events-none">
-            <div className="absolute top-2 right-6 text-8xl">🎬</div>
-            <div className="absolute bottom-2 left-6 text-6xl">🎵</div>
-          </div>
-          <div className="relative flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-widest text-white/70 mb-1 flex items-center gap-1.5">
-                <Film className="w-4 h-4" /> New
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black mb-1">Bollywood Games</h2>
-              <p className="text-white/80 text-sm">41 games inspired by Indian cinema — movies, songs, dance & romance.</p>
-            </div>
-            <span className="inline-flex items-center gap-2 px-5 py-3 bg-white text-gray-900 font-bold rounded-2xl group-hover:scale-105 transition-all flex-shrink-0">
-              Play now <Clapperboard className="w-5 h-5" />
-            </span>
-          </div>
-        </Link>
-
-        {/* Hero Stats */}
-        <div className="bg-gradient-to-r from-purple-600 to-pink-600 rounded-3xl p-8 mb-10 text-white relative overflow-hidden">
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute top-0 right-0 text-[200px] leading-none">🎮</div>
-            <div className="absolute bottom-0 left-0 text-[150px] leading-none">💕</div>
-          </div>
-          <div className="relative flex flex-col md:flex-row items-center justify-between gap-6">
-            <div>
-              <h1 className="text-3xl md:text-4xl font-bold mb-2">
-                {games.length} Couple Games 💕
-              </h1>
-              <p className="text-purple-100 text-lg">
-                Play together, laugh together, grow together
-              </p>
-            </div>
-            <div className="flex gap-6">
-              <div className="text-center">
-                <p className="text-3xl font-bold">{games.filter(g => g.is_featured).length}</p>
-                <p className="text-sm text-purple-200">Featured</p>
-              </div>
-              <div className="text-center">
-                <p className="text-3xl font-bold">{games.filter(g => g.max_players >= 2).length}</p>
-                <p className="text-sm text-purple-200">Multiplayer</p>
-              </div>
-              <div className="text-center">
-                <p className="text-3xl font-bold">{new Set(games.map(g => g.category)).size}</p>
-                <p className="text-sm text-purple-200">Categories</p>
-              </div>
-            </div>
-          </div>
-        </div>
+        <nav aria-label="Game collections" className="mb-9 mt-5 grid gap-3 sm:grid-cols-3">
+          <a href="#game-catalog" onClick={() => { setCategory('funny'); setSearch(''); setDifficulty('all'); }}
+            className="group flex items-center gap-3 rounded-2xl border border-rose-100 bg-white p-4 font-semibold text-[#522647] shadow-sm transition-colors hover:border-rose-300">
+            <Zap className="h-5 w-5 text-rose-600" aria-hidden="true" /> Funny games
+          </a>
+          <Link href="/games/bollywood" className="group flex items-center gap-3 rounded-2xl border border-rose-100 bg-white p-4 font-semibold text-[#522647] shadow-sm transition-colors hover:border-rose-300">
+            <Clapperboard className="h-5 w-5 text-rose-600" aria-hidden="true" /> Bollywood
+          </Link>
+          <Link href="/games/spicy" className="group flex items-center gap-3 rounded-2xl border border-rose-100 bg-white p-4 font-semibold text-[#522647] shadow-sm transition-colors hover:border-rose-300">
+            <Flame className="h-5 w-5 text-rose-600" aria-hidden="true" /> Spicy games <span className="ml-auto text-xs text-rose-800">18+</span>
+          </Link>
+        </nav>
 
         {/* Filters */}
-        <div className="bg-white rounded-2xl shadow-lg p-4 mb-8 border border-purple-100">
+        <div id="game-catalog" className="scroll-mt-24 rounded-2xl border border-purple-100 bg-white p-4 shadow-sm mb-8">
           <div className="flex flex-col md:flex-row gap-4">
             {/* Search */}
             <div className="flex-1 relative">
@@ -235,7 +136,8 @@ export default function GamesCatalog() {
                 type="text"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Search games..."
+                placeholder="Search games"
+                aria-label="Search games"
                 className="w-full pl-10 pr-4 py-3 bg-gray-50 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-400 border border-gray-200"
               />
             </div>
@@ -245,6 +147,8 @@ export default function GamesCatalog() {
               {['all', ...Object.keys(categoryConfig)].map(cat => (
                 <button
                   key={cat}
+                  type="button"
+                  aria-pressed={category === cat}
                   onClick={() => setCategory(cat as GameCategory)}
                   className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
                     category === cat
@@ -259,6 +163,7 @@ export default function GamesCatalog() {
 
             {/* Difficulty Filter */}
             <select
+              aria-label="Filter by difficulty"
               value={difficulty}
               onChange={e => setDifficulty(e.target.value)}
               className="px-4 py-3 bg-gray-50 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-400 border border-gray-200 text-sm"
@@ -280,7 +185,7 @@ export default function GamesCatalog() {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {featuredGames.map(game => (
-                <Link key={game.id} href={game.route_path || `/games/${game.slug}`}
+                <Link key={game.id} href={/^\/games\/[a-z0-9_/-]+$/i.test(game.route_path) ? game.route_path : `/games/${encodeURIComponent(game.slug)}`}
                   className="group bg-white rounded-2xl p-5 shadow-md hover:shadow-xl transition-all border-2 border-amber-200 hover:border-amber-400 relative overflow-hidden">
                   <div className="absolute top-3 right-3">
                     <Crown className="w-5 h-5 text-amber-500" />
@@ -292,7 +197,7 @@ export default function GamesCatalog() {
                     <span className={`text-xs font-medium px-2 py-1 rounded-full bg-gradient-to-r ${categoryConfig[game.category]?.color || 'from-gray-400 to-gray-500'} text-white`}>
                       {categoryConfig[game.category]?.label || game.category}
                     </span>
-                    <span className="text-xs text-gray-400">{game.play_count} plays</span>
+                    <span className="text-xs font-medium text-purple-800">{game.slug === 'tictactoe' ? 'Play on two devices' : game.max_players === 1 ? 'Solo play' : 'Play on one screen'}</span>
                   </div>
                 </Link>
               ))}
@@ -349,7 +254,7 @@ export default function GamesCatalog() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {filteredGames.map(game => (
-                <Link key={game.id} href={game.route_path || `/games/${game.slug}`}
+                <Link key={game.id} href={/^\/games\/[a-z0-9_/-]+$/i.test(game.route_path) ? game.route_path : `/games/${encodeURIComponent(game.slug)}`}
                   className="group bg-white rounded-2xl p-5 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-purple-200 relative overflow-hidden">
                   <div className="text-4xl mb-3 group-hover:scale-110 transition-transform">{game.emoji}</div>
                   <h3 className="font-bold text-gray-800 mb-1">{game.name}</h3>
@@ -373,7 +278,7 @@ export default function GamesCatalog() {
                     </div>
                   </div>
                   <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between">
-                    <span className="text-xs text-gray-400">{game.play_count} plays</span>
+                    <span className="text-xs font-medium text-purple-800">{game.slug === 'tictactoe' ? 'Play on two devices' : game.max_players === 1 ? 'Solo play' : 'Play on one screen'}</span>
                     <span className="text-xs text-purple-600 font-medium group-hover:translate-x-1 transition-transform">
                       Play Now →
                     </span>
@@ -385,20 +290,6 @@ export default function GamesCatalog() {
         </div>
       </div>
 
-      <FriendPanel
-        gameName="Couple Games"
-        gameSlug=""
-        open={friendPanelOpen}
-        onClose={() => setFriendPanelOpen(false)}
-        onPlayFriend={(f) => {
-          alert(
-            `You chose ${f.name}! Now pick any game below to play together.\n\n` +
-            'In pass-and-play mode: Player 1 picks, then Player 2 picks. ' +
-            'For quiz games, both answers reveal only after both finish.'
-          );
-          setFriendPanelOpen(false);
-        }}
-      />
     </div>
   );
 }

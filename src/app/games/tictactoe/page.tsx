@@ -135,6 +135,9 @@ export default function TicTacToePage() {
               {board.map((cell, idx) => (
                 <motion.button
                   key={idx}
+                  type="button"
+                  aria-label={`Cell ${idx + 1}${cell ? `, ${cell}` : ', empty'}`}
+                  disabled={cell !== null}
                   onClick={() => select(idx)}
                   whileTap={{ scale: 0.92 }}
                   animate={{ scale: winLine.includes(idx) ? 1.06 : 1 }}

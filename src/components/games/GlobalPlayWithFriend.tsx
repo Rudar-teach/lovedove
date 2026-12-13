@@ -24,6 +24,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { sendPlayInvite, pairId, respondToPlayInvite } from '@/lib/social';
 import toast from 'react-hot-toast';
+import { inviteGameDestination } from '@/lib/playInviteRoute';
 
 // Games that exist ONLY in the /games/[slug] catch-all page (no
 // dedicated directory, not in STATIC_GAMES or the bollywood data).
@@ -301,7 +302,7 @@ export default function GlobalPlayWithFriend() {
             stopWatching();
             setWaiting(null);
             toast.success(`Let's go! Playing with ${friendName} 💕`);
-            router.push(`/play-together/${matchId}?g=${encodeURIComponent(slug)}`);
+            router.push(inviteGameDestination(matchId, slug));
           } else if (status === 'declined' || status === 'expired') {
             if (cancelingRef.current) return; // we declined it ourselves — stay quiet
             stopWatching();
@@ -339,7 +340,7 @@ export default function GlobalPlayWithFriend() {
       startWatching(res.inviteId, matchId, slug, f.name);
     } else {
       // Could not read back the invite id — still send the friend into the room.
-      router.push(`/play-together/${matchId}?g=${encodeURIComponent(slug)}`);
+      router.push(inviteGameDestination(matchId, slug));
     }
   };
 

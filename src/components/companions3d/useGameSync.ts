@@ -24,7 +24,7 @@ function createInitialState(): GameState {
 
 export function useGameSync(userIdA: string, userIdB: string): GameSyncResult {
   const sorted = [userIdA, userIdB].sort();
-  const channelName = `ld-game-sync-${sorted[0]}:${sorted[1]}`;
+  const channelName = `ld-private:game-sync:${sorted[0]}:${sorted[1]}`;
 
   const [localState, setLocalState] = useState<GameState>(createInitialState);
   const [remoteState, setRemoteState] = useState<GameState | null>(null);
@@ -37,7 +37,7 @@ export function useGameSync(userIdA: string, userIdB: string): GameSyncResult {
   const subscribedRef = useRef(false);
 
   useEffect(() => {
-    const channel = supabase.channel(channelName);
+    const channel = supabase.channel(channelName, { config: { private: true } });
     channelRef.current = channel;
     subscribedRef.current = false;
 

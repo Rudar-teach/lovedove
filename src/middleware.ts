@@ -65,7 +65,6 @@ export function middleware(req: NextRequest) {
   const res = NextResponse.next();
 
   // ── Security headers on every response ───────────────────────
-  const origin = req.nextUrl.origin;
   res.headers.set('X-Content-Type-Options', 'nosniff');
   res.headers.set('X-Frame-Options', 'DENY');
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -85,13 +84,18 @@ export function middleware(req: NextRequest) {
       "img-src 'self' data: blob: https: http:",
       "font-src 'self' data:",
       "connect-src 'self' https://*.supabase.co https://*.supabase.in wss://*.supabase.co wss://*.supabase.in ws://localhost:* wss://localhost:*",
-      "frame-src https: http:", // Spotify embeds
+      "frame-src https://open.spotify.com",
       `frame-ancestors 'none'`,
       "base-uri 'self'",
       "object-src 'none'",
     ].join('; '),
   );
   res.headers.set('X-Powered-By', '');
+
+  if (req.nextUrl.pathname === '/admin' || req.nextUrl.pathname.startsWith('/admin/')) {
+    res.headers.set('Cache-Control', 'private, no-store');
+    res.headers.set('X-Robots-Tag', 'noindex');
+  }
 
   // ── Rate limiting (429 when exceeded) ────────────────────────
   if (req.nextUrl.pathname.startsWith('/api') && !checkRateLimit(req)) {

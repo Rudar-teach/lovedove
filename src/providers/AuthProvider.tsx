@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Profile } from '@/lib/supabase';
-import { useRouter } from 'next/navigation';
+import type { User } from '@supabase/supabase-js';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { startPresence, stopPresence } from '@/lib/presence';
 
@@ -22,93 +22,68 @@ const AuthContext = createContext<AuthContextType>({
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const router = useRouter();
   const setZustandUser = useAuthStore((s) => s.setUser);
 
-  const syncUser = (profile: Profile | null) => {
-    setUserState(profile);
-    setZustandUser(profile);
-  };
-
   useEffect(() => {
-    let mounted = true;
+    let current = true;
+    let generation = 0;
+    let pending: ReturnType<typeof setTimeout> | undefined;
 
-    const initAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user && mounted) {
-        const { data } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', session.user.id)
-          .single();
-        if (mounted) {
-          const profile = data ?? {
-            id: session.user.id,
-            email: session.user.email || '',
-            full_name: session.user.email || 'User',
-            username: session.user.email?.split('@')[0] || 'user',
-            avatar_url: null,
-            cover_image_url: null,
-            partner_id: null,
-            bio: null,
-            date_of_birth: null,
-            anniversary_date: null,
-            theme_color: 'pink',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          };
-          syncUser(profile);
-          startPresence(profile.id);
-          setIsLoading(false);
-        }
-      } else if (mounted) {
+    const syncSession = async (account: User | null) => {
+      const request = ++generation;
+      if (!account) {
         stopPresence();
+        setUserState(null);
+        setZustandUser(null);
         setIsLoading(false);
+        return;
       }
+
+      const { data, error } = await supabase.rpc('get_my_lovedove_profile');
+      const result = error
+        ? (await supabase.from('profiles').select('id, full_name, username, avatar_url, bio, created_at')
+            .eq('id', account.id).maybeSingle()).data
+        : data;
+      if (!current || request !== generation) return;
+
+      const profile: Profile = {
+        full_name: 'User',
+        username: '',
+        avatar_url: null,
+        cover_image_url: null,
+        partner_id: null,
+        bio: null,
+        date_of_birth: null,
+        anniversary_date: null,
+        theme_color: 'pink',
+        created_at: account.created_at,
+        updated_at: account.updated_at ?? account.created_at,
+        ...result,
+        id: account.id,
+        email: account.email ?? '',
+      };
+
+      setUserState(profile);
+      setZustandUser(profile);
+      setIsLoading(false);
+      startPresence(profile.id);
     };
 
-    initAuth();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (!mounted) return;
-        if (session?.user) {
-          const { data } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', session.user.id)
-            .single();
-          if (mounted) {
-            const profile = data ?? {
-              id: session.user.id,
-              email: session.user.email || '',
-              full_name: session.user.email || 'User',
-              username: session.user.email?.split('@')[0] || 'user',
-              avatar_url: null,
-              cover_image_url: null,
-              partner_id: null,
-              bio: null,
-              date_of_birth: null,
-              anniversary_date: null,
-              theme_color: 'pink',
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            };
-            syncUser(profile);
-            setIsLoading(false);
-          }
-        } else {
-          syncUser(null);
-          setIsLoading(false);
-        }
-      }
-    );
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!current || event === 'TOKEN_REFRESHED') return;
+      generation++;
+      clearTimeout(pending);
+      // Run database calls outside the auth callback so the SDK can release its lock.
+      pending = setTimeout(() => void syncSession(session?.user ?? null), 0);
+    });
 
     return () => {
-      mounted = false;
+      current = false;
+      clearTimeout(pending);
       subscription.unsubscribe();
+      stopPresence();
     };
-  }, []);
+  }, [setZustandUser]);
 
   return (
     <AuthContext.Provider value={{ user, isLoading, isAuthenticated: !!user }}>

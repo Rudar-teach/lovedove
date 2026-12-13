@@ -1,55 +1,57 @@
-import { NextResponse } from 'next/server';
-import { sendProposalEmail, ProposalEmailData } from '@/lib/email';
-import { supabase } from '@/lib/supabase';
-
-export const runtime = 'edge';
+import { createClient } from '@supabase/supabase-js';
+import { sendProposalEmail } from '@/lib/email';
+import { authenticateRequest } from '@/lib/supabase/request';
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { to, proposalData } = body;
+    const auth = await authenticateRequest(request);
+    if (!auth) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // Validate required fields
-    if (!proposalData || !proposalData.title) {
-      return NextResponse.json(
-        { error: 'Missing required proposal data' },
-        { status: 400 }
-      );
+    const body: unknown = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object' || !('proposalId' in body) ||
+        typeof body.proposalId !== 'string' ||
+        !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(body.proposalId)) {
+      return Response.json({ error: 'A proposal ID is required' }, { status: 400 });
     }
 
-    // Verify the user is authenticated
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const { data: proposal } = await auth.client.from('proposals')
+      .select('id, sender_id, receiver_id, title, message, category, response, responded_at')
+      .eq('id', body.proposalId)
+      .eq('receiver_id', auth.user.id)
+      .maybeSingle();
+
+    if (!proposal?.responded_at || !['yes', 'no', 'maybe'].includes(proposal.response)) {
+      return Response.json({ error: 'Proposal response not found' }, { status: 404 });
     }
 
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!key) return Response.json({ error: 'Email delivery is unavailable' }, { status: 503 });
 
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Update the proposal to mark email as sent
-    if (proposalData.proposalId) {
-      await supabase
-        .from('proposals')
-        .update({ email_sent: true })
-        .eq('id', proposalData.proposalId);
-    }
-
-    // Send the email
-    const result = await sendProposalEmail(to, proposalData as ProposalEmailData);
-
-    return NextResponse.json({
-      success: result.success,
-      dev: result.dev || false,
+    const service = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
     });
-  } catch (error: any) {
-    console.error('API route error:', error);
-    return NextResponse.json(
-      { error: error?.message || 'Internal server error' },
-      { status: 500 }
-    );
+    const [{ data: recipient }, { data: recipientProfile }, { data: responderProfile }] = await Promise.all([
+      service.auth.admin.getUserById(proposal.sender_id),
+      auth.client.from('profiles').select('full_name, username').eq('id', proposal.sender_id).maybeSingle(),
+      auth.client.from('profiles').select('full_name, username').eq('id', proposal.receiver_id).maybeSingle(),
+    ]);
+    if (!recipient?.user?.email) return Response.json({ error: 'Recipient unavailable' }, { status: 404 });
+
+    const site = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+    const result = await sendProposalEmail(recipient.user.email, {
+      proposalId: proposal.id,
+      senderName: responderProfile?.full_name || responderProfile?.username || 'A friend',
+      receiverName: recipientProfile?.full_name || recipientProfile?.username || 'Friend',
+      title: proposal.title,
+      message: proposal.message,
+      category: proposal.category,
+      categoryEmoji: '💕',
+      responseUrl: new URL('/proposals', site).href,
+      isResponse: true,
+      response: proposal.response,
+    });
+    return Response.json({ success: result.success, dev: result.dev || false }, { status: result.success ? 200 : 502 });
+  } catch {
+    return Response.json({ error: 'Could not send email' }, { status: 500 });
   }
 }

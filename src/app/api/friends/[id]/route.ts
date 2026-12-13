@@ -1,10 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
+import { authenticateRequest } from '@/lib/supabase/request';
 import { type FriendRequest } from '@/lib/supabase';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 export async function PATCH(
   request: Request,
@@ -12,17 +7,9 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
-    const authHeader = request.headers.get('authorization') ?? '';
-    const token = authHeader.replace('Bearer ', '');
-
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser(token);
-
-    if (authError || !user) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await authenticateRequest(request);
+    if (!auth) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const { client: supabase, user } = auth;
 
     const body = (await request.json()) as {
       status?: 'accepted' | 'rejected';

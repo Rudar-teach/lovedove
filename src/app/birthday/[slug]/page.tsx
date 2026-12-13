@@ -1,5 +1,7 @@
 'use client';
 
+import { spotifyTrackEmbed } from '@/lib/spotify';
+
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
@@ -252,6 +254,7 @@ export default function BirthdaySitePage() {
     );
   }
 
+  const music = spotifyTrackEmbed(site.spotify_url);
   return (
     <div
       className="min-h-screen relative overflow-hidden"
@@ -413,7 +416,7 @@ export default function BirthdaySitePage() {
         </motion.div>
 
         {/* Spotify */}
-        {site.spotify_url && (
+        {music && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -442,11 +445,13 @@ export default function BirthdaySitePage() {
                 >
                   <div className="mt-4 rounded-2xl overflow-hidden">
                     <iframe
-                      src={site.spotify_url.replace('/track/', '/embed/track/')}
+                      src={music}
+                      title="Birthday Spotify track"
+                      referrerPolicy="no-referrer"
                       width="100%"
                       height="152"
                       frameBorder="0"
-                      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                      allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
                       loading="lazy"
                       className="block"
                     />

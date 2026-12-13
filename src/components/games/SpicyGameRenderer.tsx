@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, RotateCcw, Trophy } from 'lucide-react';
@@ -70,26 +70,26 @@ export default function SpicyGameRenderer({ game, onBack }: { game: SpicyGameDef
   const flipCard = useCallback((id: string) => {
     setFlipped(prev => {
       if (prev.length === 2 || prev.includes(id) || matched.includes(id)) return prev;
-      const next = [...prev, id];
-      if (next.length === 2) {
-        const a = board.find(c => c.id === next[0]);
-        const b = board.find(c => c.id === next[1]);
-        if (a && b && a.match === b.match) {
-          setTimeout(() => {
-            setMatched(m => [...m, ...next]);
-            setFlipped([]);
-            setScore(s => s + 10);
-          }, 350);
-        } else {
-          setTimeout(() => setFlipped([]), 800);
-        }
-      }
-      return next;
+      return [...prev, id];
     });
-  }, [board, matched]);
+  }, [matched]);
+
+  useEffect(() => {
+    if (flipped.length !== 2) return;
+    const [first, second] = flipped.map(id => board.find(card => card.id === id));
+    const isMatch = first && second && first.match === second.match;
+    const timeout = setTimeout(() => {
+      if (isMatch) {
+        setMatched(current => [...current, ...flipped]);
+        setScore(current => current + 10);
+      }
+      setFlipped([]);
+    }, isMatch ? 350 : 800);
+    return () => clearTimeout(timeout);
+  }, [board, flipped]);
 
   const handleSelect = useCallback((optIdx: number) => {
-    if (showResult) return;
+    if (showResult || !step) return;
     setSelected(optIdx);
     setShowResult(true);
     if (step.type === 'question' && step.correct != null && optIdx === step.correct) setScore(s => s + 10);
@@ -99,12 +99,12 @@ export default function SpicyGameRenderer({ game, onBack }: { game: SpicyGameDef
   const handleReactionTap = useCallback(() => {
     if (reactionDone || !startTime) return;
     const elapsed = Date.now() - startTime;
-    const target = step.targetMs ?? 400;
+    const target = step?.targetMs ?? 400;
     const diff = Math.abs(elapsed - target);
     if (diff < target * 0.4) setScore(s => s + 10);
     else if (diff < target * 0.8) setScore(s => s + 5);
     setReactionDone(true);
-  }, [reactionDone, startTime, step.targetMs]);
+  }, [reactionDone, startTime, step?.targetMs]);
 
   const next = useCallback(() => {
     setShowResult(false);
@@ -158,12 +158,13 @@ export default function SpicyGameRenderer({ game, onBack }: { game: SpicyGameDef
             </motion.div>
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-              {board.map((card) => {
+              {board.map((card, index) => {
                 const isUp = flipped.includes(card.id) || matched.includes(card.id);
                 const isMatched = matched.includes(card.id);
                 return (
                   <button
                     key={card.id}
+                    aria-label={isUp ? `Card ${index + 1}, ${card.face}` : `Card ${index + 1}, face down`}
                     onClick={() => flipCard(card.id)}
                     disabled={isUp}
                     className={`aspect-square rounded-2xl text-3xl flex items-center justify-center transition-all duration-300 ${

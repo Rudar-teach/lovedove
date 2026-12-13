@@ -112,7 +112,7 @@ export default function ChatPage() {
         if (otherId) {
           const { data: profile } = await supabase
             .from('profiles')
-            .select('*')
+            .select('id, full_name, username, avatar_url')
             .eq('id', otherId)
             .single();
           if (profile) setOtherUser(profile as any);

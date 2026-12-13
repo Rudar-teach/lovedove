@@ -35,10 +35,7 @@ export function AuthProvider({ children }) {
 
   const fetchProfile = async (userId) => {
     const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .single();
+      .rpc('get_my_lovedove_profile');
     if (data) setProfile(data);
   };
 
@@ -67,7 +64,7 @@ export function AuthProvider({ children }) {
       .from('profiles')
       .update({ ...updates, updated_at: new Date().toISOString() })
       .eq('id', user.id)
-      .select()
+      .select('id, full_name, username, avatar_url, bio')
       .single();
     if (data) setProfile(data);
     return { data, error };

@@ -125,39 +125,6 @@ export default function SignupPage() {
         return;
       }
 
-      // Create the profile row immediately (the auth trigger also creates one,
-      // but we want to control the username and update the auth metadata copy).
-      const fullName = name.trim() || 'User';
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .upsert({
-          id: data.user.id,
-          full_name: fullName,
-          username: cleanUsername,
-          email: email.trim(),
-          bio: '',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }, { onConflict: 'id' });
-
-      if (profileError) {
-        console.error('Profile creation error:', profileError);
-        // 23505 = unique_violation on username
-        if (profileError.code === '23505') {
-          toast.error('That username was just taken. Please pick another one.');
-          setLoading(false);
-          return;
-        }
-        // 42501 = RLS: you are NOT signed in. signUp itself failed to establish
-        // a session. Do NOT silently continue - that creates a user with no profile
-        // and no way in. Surface the real reason instead.
-        if (profileError.code === '42501') {
-          toast.error('Could not create your account. Email confirmation may be required - check your inbox, then sign in.');
-          setLoading(false);
-          return;
-        }
-      }
-
       // If the project has email confirmation OFF, signInWithPassword works now.
       // If it's ON, the user will land on /auth/callback after confirming.
       // Either way, route to /add-friends so they can find their first partner.

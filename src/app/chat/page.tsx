@@ -70,7 +70,7 @@ export default function ChatPage() {
       if (otherIds.length > 0) {
         const { data: profilesData } = await supabase
           .from('profiles')
-          .select('*')
+          .select('id, full_name, username, avatar_url')
           .in('id', otherIds);
         if (profilesData) {
           const map: Record<string, any> = {};

@@ -3,7 +3,7 @@
 // Spicy Duo — two-device live-answer sync.
 //
 // ONE long-lived Supabase Realtime BROADCAST channel per page mount:
-//   `ld-spicy-duo-<sortedPairA>:<sortedPairB>`
+//   `ld-private:spicy-duo:<sortedPairA>:<sortedPairB>`
 // where the pair is the two auth user ids sorted and joined with ':'.
 // Because it is derived from the ids (not from who opened the page), BOTH
 // ends compute the SAME channel name, so answers and presence land on each
@@ -29,7 +29,7 @@ export type DuoAnswers = Record<number, number>; // qIndex -> option index
 
 /** Same pair key as the play-together room: sorted ids joined with ':'. */
 export function spicyDuoChannelName(idA: string, idB: string): string {
-  return `ld-spicy-duo-${[idA, idB].sort().join(':')}`;
+  return `ld-private:spicy-duo:${[idA, idB].sort().join(':')}`;
 }
 
 export interface UseSpicyDuo {
@@ -111,7 +111,7 @@ export function useSpicyDuo(pairId: string | null, initialMyId?: string | null):
   useEffect(() => {
     if (!myId || !partnerId) return;
     const me = myId;
-    const channel = supabase.channel(spicyDuoChannelName(me, partnerId));
+    const channel = supabase.channel(spicyDuoChannelName(me, partnerId), { config: { private: true } });
     channelRef.current = channel;
 
     const upsertPartner = (i: number, c: number) => {
@@ -136,14 +136,14 @@ export function useSpicyDuo(pairId: string | null, initialMyId?: string | null):
     channel
       .on('broadcast', { event: 'spicy-answer' }, (payload: unknown) => {
         const body = (payload as { payload?: { userId?: string; qIndex?: number; choice?: number; qIndexLatest?: number } })?.payload;
-        if (!body || body.userId === me) return;
+        if (!body || body.userId !== partnerId) return;
         if (typeof body.qIndex !== 'number' || typeof body.choice !== 'number') return;
         upsertPartner(body.qIndex, body.choice);
         catchUp(typeof body.qIndexLatest === 'number' ? body.qIndexLatest : body.qIndex);
       })
       .on('broadcast', { event: 'spicy-ping' }, (payload: unknown) => {
         const body = (payload as { payload?: { userId?: string; qIndex?: number; answers?: DuoAnswers } })?.payload;
-        if (!body || body.userId === me) return;
+        if (!body || body.userId !== partnerId) return;
         partnerLastPingRef.current = Date.now();
         setPartnerPresent(true);
         if (body.answers) {
@@ -155,7 +155,7 @@ export function useSpicyDuo(pairId: string | null, initialMyId?: string | null):
       })
       .on('broadcast', { event: 'spicy-restart' }, (payload: unknown) => {
         const body = (payload as { payload?: { userId?: string } })?.payload;
-        if (!body || body.userId === me) return;
+        if (!body || body.userId !== partnerId) return;
         myRef.current = {};
         partnerRef.current = {};
         idxRef.current = 0;
@@ -163,7 +163,8 @@ export function useSpicyDuo(pairId: string | null, initialMyId?: string | null):
         setPartnerAnswers({});
         setQIndex(0);
       })
-      .subscribe(() => {
+      .subscribe((status) => {
+        if (status !== 'SUBSCRIBED') return;
         // Announce ourselves so the partner sees us the instant they arrive.
         void channel.send({
           type: 'broadcast',
