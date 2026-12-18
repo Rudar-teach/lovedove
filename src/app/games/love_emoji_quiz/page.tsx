@@ -36,9 +36,10 @@ export default function LoveEmojiQuiz() {
   const [selected, setSelected] = useState<number | null>(null);
   const [questions, setQuestions] = useState<typeof EMOJI_QUIZ>([]);
 
+  // Seed on mount; re-shuffle on every start so "Play Again" gives a fresh order.
   useEffect(() => { setQuestions([...EMOJI_QUIZ].sort(() => Math.random() - 0.5)); }, []);
-  const handleAnswer = (idx: number) => { setSelected(idx); setTimeout(() => { if (idx === questions[currentIndex]?.options.indexOf(questions[currentIndex].answer)) setScore(s => s + 10); setSelected(null); if (currentIndex < questions.length - 1) setCurrentIndex(i => i + 1); else setGameState('finished'); }, 600); };
-  const startGame = () => { setGameState('playing'); setCurrentIndex(0); setScore(0); setSelected(null); setQuestions(prev => [...prev].sort(() => Math.random() - 0.5)); };
+  const handleAnswer = (idx: number) => { if (selected !== null || questions.length === 0) return; const q = questions[currentIndex]; if (!q) return; setSelected(idx); setTimeout(() => { if (q.options[idx] === q.answer) setScore(s => s + 10); setSelected(null); if (currentIndex < questions.length - 1) setCurrentIndex(i => i + 1); else setGameState('finished'); }, 600); };
+  const startGame = () => { setGameState('playing'); setCurrentIndex(0); setScore(0); setSelected(null); setQuestions([...EMOJI_QUIZ].sort(() => Math.random() - 0.5)); };
 
   return (
       <div className="min-h-screen pb-20">
@@ -53,7 +54,7 @@ export default function LoveEmojiQuiz() {
         <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8">
           {gameState === 'idle' && (<motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center">
             <div className="text-6xl mb-6">😍</div><h1 className="text-4xl font-display font-black text-gray-900 mb-4">Love Emoji Quiz</h1><p className="text-gray-600 mb-8 text-lg">Guess the romantic phrase from emojis!</p>
-            <button onClick={startGame} className="px-10 py-4 bg-gradient-to-r from-rose-500 to-pink-500 rounded-2xl text-pink-700 font-bold text-lg shadow-xl"><Play className="w-5 h-5 inline mr-2" /> Start</button>
+            <button onClick={startGame} className="px-10 py-4 bg-gradient-to-r from-rose-500 to-pink-500 rounded-2xl text-white font-bold text-lg shadow-xl"><Play className="w-5 h-5 inline mr-2" /> Start</button>
           </motion.div>)}
           {gameState === 'playing' && (<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <div className="flex justify-between items-center mb-4"><span className="text-sm font-medium text-gray-600">Q {currentIndex + 1}/{questions.length}</span><span className="text-sm font-medium text-rose-600">Score: {score}</span></div>

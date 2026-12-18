@@ -25,6 +25,7 @@ export default function LoveTypingPage() {
   const [correctChars, setCorrectChars] = useState(0);
   const [totalChars, setTotalChars] = useState(0);
   const [wpm, setWpm] = useState(0);
+  const [wrong, setWrong] = useState(false);
   const timerRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
 
@@ -39,6 +40,7 @@ export default function LoveTypingPage() {
     setCorrectChars(0);
     setTotalChars(0);
     setWpm(0);
+    setWrong(false);
     setPhase('playing');
     startTimeRef.current = Date.now();
   };
@@ -61,6 +63,7 @@ export default function LoveTypingPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (input.trim() === currentPhrase) {
+      setWrong(false);
       setScore(s => s + 10);
       setCorrectChars(c => c + currentPhrase.length);
       setTotalChars(c => c + currentPhrase.length);
@@ -70,12 +73,19 @@ export default function LoveTypingPage() {
         setInput('');
       } else {
         const elapsed = (Date.now() - startTimeRef.current) / 1000 / 60;
-        const words = correctChars + currentPhrase.length / 5;
+        const words = (correctChars + currentPhrase.length) / 5;
         setWpm(Math.round(words / Math.max(elapsed, 0.01)));
         setPhase('result');
       }
+    } else {
+      // Wrong attempt: only the correctly-typed prefix counts toward accuracy.
+      let prefix = 0;
+      while (prefix < input.length && prefix < currentPhrase.length && input[prefix] === currentPhrase[prefix]) prefix++;
+      setWrong(true);
+      setTotalChars(c => c + input.length);
+      setCorrectChars(c => c + prefix);
+      setInput('');
     }
-    setInput('');
   };
 
   const accuracy = totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 0;
@@ -127,6 +137,9 @@ export default function LoveTypingPage() {
                       className="w-full text-center text-lg font-bold rounded-xl border-2 border-pink-200 p-3 focus:border-primary-400 outline-none" />
                     <Button type="submit" variant="primary" className="w-full mt-3" disabled={!input.trim()}>Submit</Button>
                   </form>
+                  {wrong && (
+                    <p className="text-center text-sm font-semibold text-rose-500 mt-2">Not quite — match it exactly, try again! 💕</p>
+                  )}
                 </div>
               </TiltCard>
 

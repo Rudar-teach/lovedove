@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { Heart, ArrowLeft, Trophy, Play, RotateCcw } from 'lucide-react';
@@ -24,22 +24,39 @@ export default function RomanticRiddles2() {
   const [input, setInput] = useState('');
   const [showAnswer, setShowAnswer] = useState(false);
   const [q, setQ] = useState<typeof RIDDLES_LIST>([]);
+  const advanceTimer = useRef<number | null>(null);
 
   useEffect(() => {
     setQ([...RIDDLES_LIST].sort(() => Math.random() - 0.5).slice(0, 3));
   }, []);
 
+  useEffect(() => () => {
+    if (advanceTimer.current !== null) window.clearTimeout(advanceTimer.current);
+  }, []);
+
+  const clearAdvance = () => {
+    if (advanceTimer.current !== null) {
+      window.clearTimeout(advanceTimer.current);
+      advanceTimer.current = null;
+    }
+  };
+
   const handleSubmit = () => {
+    if (showAnswer) return;
     if (input.toLowerCase() === q[current]?.a.toLowerCase()) {
       setScore(s => s + 10);
       next();
     } else {
       setShowAnswer(true);
-      setTimeout(next, 1500);
+      advanceTimer.current = window.setTimeout(() => {
+        advanceTimer.current = null;
+        next();
+      }, 1500);
     }
   };
 
   const next = () => {
+    clearAdvance();
     setShowAnswer(false);
     setInput('');
     if (current < q.length - 1) {

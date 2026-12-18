@@ -164,14 +164,22 @@ export default function LoveChallengesPage() {
                 <span className="text-sm font-bold text-orange-600">Score: {score}</span>
               </div>
 
-              <div className="flex gap-2 mb-4 flex-wrap">
+              <div className="flex gap-2 mb-4 flex-wrap items-center">
                 <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value as CategoryFilter)} className="px-3 py-2 rounded-xl bg-white/70 text-sm font-bold border">
+                  <option value="all">All categories</option>
                   {Object.keys(CATEGORY_META).map(k => <option key={k} value={k}>{k}</option>)}
                 </select>
-                {(['easy', 'medium', 'hard'] as DiffFilter[]).map(d => (
+                {(['all', 'easy', 'medium', 'hard'] as DiffFilter[]).map(d => (
                   <button key={d} onClick={() => setDiffFilter(d)} className={`px-3 py-2 rounded-xl text-sm font-bold ${diffFilter === d ? 'bg-blue-500 text-white' : 'bg-white/70 text-gray-700'}`}>{d === 'all' ? 'All' : d}</button>
                 ))}
               </div>
+
+              {filtered.length === 0 && (
+                <div className="mb-4 bg-white/70 border border-pink-100 rounded-2xl p-4 text-center">
+                  <p className="text-sm text-gray-600 mb-2">No challenges match these filters.</p>
+                  <button onClick={() => { setCategoryFilter('all'); setDiffFilter('all'); }} className="px-4 py-2 bg-blue-500 text-white rounded-xl text-sm font-bold">Reset filters</button>
+                </div>
+              )}
 
               <div className="grid gap-3">
                 {filtered.map(ch => {

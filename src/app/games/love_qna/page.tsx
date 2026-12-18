@@ -70,11 +70,13 @@ export default function LoveQnAPage() {
   const [timeLeft, setTimeLeft] = useState(0);
   const [timerActive, setTimerActive] = useState(false);
   const [answered, setAnswered] = useState(false);
+  const [lastPts, setLastPts] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [maxStreak, setMaxStreak] = useState(0);
 
   useEffect(() => {
     if (!timerActive) return;
-    if (timeLeft <= 0) { setTimerActive(false); setAnswered(true); return; }
+    if (timeLeft <= 0) { setTimerActive(false); setAnswered(true); setLastPts(0); return; }
     const t = setTimeout(() => setTimeLeft(t => t - 1), 1000);
     return () => clearTimeout(t);
   }, [timeLeft, timerActive]);
@@ -85,19 +87,23 @@ export default function LoveQnAPage() {
     setQueue(shuffled);
     setScore(0);
     setStreak(0);
+    setMaxStreak(0);
+    setLastPts(0);
     setAnswered(false);
-    setTimerActive(false);
     setCurrent(shuffled[0] || null);
     setTimeLeft(15);
+    setTimerActive(true);
     setPhase('playing');
   };
 
   const answerYes = () => {
-    if (!current) return;
+    if (!current || answered) return;
     setAnswered(true);
     setTimerActive(false);
     setStreak(s => s + 1);
+    setMaxStreak(s => Math.max(s, streak + 1));
     const pts = 10 + streak * 5 + Math.floor(timeLeft / 3) * 2;
+    setLastPts(pts);
     setScore(s => s + pts);
   };
 
@@ -109,8 +115,8 @@ export default function LoveQnAPage() {
       setQueue(newQueue);
       setCurrent(newQueue[0]);
       setAnswered(false);
-      setTimerActive(false);
       setTimeLeft(15);
+      setTimerActive(true);
     }
   };
 
@@ -142,7 +148,7 @@ export default function LoveQnAPage() {
                   </div>
                 </div>
 
-                <button onClick={startGame} className="bg-gradient-to-r from-rose-500 to-pink-500 text-pink-700 px-8 py-4 rounded-full font-semibold shadow-lg hover:scale-105 transition inline-flex items-center gap-2">
+                <button onClick={startGame} className="bg-gradient-to-r from-rose-500 to-pink-500 text-white px-8 py-4 rounded-full font-semibold shadow-lg hover:scale-105 transition inline-flex items-center gap-2">
                   <Play className="w-5 h-5" /> Start Q&A
                 </button>
               </motion.div>
@@ -153,7 +159,7 @@ export default function LoveQnAPage() {
                 <div className="flex justify-between items-center mb-4 bg-white/80 rounded-xl p-3 shadow flex-wrap gap-2">
                   <span className={`px-3 py-1 rounded-full text-xs font-medium ${meta.color}`}>{meta.emoji} {meta.label}</span>
                   <span className="text-pink-600 font-semibold">⭐ {score} pts</span>
-                  <span className="text-rose-600 font-semibold">🔥 {streak} streak</span>
+                  <span className="text-rose-600 font-semibold">🔥 {maxStreak} streak</span>
                   <span className="text-rose-700 font-semibold">⏱️ {timeLeft}s</span>
                 </div>
 
@@ -174,8 +180,8 @@ export default function LoveQnAPage() {
                     </div>
                   ) : (
                     <div className="text-center">
-                      <p className="text-pink-600 font-semibold mb-4">+{10 + streak * 5 + Math.floor(timeLeft / 3) * 2} points! Great answer! 💕</p>
-                      <button onClick={nextQuestion} className="bg-rose-500 text-pink-700 px-6 py-3 rounded-full font-semibold hover:scale-105 transition">
+                      <p className="text-pink-600 font-semibold mb-4">+{lastPts} points! Great answer! 💕</p>
+                      <button onClick={nextQuestion} className="bg-rose-500 text-white px-6 py-3 rounded-full font-semibold hover:scale-105 transition">
                         {queue.length > 1 ? 'Next Question' : 'See Results'}
                       </button>
                     </div>
@@ -189,7 +195,7 @@ export default function LoveQnAPage() {
                 <Flame className="w-12 h-12 text-rose-500 mx-auto mb-3" />
                 <h2 className="text-3xl font-bold text-rose-700 mb-2">Q&A Complete!</h2>
                 <div className="text-6xl font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent my-4">{score}</div>
-                <p className="text-xl text-pink-600 mb-6">{streak} max streak</p>
+                <p className="text-xl text-pink-600 mb-6">{maxStreak} max streak</p>
                 <div className="flex gap-3 justify-center">
                   <button onClick={startGame} className="bg-rose-500 text-pink-700 px-6 py-3 rounded-full font-semibold hover:scale-105 transition inline-flex items-center gap-2">
                     <RotateCcw className="w-4 h-4" /> Play Again

@@ -196,16 +196,16 @@ export default function HeartquizPage() {
       return;
     }
     timerRef.current = setInterval(() => {
-      setTimer(t => {
-        if (t <= 1) {
-          handleTimeout();
-          return 12;
-        }
-        return t - 1;
-      });
+      setTimer(t => Math.max(1, t - 1));
     }, 1000);
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [phase, showFact, selected]);
+
+  // Fire the timeout when the clock runs out (kept out of the setTimer updater
+  // so it can't be double-invoked by StrictMode).
+  useEffect(() => {
+    if (phase === 'playing' && !showFact && timer === 1) handleTimeout();
+  }, [phase, showFact, timer]);
 
   const handleTimeout = () => {
     setShowFact(true);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { GameState, PeerSyncPayload } from './types';
 
@@ -23,15 +24,22 @@ function createInitialState(): GameState {
 
 export function useGameSync(userIdA: string, userIdB: string): GameSyncResult {
   const sorted = [userIdA, userIdB].sort();
-  const channelName = `ld-game-sync-${sorted[0]}:${sorted[1]}`;
+  const channelName = `ld-private:game-sync:${sorted[0]}:${sorted[1]}`;
 
   const [localState, setLocalState] = useState<GameState>(createInitialState);
   const [remoteState, setRemoteState] = useState<GameState | null>(null);
   const remoteRef = useRef(false);
   const sendingRef = useRef(false);
+  // The ONE long-lived channel for this pair — created once per effect
+  // scope and reused for the initial state AND every subsequent move
+  // (the old code opened a fresh channel per move, leaking sockets).
+  const channelRef = useRef<RealtimeChannel | null>(null);
+  const subscribedRef = useRef(false);
 
   useEffect(() => {
-    const channel = supabase.channel(channelName);
+    const channel = supabase.channel(channelName, { config: { private: true } });
+    channelRef.current = channel;
+    subscribedRef.current = false;
 
     channel
       .on('broadcast', { event: 'game-state' }, (payload) => {
@@ -43,6 +51,7 @@ export function useGameSync(userIdA: string, userIdB: string): GameSyncResult {
       })
       .subscribe(async (status) => {
         if (status !== 'SUBSCRIBED') return;
+        subscribedRef.current = true;
 
         const initial: PeerSyncPayload = {
           type: 'game-state',
@@ -58,6 +67,8 @@ export function useGameSync(userIdA: string, userIdB: string): GameSyncResult {
       });
 
     return () => {
+      channelRef.current = null;
+      subscribedRef.current = false;
       void supabase.removeChannel(channel);
     };
     // Only re-bind when channel identity changes
@@ -108,13 +119,25 @@ export function useGameSync(userIdA: string, userIdB: string): GameSyncResult {
         timestamp: Date.now(),
       };
 
+      // Reuse the single long-lived channel. If it isn't subscribed yet
+      // (first move arrived before the socket finished opening), send once
+      // it is — no new channel per move.
       sendingRef.current = true;
-      const ch = supabase.channel(channelName);
-      ch.subscribe(() => {
-        ch.send({ type: 'broadcast', event: 'game-state', payload }).finally(() => {
-          sendingRef.current = false;
+      const finishSend = () => {
+        sendingRef.current = false;
+      };
+      if (channelRef.current && subscribedRef.current) {
+        channelRef.current
+          .send({ type: 'broadcast', event: 'game-state', payload })
+          .catch(() => {})
+          .finally(finishSend);
+      } else {
+        channelRef.current?.subscribe(() => {
+          channelRef.current?.send({ type: 'broadcast', event: 'game-state', payload })
+            .catch(() => {})
+            .finally(finishSend);
         });
-      });
+      }
 
       return updated;
     });

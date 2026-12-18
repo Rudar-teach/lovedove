@@ -39,6 +39,7 @@ export default function LoveBingoPage() {
   const [called, setCalled] = useState<string[]>([]);
   const [score, setScore] = useState(0);
   const [wins, setWins] = useState<string[]>([]);
+  const [winIds, setWinIds] = useState<string[]>([]);
   const [calledCount, setCalledCount] = useState(0);
   const [animating, setAnimating] = useState(false);
 
@@ -62,6 +63,7 @@ export default function LoveBingoPage() {
     setCalled([]);
     setScore(0);
     setWins([]);
+    setWinIds([]);
     setCalledCount(0);
     setPhase('playing');
   };
@@ -87,11 +89,14 @@ export default function LoveBingoPage() {
 
   const checkWins = () => {
     const newWins: string[] = [];
+    const newIds: string[] = [];
     const newScore: number[] = [];
-    WIN_PATTERNS.forEach(pattern => {
+    WIN_PATTERNS.forEach((pattern, pi) => {
+      const id = `p${pi}`;
       const allMarked = pattern.cells.every(([r, c]) => marked.has(`${r}-${c}`));
-      if (allMarked && !wins.includes(pattern.name)) {
+      if (allMarked && !winIds.includes(id)) {
         newWins.push(pattern.name);
+        newIds.push(id);
         if (pattern.name === 'X' || pattern.name === 'Four Corners') newScore.push(50);
         else if (pattern.cells.length > 5) newScore.push(40);
         else newScore.push(25);
@@ -99,6 +104,7 @@ export default function LoveBingoPage() {
     });
     if (newWins.length > 0) {
       setWins(w => [...w, ...newWins]);
+      setWinIds(w => [...w, ...newIds]);
       setScore(s => s + newScore.reduce((a, b) => a + b, 0));
     }
   };
@@ -189,7 +195,16 @@ export default function LoveBingoPage() {
               {wins.length > 0 && (
                 <motion.div initial={{ scale: 0.8 }} animate={{ scale: 1 }} className="bg-gradient-to-r from-green-500 to-emerald-500 rounded-[2rem] p-4 text-pink-700 text-center mb-4">
                   <Trophy className="w-8 h-8 mx-auto mb-2" />
-                  <p className="font-bold">BINGO! Pattern: {wins[wins.length - 1]} +{wins.length * 25} pts</p>
+                  <p className="font-bold">
+                    BINGO! Pattern: {wins[wins.length - 1]} +{(() => {
+                      const name = wins[wins.length - 1];
+                      const lastId = winIds[winIds.length - 1];
+                      const pattern = lastId ? WIN_PATTERNS[Number(lastId.slice(1))] : null;
+                      if (!pattern) return 25;
+                      if (name === 'X' || name === 'Four Corners') return 50;
+                      return pattern.cells.length > 5 ? 40 : 25;
+                    })()} pts
+                  </p>
                 </motion.div>
               )}
             </motion.div>

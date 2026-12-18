@@ -35,8 +35,10 @@ export default function LoveEmoji2() {
     if (gameState === 'playing' && timeLeft > 0) {
       const t = setTimeout(() => setTimeLeft(t => t - 1), 1000);
       return () => clearTimeout(t);
-    } else if (timeLeft === 0 && gameState === 'playing') {
-      setGameState('finished');
+    } else if (timeLeft === 0 && gameState === 'playing' && !answered) {
+      // Time's up: mark this question missed and move on instead of abandoning the quiz.
+      setFeedback(`Time's up! It was "${shuffledEmojis[currentQ].a}"`);
+      setAnswered(true);
     }
   }, [gameState, timeLeft]);
   
@@ -56,7 +58,8 @@ export default function LoveEmoji2() {
   const checkAnswer = () => {
     if (answered) return;
     const correct = shuffledEmojis[currentQ].a.toLowerCase();
-    if (answer.trim().toLowerCase() === correct) {
+    const guess = answer.trim().toLowerCase();
+    if (guess && (guess === correct || correct.includes(guess))) {
       setScore(s => s + 1);
       setFeedback('Correct! 🎉');
     } else {
@@ -74,6 +77,7 @@ export default function LoveEmoji2() {
       setShowHint(false);
       setFeedback('');
       setAnswered(false);
+      setTimeLeft(90);
     }
   };
   
@@ -112,7 +116,7 @@ export default function LoveEmoji2() {
                 <div className="bg-gradient-to-r from-pink-500 to-rose-500 h-2 rounded-full transition-all" style={{ width: `${((currentQ) / shuffledEmojis.length) * 100}%` }} />
               </div>
               <div className="bg-gradient-to-br from-pink-50 to-rose-50 p-8 rounded-2xl mb-4">
-                <p className="text-6xl text-center">🎵</p>
+                <p className="text-6xl text-center">{shuffledEmojis[currentQ]?.e}</p>
                 <p className="text-center text-sm text-gray-500 mt-2">Emoji to guess</p>
               </div>
               {feedback && <p className="text-center text-lg font-semibold mb-3">{feedback}</p>}

@@ -18,7 +18,9 @@ export default function LoveRiddles2() {
   const [showAnswer, setShowAnswer] = useState(false);
   const [q, setQ] = useState<typeof RIDDLES>([]);
   useEffect(() => { setQ([...RIDDLES].sort(() => Math.random() - 0.5).slice(0, 3)); }, []);
-  const handleSubmit = () => { if (input.toLowerCase() === q[current]?.a.toLowerCase()) { setScore(s => s + 10); next(); } else { setShowAnswer(true); setTimeout(next, 1500); } };
+  // Normalize a riddle answer so typing "a playing card" / "hole" matches "A playing card" / "A hole".
+  const norm = (s: string) => s.toLowerCase().trim().replace(/^(a|an|the)\s+/, '').replace(/[?.!]/g, '').trim();
+  const handleSubmit = () => { if (!input.trim()) return; if (norm(input) === norm(q[current]?.a ?? '')) { setScore(s => s + 10); next(); } else { setShowAnswer(true); setTimeout(next, 1500); } };
   const next = () => { setShowAnswer(false); setShowHint(false); setInput(''); if (current < q.length - 1) setCurrent(i => i + 1); else setGameState('finished'); };
   const start = () => { setGameState('playing'); setCurrent(0); setScore(0); setInput(''); setShowHint(false); setShowAnswer(false); setQ([...RIDDLES].sort(() => Math.random() - 0.5).slice(0, 3)); };
 

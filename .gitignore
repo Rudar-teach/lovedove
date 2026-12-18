@@ -49,3 +49,4 @@ verify_setup.js
 # DB setup runner failure artifacts
 sql-run-failure.png
 sql-run-failure.txt
+.audit-tmp/

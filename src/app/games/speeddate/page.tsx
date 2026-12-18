@@ -92,8 +92,8 @@ export default function SpeedDatePage() {
     } else {
       if (current + 1 >= 8) {
         let same = 0;
-        const all = [...p1Answers, idx];
-        for (let i = 0; i < 8; i++) { if (all[i] === p2Answers[i]) same++; }
+        const allP2 = [...p2Answers, idx];
+        for (let i = 0; i < 8 && i < p1Answers.length; i++) { if (p1Answers[i] === allP2[i]) same++; }
         const score = Math.round((same / 8) * 100);
         setCompat(score);
         setMode('result');

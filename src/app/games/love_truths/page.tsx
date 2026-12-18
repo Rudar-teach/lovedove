@@ -106,7 +106,7 @@ export default function LoveTruthsPage() {
                 <h3 className="font-bold text-gray-900 mb-3">How to Play</h3>
                 <ul className="space-y-2 text-sm text-gray-600">
                   <li>Click Spin to get a random romantic truth</li>
-                  <li>28 different truths to explore</li>
+                  <li>{TRUTHS.length} different truths to explore</li>
                   <li>Take turns with your partner</li>
                   <li>Answer honestly and openly</li>
                 </ul>

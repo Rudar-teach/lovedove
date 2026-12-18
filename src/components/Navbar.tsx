@@ -39,6 +39,11 @@ const GAME_TYPE_MAP: Record<string, { name: string; emoji: string }> = {
   love_letters: { name: 'Love Letters', emoji: '💌' },
 };
 
+// Recently-played stats are small but identical on every dropdown open —
+// a 60 s per-user cache keeps repeat opens off the network.
+const STATS_TTL_MS = 60_000;
+let statsCache: { userId: string; t: number; rows: any[] } | null = null;
+
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -73,15 +78,20 @@ export default function Navbar() {
 
   const loadProfileData = async () => {
     if (!user) return;
+    if (statsCache && statsCache.userId === user.id && Date.now() - statsCache.t < STATS_TTL_MS) {
+      setRecentGames(statsCache.rows);
+      setTotalTime(statsCache.rows.reduce((sum, s) => sum + (s.total_time_played || 0), 0));
+      return;
+    }
     setLoadingProfile(true);
     try {
       const { data: stats } = await supabase
         .from('game_stats')
-        .select('*')
+        .select('id, game_type, total_time_played, last_played')
         .eq('user_id', user.id)
-        .order('last_played', { ascending: false })
-        .limit(5);
+        .order('last_played', { ascending: false });
       if (stats) {
+        statsCache = { userId: user.id, t: Date.now(), rows: stats };
         setRecentGames(stats);
         setTotalTime(stats.reduce((sum, s) => sum + (s.total_time_played || 0), 0));
       }
@@ -266,7 +276,7 @@ export default function Navbar() {
                                 </motion.div>
                               </div>
                             ) : recentGames.length > 0 ? (
-                              recentGames.map((stat, i) => (
+                              recentGames.slice(0, 5).map((stat, i) => (
                                 <motion.div
                                   key={stat.id || i}
                                   initial={{ opacity: 0, x: -10 }}

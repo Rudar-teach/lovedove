@@ -49,6 +49,10 @@ export default function RelationshipGoalsPage() {
 
   const allDone = milestones.every(m => m.completed);
 
+  useEffect(() => {
+    if (phase === 'playing' && allDone) setPhase('finished');
+  }, [phase, allDone]);
+
   return (
       <div className="min-h-screen pb-20">
         <nav className="relative z-50">
@@ -75,6 +79,18 @@ export default function RelationshipGoalsPage() {
               <h1 className="text-4xl font-display font-black text-gray-900 mb-4">Relationship Goals</h1>
               <p className="text-gray-600 mb-8 text-lg">Track relationship milestones from month 1 to year 1!</p>
               <button onClick={startGame} className="px-10 py-4 bg-gradient-to-r from-purple-500 to-indigo-500 rounded-2xl text-pink-700 font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition"><Play className="w-5 h-5 inline mr-2" /> Start</button>
+            </motion.div>
+          )}
+
+          {phase === 'finished' && (
+            <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center">
+              <div className="text-7xl mb-4">🏆</div>
+              <h2 className="text-3xl font-display font-black text-gray-900 mb-2">All Milestones Complete!</h2>
+              <p className="text-gray-600 mb-6">You earned <span className="font-bold text-purple-600">{score} points</span> — a full year of goals!</p>
+              <div className="flex gap-4 justify-center">
+                <button onClick={startGame} className="px-8 py-3 bg-white/70 rounded-2xl font-bold hover:bg-white transition"><RotateCcw className="w-5 h-5 inline mr-2" /> Play Again</button>
+                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-purple-500 to-indigo-500 rounded-2xl text-pink-700 font-bold">More Games</Link>
+              </div>
             </motion.div>
           )}
 

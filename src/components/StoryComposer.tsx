@@ -14,7 +14,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Plus, X, Users, Heart, Eye, Send, Sparkles } from 'lucide-react';
-import { addStory } from '@/lib/stories';
+import { addStory, type StoryFriendChoice } from '@/lib/stories';
 import { useAuthStore } from '@/stores/useAuthStore';
 import toast from 'react-hot-toast';
 
@@ -23,12 +23,15 @@ export default function StoryComposer({
   partnerLabel,
   defaultAudience = 'community',
   compact = false,
+  friendList = [],
   onPosted,
 }: {
   partnerId?: string | null;
   partnerLabel?: string;
   defaultAudience?: 'partner' | 'community';
   compact?: boolean;
+  /** When provided, a "Who's it with?" row appears (partner + these friends). */
+  friendList?: StoryFriendChoice[];
   onPosted?: () => void;
 }) {
   const user = useAuthStore((s) => s.user);
@@ -40,6 +43,7 @@ export default function StoryComposer({
     partnerId ? defaultAudience : 'community'
   );
   const [anonymous, setAnonymous] = useState(false);
+  const [friendId, setFriendId] = useState<string | null>(null);
   // Composer is optimistic: it closes instantly on submit, so no "posting"
   // state is shown — the write reconciles in the background.
 
@@ -54,14 +58,19 @@ export default function StoryComposer({
     );
   }
 
+  const dedicatedRecipient =
+    audience === 'partner' ? friendId ?? partnerId ?? null : null;
+  const friendPick = friendList.find((f) => f.id === friendId) || null;
+
   const post = async (e: React.FormEvent) => {
     e.preventDefault();
-    const draft = { title, body, emoji, audience, anonymous };
+    const draft = { title, body, emoji, audience, anonymous, friendId };
     // Optimistic: close the composer + notify the parent immediately so the
     // new card appears without waiting for the server write.
     setTitle('');
     setBody('');
     setAnonymous(false);
+    setFriendId(null);
     setOpen(false);
     onPosted?.();
 
@@ -70,7 +79,7 @@ export default function StoryComposer({
       body: draft.body,
       emoji: draft.emoji,
       audience: draft.audience,
-      partnerId: draft.audience === 'partner' ? partnerId ?? null : null,
+      partnerId: draft.audience === 'partner' ? draft.friendId ?? partnerId ?? null : null,
       isAnonymous: draft.anonymous,
     });
     if (!res.ok) {
@@ -79,6 +88,7 @@ export default function StoryComposer({
       setBody(draft.body);
       setEmoji(draft.emoji);
       setAnonymous(draft.anonymous);
+      setFriendId(draft.friendId);
       setOpen(true);
       toast.error(res.error || 'Could not post your story — draft restored');
     } else {
@@ -130,10 +140,54 @@ export default function StoryComposer({
             className="w-full text-sm bg-pink-50/40 border border-pink-100 rounded-xl p-3 resize-none focus:outline-none focus:ring-2 focus:ring-pink-300"
           />
 
+          {friendList.length > 0 && (
+            <div>
+              <p className="text-[11px] font-bold text-gray-400 mb-1.5">Who&apos;s it with?</p>
+              <div className="flex flex-wrap gap-1.5">
+                {partnerId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAudience('partner');
+                      setFriendId(null);
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${
+                      audience === 'partner' && !friendId
+                        ? 'bg-pink-500 text-white border-pink-500'
+                        : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Heart className="w-3 h-3" /> {partnerLabel ? `@${partnerLabel}` : 'My partner'}
+                  </button>
+                )}
+                {friendList.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => {
+                      setAudience('partner');
+                      setFriendId(f.id);
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${
+                      audience === 'partner' && friendId === f.id
+                        ? 'bg-purple-500 text-white border-purple-500'
+                        : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Users className="w-3 h-3" /> {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setAudience('community')}
+              onClick={() => {
+                setAudience('community');
+                setFriendId(null);
+              }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${
                 audience === 'community'
                   ? 'bg-purple-500 text-white border-purple-500'
@@ -144,16 +198,20 @@ export default function StoryComposer({
             </button>
             <button
               type="button"
-              onClick={() => setAudience('partner')}
-              disabled={!partnerId}
-              title={!partnerId ? 'Find your partner first' : undefined}
+              onClick={() => {
+                setAudience('partner');
+                setFriendId(null);
+              }}
+              disabled={dedicatedRecipient === null}
+              title={dedicatedRecipient === null ? 'Find your partner first' : undefined}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-colors disabled:opacity-40 ${
                 audience === 'partner'
                   ? 'bg-pink-500 text-white border-pink-500'
                   : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'
               }`}
             >
-              <Heart className="w-3.5 h-3.5" /> Just {partnerLabel ? partnerLabel : 'my partner'}
+              <Heart className="w-3.5 h-3.5" /> Just{' '}
+              {friendPick ? friendPick.label : partnerLabel ? partnerLabel : 'my partner'}
             </button>
             <button
               type="button"
@@ -178,7 +236,7 @@ export default function StoryComposer({
             </button>
             <button
               type="submit"
-              disabled={body.trim().length < 3 || (audience === 'partner' && !partnerId)}
+              disabled={body.trim().length < 3 || (audience === 'partner' && dedicatedRecipient === null)}
               className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-pink-500 to-purple-500 text-white text-sm font-bold rounded-xl shadow disabled:opacity-40"
             >
               <Send className="w-4 h-4" />

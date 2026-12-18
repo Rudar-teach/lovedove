@@ -34,7 +34,6 @@ export default function CoupleCharadesPage() {
   const nextWord = useCallback(() => {
     setWord(WORDS[Math.floor(Math.random() * WORDS.length)]);
     setRevealed(false);
-    setSkipped(0);
     setPointsEarned(0);
     setTimeLeft(45);
   }, []);
@@ -42,6 +41,7 @@ export default function CoupleCharadesPage() {
   const startGame = useCallback(() => {
     setRound(0);
     setScore(0);
+    setSkipped(0);
     setState('playing');
     nextWord();
   }, [nextWord]);
@@ -57,6 +57,7 @@ export default function CoupleCharadesPage() {
     setScore((s) => s + pts);
     if (round < 4) {
       setRound((r) => r + 1);
+      setSkipped(0);
       nextWord();
     } else {
       setState('finished');

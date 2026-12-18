@@ -1,9 +1,8 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Heart, Play, RotateCcw, Sparkles, PenTool } from 'lucide-react';
+import { ArrowLeft, Play, RotateCcw, PenTool } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 
 type Phase = 'idle' | 'playing' | 'finished';
@@ -28,10 +27,12 @@ const CATEGORIES = ['Feelings', 'Flowers', 'Gifts', 'Symbols', 'Actions'];
 export default function LoveCrosswordPage() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [currentWordIdx, setCurrentWordIdx] = useState(0);
-  const [guesses, setGuesses] = useState<string[]>([]);
   const [score, setScore] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
   const [shuffledWords, setShuffledWords] = useState<Word[]>([]);
+  const [revealed, setRevealed] = useState<number[]>([]);
+  const [lastGuessWrong, setLastGuessWrong] = useState(false);
+  const [showHint, setShowHint] = useState(false);
 
   const shuffleWords = () => {
     return [...WORDS].sort(() => Math.random() - 0.5);
@@ -40,7 +41,9 @@ export default function LoveCrosswordPage() {
   const startGame = () => {
     setShuffledWords(shuffleWords());
     setCurrentWordIdx(0);
-    setGuesses([]);
+    setRevealed([]);
+    setLastGuessWrong(false);
+    setShowHint(false);
     setScore(0);
     setHintsUsed(0);
     setPhase('playing');
@@ -53,34 +56,46 @@ export default function LoveCrosswordPage() {
     if (!currentWord) return;
     const g = guess.toUpperCase().trim();
     if (!g) return;
-    setGuesses(prev => [...prev, g]);
     if (g === currentWord.answer) {
-      const hintPenalty = hintsUsed * 5;
+      setLastGuessWrong(false);
       const pts = Math.max(10, 30 - hintsUsed * 5);
       setScore(s => s + pts);
       if (currentWordIdx < shuffledWords.length - 1) {
         setTimeout(() => {
           setCurrentWordIdx(i => i + 1);
-          setGuesses([]);
+          setRevealed([]);
           setHintsUsed(0);
+          setShowHint(false);
         }, 800);
       } else {
         setScore(s => s + Math.max(0, 50 - hintsUsed * 10));
         setTimeout(() => setPhase('finished'), 600);
       }
+    } else {
+      setLastGuessWrong(true);
     }
+  };
+
+  const HINTS_BY_CATEGORY: Record<string, string> = {
+    Feelings: 'Look to your emotions',
+    Flowers: 'Something you give a lover',
+    Gifts: 'A symbol of commitment',
+    Symbols: 'A messenger or sign',
+    Actions: 'Something couples do together',
   };
 
   const useHint = () => {
     if (!currentWord) return;
+    if (!showHint) setShowHint(true);
     setHintsUsed(h => h + 1);
   };
 
   const revealLetter = () => {
     if (!currentWord) return;
-    const unrevealed = currentWord.answer.split('').filter((_, i) => guesses.length === 0 ? true : i < guesses.length);
-    if (unrevealed.length > 0) {
-      setGuesses(prev => [...prev, unrevealed[0]]);
+    const letters = currentWord.answer.split('');
+    const next = letters.findIndex((_, i) => !revealed.includes(i));
+    if (next !== -1) {
+      setRevealed(prev => [...prev, next]);
       setHintsUsed(h => h + 1);
     }
   };
@@ -122,17 +137,25 @@ export default function LoveCrosswordPage() {
 
                 <div className="bg-white/90 backdrop-blur rounded-2xl p-6 shadow-xl mb-6">
                   <h3 className="text-lg text-gray-600 mb-2">Hint:</h3>
-                  <p className="text-2xl font-semibold text-rose-700 mb-4">{displayHint}</p>
+                  <p className="text-2xl font-semibold text-rose-700 mb-4">
+                    {displayHint}
+                    {showHint && <span className="block mt-2 text-base font-normal text-pink-600">
+                      {HINTS_BY_CATEGORY[currentWord.category]}
+                    </span>}
+                  </p>
 
                   <div className="flex justify-center gap-2 mb-4">
-                    {currentWord.answer.split('').map((letter, i) => (
-                      <div key={i} className="w-10 h-12 border-2 border-rose-300 rounded flex items-center justify-center text-xl font-bold text-rose-700 bg-rose-50">
-                        {guesses.length > 0 && i < guesses.length ? guesses[i] : ''}
-                      </div>
-                    ))}
+                    {currentWord.answer.split('').map((letter, i) => {
+                      const isRevealed = revealed.includes(i);
+                      return (
+                        <div key={i} className={`w-10 h-12 border-2 rounded flex items-center justify-center text-xl font-bold bg-rose-50 ${isRevealed ? 'border-amber-400 text-amber-600' : 'border-rose-300 text-rose-700'}`}>
+                          {isRevealed ? letter : ''}
+                        </div>
+                      );
+                    })}
                   </div>
 
-                  {guesses.length > 0 && guesses[guesses.length - 1] !== currentWord.answer && (
+                  {lastGuessWrong && (
                     <p className="text-red-500 mb-3">Not quite! Try again.</p>
                   )}
 
@@ -140,8 +163,16 @@ export default function LoveCrosswordPage() {
                 </div>
 
                 <div className="flex justify-center gap-3">
-                  <button onClick={revealLetter} className="bg-rose-100 text-rose-700 px-4 py-2 rounded-full text-sm hover:bg-rose-200 transition">Reveal Letter (-10 pts)</button>
-                  <button onClick={useHint} className="bg-pink-100 text-pink-700 px-4 py-2 rounded-full text-sm hover:bg-pink-200 transition">Show Hint (-5 pts)</button>
+                  <button
+                    onClick={revealLetter}
+                    disabled={revealed.length >= currentWord.answer.length}
+                    className="bg-rose-100 text-rose-700 px-4 py-2 rounded-full text-sm hover:bg-rose-200 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    Reveal Letter ({revealed.length}/{currentWord.answer.length}, -10 pts each)
+                  </button>
+                  <button onClick={useHint} className="bg-pink-100 text-pink-700 px-4 py-2 rounded-full text-sm hover:bg-pink-200 transition">
+                    {showHint ? 'Show Category Hint (-5 pts)' : 'Show Hint (-5 pts)'}
+                  </button>
                 </div>
               </motion.div>
             )}

@@ -235,10 +235,10 @@ export default function LoveWheelEnhanced() {
                 <span className={`text-sm font-bold ${timeLeft <= 10 ? 'text-red-500 animate-pulse' : 'text-gray-600'}`}><Timer className="w-4 h-4 inline mr-1" /> {formatTime(timeLeft)}</span>
               </div>
 
-              <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 200 }} className={`bg-gradient-to-br ${currentSegment.bgColor} rounded-[2rem] shadow-2xl p-10 mb-6 text-pink-700 text-center`}>
+              <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 200 }} className={`bg-gradient-to-br ${currentSegment.bgColor} rounded-[2rem] shadow-2xl p-10 mb-6 text-white text-center`}>
                 <div className="text-6xl mb-4">{currentSegment.emoji}</div>
                 <h2 className="text-3xl font-black mb-2">{currentSegment.label}</h2>
-                <p className="text-pink-700/70">+{currentSegment.points} points when completed</p>
+                <p className="text-white/80">+{currentSegment.points} points when completed</p>
                 {currentSegment.category !== 'all' && <span className="mt-2 px-3 py-1 rounded-full bg-white/20 text-xs font-bold inline-block">{currentSegment.category}</span>}
               </motion.div>
 

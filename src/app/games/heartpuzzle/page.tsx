@@ -30,16 +30,20 @@ export default function HeartPuzzlePage() {
   const [score, setScore] = useState(0);
   const [moves, setMoves] = useState(0);
 
-  const buildPieces = () => {
-    const puzzle = PUZZLES[puzzleIdx];
-    const list: PieceLayout = [];
-    puzzle.shape.forEach(([r, c], idx) => {
-      list.push({ id: idx, r, c, correctR: r, correctC: c });
-    });
-    for (let i = list.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [list[i], list[j]] = [list[j], list[i]];
-    }
+  const buildPieces = (targetIdx: number) => {
+    const puzzle = PUZZLES[targetIdx];
+    let list: PieceLayout = [];
+    do {
+      list = puzzle.shape.map(([r, c], idx) => ({ id: idx, r, c, correctR: r, correctC: c }));
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+    } while (
+      puzzle.shape.every(([r, c]) =>
+        list.some(p => p.r === r && p.c === c && p.correctR === r && p.correctC === c)
+      )
+    );
     setPieces(list);
     setSelected(null);
   };
@@ -48,7 +52,7 @@ export default function HeartPuzzlePage() {
     setPuzzleIdx(0);
     setScore(0);
     setMoves(0);
-    buildPieces();
+    buildPieces(0);
     setPhase('playing');
   };
 
@@ -58,25 +62,29 @@ export default function HeartPuzzlePage() {
       if (p) setSelected(p.id);
       return;
     }
+    // `selected` is a piece id; the pieces array is shuffled, so resolve both
+    // pieces by identity and swap their positions (order-independent).
     const fromP = pieces.find(p => p.id === selected);
-    if (!fromP) return;
-    const targetIdx = pieces.findIndex(p => p.r === r && p.c === c);
-    if (targetIdx === -1) { setSelected(null); return; }
-    const toP = pieces[targetIdx];
-    const newPieces = [...pieces];
-    newPieces[selected] = { ...newPieces[selected], r: toP.r, c: toP.c };
-    newPieces[targetIdx] = { ...newPieces[targetIdx], r: fromP.r, c: fromP.c };
+    const toP = pieces.find(p => p.r === r && p.c === c);
+    if (!fromP || !toP || toP.id === fromP.id) { setSelected(null); return; }
+    const newPieces = pieces.map(p => {
+      if (p.id === fromP.id) return { ...p, r: toP.r, c: toP.c };
+      if (p.id === toP.id) return { ...p, r: fromP.r, c: fromP.c };
+      return p;
+    });
     setPieces(newPieces);
     setMoves(m => m + 1);
     setSelected(null);
     const puzzle = PUZZLES[puzzleIdx];
-    const solved = puzzle.shape.every(([r, c]) => newPieces.some(p => p.r === r && p.c === c && p.correctR === r && p.correctC === c));
+    const solved = puzzle.shape.every(([sr, sc]) => newPieces.some(p => p.r === sr && p.c === sc && p.correctR === sr && p.correctC === sc));
     if (solved) {
+      const currentPuzzle = puzzleIdx;
       setScore(s => s + 100);
       setTimeout(() => {
-        if (puzzleIdx < PUZZLES.length - 1) {
-          setPuzzleIdx(i => i + 1);
-          buildPieces();
+        if (currentPuzzle < PUZZLES.length - 1) {
+          const next = currentPuzzle + 1;
+          setPuzzleIdx(next);
+          buildPieces(next);
         } else {
           setScore(s => s + Math.max(0, 200 - moves * 2));
           setPhase('finished');

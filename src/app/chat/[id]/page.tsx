@@ -35,18 +35,18 @@ interface GameInvite {
 const quickReactions = ['❤️', '😊', '🔥', '💕', '😘', '🥰', '💋', '🌹'];
 
 const availableGames: GameInvite[] = [
-  { id: '1', slug: 'memory-match', name: 'Memory Match', emoji: '💕' },
-  { id: '2', slug: 'tic-tac-toe', name: 'Tic Tac Toe', emoji: '❌' },
-  { id: '3', slug: '2048', name: '2048 Love', emoji: '🔢' },
+  { id: '1', slug: 'memory', name: 'Memory Match', emoji: '💕' },
+  { id: '2', slug: 'tictactoe', name: 'Tic Tac Toe', emoji: '❌' },
+  { id: '3', slug: 'game2048', name: '2048 Love', emoji: '🔢' },
   { id: '4', slug: 'snake', name: 'Love Snake', emoji: '🐍' },
-  { id: '5', slug: 'would-you-rather', name: 'Would You Rather', emoji: '🤔' },
-  { id: '6', slug: 'couple-quiz', name: 'Couple Quiz', emoji: '💡' },
+  { id: '5', slug: 'wouldyourather', name: 'Would You Rather', emoji: '🤔' },
+  { id: '6', slug: 'quiz', name: 'Couple Quiz', emoji: '💡' },
   { id: '7', slug: 'pong', name: 'Love Pong', emoji: '🏓' },
-  { id: '8', slug: 'flappy-heart', name: 'Flappy Heart', emoji: '💖' },
+  { id: '8', slug: 'flappyheart', name: 'Flappy Heart', emoji: '💖' },
   { id: '9', slug: 'hangman', name: 'Love Hangman', emoji: '💬' },
-  { id: '10', slug: 'cupids-arrow', name: "Cupid's Arrow", emoji: '🏹' },
+  { id: '10', slug: 'cupidsarrow', name: "Cupid's Arrow", emoji: '🏹' },
   { id: '11', slug: 'hearts', name: 'Hearts', emoji: '❤️' },
-  { id: '12', slug: 'couple-pictionary', name: 'Couple Pictionary', emoji: '🎨' },
+  { id: '12', slug: 'couplepictionary', name: 'Couple Pictionary', emoji: '🎨' },
 ];
 
 export default function ChatPage() {
@@ -112,7 +112,7 @@ export default function ChatPage() {
         if (otherId) {
           const { data: profile } = await supabase
             .from('profiles')
-            .select('*')
+            .select('id, full_name, username, avatar_url')
             .eq('id', otherId)
             .single();
           if (profile) setOtherUser(profile as any);

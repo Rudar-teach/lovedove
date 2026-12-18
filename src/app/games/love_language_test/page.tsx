@@ -15,16 +15,16 @@ interface LoveLangQuestion {
 }
 
 const QUESTIONS: LoveLangQuestion[] = [
-  { q: 'When you feel down, what helps most?', options: ['A hug', 'Someone listening', 'A thoughtful gift', 'Quality time together'], languages: [4, 1, 3, 2] },
-  { q: "What makes you feel most appreciated?", options: ['A sincere compliment', 'When someone helps without being asked', 'Receiving a surprise', 'Spending uninterrupted time together'], languages: [0, 2, 3, 4] },
-  { q: 'How do you prefer to show love?', options: ['Say it out loud', 'Do helpful things', 'Give meaningful gifts', 'Be fully present with them'], languages: [0, 2, 3, 4] },
-  { q: 'What makes you feel closest to your partner?', options: ['Holding hands or cuddling', 'Deep conversations', 'They bring me small surprises', 'We have date nights together'], languages: [4, 1, 3, 2] },
-  { q: 'For your birthday, what would mean the most?', options: ['A heartfelt letter', 'They handle a chore for me', 'A thoughtful present', 'A planned day of activities'], languages: [0, 2, 3, 4] },
-  { q: 'When your partner is stressed, what do you naturally do?', options: ['Tell them "I love you"', 'Make them dinner or run errands', 'Buy their favorite treat', 'Sit with them and listen'], languages: [0, 2, 3, 1] },
-  { q: 'What makes you feel truly seen?', options: ['When they verbalize it', 'When they take action for me', 'When they bring me something meaningful', 'When they make time just for me'], languages: [0, 2, 3, 4] },
-  { q: 'How do you reconnect after a fight?', options: ['Talk about feelings', 'Do something kind for them', 'Give a small gift or gesture', 'Spend quality time together'], languages: [1, 2, 3, 4] },
-  { q: "Your partner's love language makes you feel...", options: ['Loved through words', 'Loved through actions', 'Loved through gifts', 'Loved through presence'], languages: [0, 2, 3, 4] },
-  { q: 'What makes a moment truly romantic?', options: ['Hearing sweet words', 'Acts that show care', 'A meaningful surprise', 'Being fully together in the moment'], languages: [0, 2, 3, 4] },
+  { q: 'When you feel down, what helps most?', options: ['A hug', 'Someone listening', 'A thoughtful gift', 'Quality time together'], languages: [1, 3, 4, 3] },
+  { q: "What makes you feel most appreciated?", options: ['A sincere compliment', 'When someone helps without being asked', 'Receiving a surprise', 'Spending uninterrupted time together'], languages: [0, 2, 4, 3] },
+  { q: 'How do you prefer to show love?', options: ['Say it out loud', 'Do helpful things', 'Give meaningful gifts', 'Be fully present with them'], languages: [0, 2, 4, 3] },
+  { q: 'What makes you feel closest to your partner?', options: ['Holding hands or cuddling', 'Deep conversations', 'They bring me small surprises', 'We have date nights together'], languages: [1, 0, 4, 3] },
+  { q: 'For your birthday, what would mean the most?', options: ['A heartfelt letter', 'They handle a chore for me', 'A thoughtful present', 'A planned day of activities'], languages: [0, 2, 4, 3] },
+  { q: 'When your partner is stressed, what do you naturally do?', options: ['Tell them "I love you"', 'Make them dinner or run errands', 'Buy their favorite treat', 'Sit with them and listen'], languages: [0, 2, 4, 3] },
+  { q: 'What makes you feel truly seen?', options: ['When they verbalize it', 'When they take action for me', 'When they bring me something meaningful', 'When they make time just for me'], languages: [0, 2, 4, 3] },
+  { q: 'How do you reconnect after a fight?', options: ['Talk about feelings', 'Do something kind for them', 'Give a small gift or gesture', 'Spend quality time together'], languages: [0, 2, 4, 3] },
+  { q: "Your partner's love language makes you feel...", options: ['Loved through words', 'Loved through actions', 'Loved through gifts', 'Loved through presence'], languages: [0, 2, 4, 3] },
+  { q: 'What makes a moment truly romantic?', options: ['Hearing sweet words', 'Acts that show care', 'A meaningful surprise', 'Being fully together in the moment'], languages: [0, 2, 4, 3] },
 ];
 
 type LoveLang = 'Words of Affirmation' | 'Physical Touch' | 'Acts of Service' | 'Quality Time' | 'Receiving Gifts';
@@ -61,7 +61,8 @@ export default function LoveLanguageTest() {
     setSelected(idx);
     setScores(s => {
       const ns = [...s];
-      QUESTIONS[current].languages.forEach(lang => { ns[lang]++; });
+      const lang = QUESTIONS[current].languages[idx];
+      if (lang !== undefined) ns[lang]++;
       return ns;
     });
     setShowNext(true);

@@ -20,7 +20,7 @@ export interface BollywoodGameDef {
   type: BollywoodGameType;
   emoji: string;
   gradient: string;
-  category: 'Movie' | 'Song' | 'Dance' | 'Romance' | 'Classic' | 'Family';
+  category: 'Movie' | 'Song' | 'Dance' | 'Romance' | 'Classic' | 'Family' | 'Arcade' | 'Party' | 'Quiz' | 'Love';
   description: string;
   content: BollywoodContent;
 }
@@ -490,17 +490,17 @@ export const BOLLYWOOD_GAMES: BollywoodGameDef[] = [
       diffPairs: [
         {
           items: ['🎬 Sholay Poster A: 3 figures, 2 horses, dacoit hut, sunset',
-                  '🎬 Sholay Poster B: 3 figures, 2 horses, dacoit hut, sunset'],
+                  '🎬 Sholay Poster B: 3 figures, 2 horses, dacoit fort, dawn'],
           diffs: [2, 4],
         },
         {
-          items: ['💫 KHH Poster A: Anu & Rahul, song, city skyline, 1998',
-                  '💫 KHH Poster B: Anu & Rahul, song, city skyline, 1998'],
-          diffs: [0, 5],
+          items: ['💫 KHH Poster A: Anu, Rahul, song, city, skyline, 1998',
+                  '💫 KHH Poster B: Anu, Rahul, duet, city, beach, 1998'],
+          diffs: [4, 6],
         },
         {
-          items: ['🎶 Slumdog Poster A: slum, A.R. Rahman, Mumbai, 2008',
-                  '🎶 Slumdog Poster B: slum, A.R. Rahman, Mumbai, 2008'],
+          items: ['🎶 Slumdog Poster A: slum, Slumdog, Mumbai, 2008',
+                  '🎶 Slumdog Poster B: slum, Mumbai, Mumbai, 2010'],
           diffs: [1, 3],
         },
       ],
@@ -1112,14 +1112,14 @@ export const NEW_BOLLYWOOD_GAMES: BollywoodGameDef[] = [
     content: {
       diffPairs: [
         {
-          items: ['💃 Item A: dancer, sparkles, disco ball, 1998, red dress',
-                  '💃 Item B: dancer, sparkles, disco ball, 1999, blue dress'],
-          diffs: [0, 4],
+          items: ['💃 Item A: dancer, sparkles, disco, 1998, red, dress',
+                  '💃 Item B: dancer, sparkles, club, 1999, red, dress'],
+          diffs: [4, 5],
         },
         {
-          items: ['🪩 Item A: bhangra, dhol, wedding, 2002, orange',
-                  '🪩 Item B: bhangra, dhol, wedding, 2003, yellow'],
-          diffs: [3, 4],
+          items: ['🪩 Item A: bhangra, dhol, wedding, 2002, orange, outfit',
+                  '🪩 Item B: bhangra, dhol, wedding, 2003, yellow, outfit'],
+          diffs: [5, 6],
         },
       ],
     },
@@ -1449,8 +1449,8 @@ export const BATCH2_GAMES: BollywoodGameDef[] = [
       diffPairs: [
         {
           items: ['🕵️ Scene A: detective, magnifying glass, office, 1998, dark coat',
-                   '🕵️ Scene B: detective, magnifying glass, office, 1999, light coat'],
-          diffs: [0, 4],
+                  '🕵️ Scene B: detective, magnifying glass, office, 1999, light coat'],
+          diffs: [3, 4],
         },
         {
           items: ['📁 File A: case, clue, suspect, 2004, blue folder',
@@ -1686,8 +1686,8 @@ export const BATCH2_GAMES: BollywoodGameDef[] = [
       diffPairs: [
         {
           items: ['🎵 Track A: love, heart, 1998, slow, pink',
-                   '🎵 Track B: love, heart, 1999, slow, blue'],
-          diffs: [0, 4],
+                  '🎵 Track B: love, heart, 1999, slow, blue'],
+          diffs: [3, 4],
         },
         {
           items: ['💕 Track A: romance, flower, 2004, medium, red',

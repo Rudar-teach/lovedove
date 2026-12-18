@@ -15,13 +15,13 @@ interface PatternItem {
 }
 
 const LEVELS = [
-  { sequence: ['💕', '💖', '💗', '💕'], answer: '💗', hint: 'Colors of love getting deeper' },
-  { sequence: ['🌹', '🌷', '🌻', '🌹'], answer: '🌻', hint: 'Flowers in a garden' },
-  { sequence: ['😊', '🥰', '😍', '😊'], answer: '😍', hint: 'Levels of adoration' },
+  { sequence: ['💕', '💖', '💗', '💕'], answer: '💖', hint: 'Colors of love getting deeper' },
+  { sequence: ['🌹', '🌷', '🌻', '🌹'], answer: '🌷', hint: 'Flowers in a garden' },
+  { sequence: ['😊', '🥰', '😍', '😊'], answer: '🥰', hint: 'Levels of adoration' },
   { sequence: ['⭐', '🌟', '✨', '⭐'], answer: '🌟', hint: 'Stars getting brighter' },
   { sequence: ['🥇', '🥈', '🥉', '🥇'], answer: '🥈', hint: 'Medals in order' },
   { sequence: ['💑', '💏', '👨‍👩‍👧', '💑'], answer: '💏', hint: 'Relationship milestones' },
-  { sequence: ['🍀', '🌿', '🌱', '🍀'], answer: '🌱', hint: 'Plant growth stages' },
+  { sequence: ['🍀', '🌿', '🌱', '🍀'], answer: '🌿', hint: 'Plant growth stages' },
   { sequence: ['☀️', '⛅', '🌧️', '☀️'], answer: '⛅', hint: 'Weather cycle' },
 ];
 
@@ -60,24 +60,18 @@ export default function CouplePatternsPage() {
       setSelectedIdx(idx);
       return;
     }
-    const expectedIdx = LEVELS[currentLevel].sequence.length - 1;
-    if (idx === expectedIdx) {
+    const correct = displaySeq[idx].emoji === LEVELS[currentLevel].answer;
+    if (correct) {
       setLevelScore(s => s + 10);
       setScore(s => s + 10);
-      if (currentLevel < LEVELS.length - 1) {
-        setCurrentLevel(l => l + 1);
-        loadLevel(currentLevel + 1);
-      } else {
-        setPhase('finished');
-      }
     } else {
       setLevelScore(0);
-      if (currentLevel < LEVELS.length - 1) {
-        setCurrentLevel(l => l + 1);
-        loadLevel(currentLevel + 1);
-      } else {
-        setPhase('finished');
-      }
+    }
+    if (currentLevel < LEVELS.length - 1) {
+      setCurrentLevel(l => l + 1);
+      loadLevel(currentLevel + 1);
+    } else {
+      setPhase('finished');
     }
     setSelectedIdx(null);
   };

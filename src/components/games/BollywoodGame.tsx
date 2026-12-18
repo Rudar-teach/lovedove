@@ -1,5 +1,5 @@
 // BollywoodGame - the one shared component that renders all 40+ bollywood games
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Play, CheckCircle2, XCircle, RotateCcw, Star, Trophy,
@@ -15,7 +15,27 @@ type Phase = 'intro' | 'playing' | 'result' | 'waiting';
 export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
   const [phase, setPhase] = useState<Phase>('intro');
   const [score, setScore] = useState(0);
-  const [total, setTotal] = useState(game.type === 'quiz' || game.type === 'riddle' ? (game.content.questions?.length ?? game.content.riddles?.length ?? 0) : 1);
+  // Mirror refs so timeouts/closures never read a stale score or set.
+  const scoreRef = useRef(0);
+  const addScore = (n: number) => {
+    scoreRef.current += n;
+    setScore(scoreRef.current);
+  };
+  const total = (() => {
+    const c = game.content;
+    switch (game.type) {
+      case 'quiz': return c.questions?.length ?? 0;
+      case 'riddle': return c.riddles?.length ?? 0;
+      case 'memory': return new Set((c.pairs || []).map(p => p.match)).size;
+      case 'wouldRather': return c.wouldRathers?.length ?? 0;
+      case 'charades': return c.charades?.length ?? 0;
+      case 'story': return c.story?.length ?? 0;
+      case 'spotTheDiff': return c.diffPairs?.length ?? 0;
+      case 'wordSearch': return c.words?.length ?? 0;
+      case 'rhythm': return c.rhythm?.notes.length ?? 0;
+      default: return 0;
+    }
+  })();
   const [current, setCurrent] = useState(0);
   const [result, setResult] = useState<'win' | 'lose' | 'done'>('done');
 
@@ -33,6 +53,7 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
   const [wouldChoice, setWouldChoice] = useState<'a' | 'b' | null>(null);
   const [rhythmIndex, setRhythmIndex] = useState(0);
   const [rhythmHits, setRhythmHits] = useState<Set<number>>(new Set());
+  const rhythmHitsRef = useRef<Set<number>>(new Set());
   const [rhythmMisses, setRhythmMisses] = useState<Set<number>>(new Set());
   const [rhythmPlaying, setRhythmPlaying] = useState(false);
   const [charadeIndex, setCharadeIndex] = useState(0);
@@ -46,15 +67,26 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
   const [diffFound, setDiffFound] = useState<Set<number>>(new Set());
   const [wordsFound, setWordsFound] = useState<Set<string>>(new Set());
   const [wordGrid, setWordGrid] = useState<string[][]>([]);
+  // chase-game state (Bhaag Simran style) — declared up top so resetAll
+  // and startGame can reset it alongside everything else.
+  const [chasePhase, setChasePhase] = useState<'idle' | 'dash' | 'caught' | 'won'>('idle');
+  const [chaseLane, setChaseLane] = useState(1);
+  const chaseLaneRef = useRef(1);
+  const [obstacle, setObstacle] = useState<{ lane: number; y: number }>({ lane: 1, y: -100 });
+  const [chaseTime, setChaseTime] = useState(0);
 
-  // reset on game change
-  useEffect(() => {
+  // Reset all per-game state (and the refs that mirror it) so "Play
+  // again" on the same slug or navigating between games starts clean.
+  const resetAll = () => {
     setPhase('intro');
+    scoreRef.current = 0;
     setScore(0);
     setQIndex(0);
     setQAnswer(null);
     setQCorrect(null);
-    setMemoryCards(buildMemoryCards(game));
+    const freshCards = buildMemoryCards(game);
+    setMemoryCards(freshCards);
+    matchedRef.current = new Set();
     setFlipped([]);
     setMatched(new Set());
     setRiddleIndex(0);
@@ -63,6 +95,7 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
     setWouldIndex(0);
     setWouldChoice(null);
     setRhythmIndex(0);
+    rhythmHitsRef.current = new Set();
     setRhythmHits(new Set());
     setRhythmMisses(new Set());
     setCharadeIndex(0);
@@ -76,9 +109,21 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
     setDiffFound(new Set());
     setWordsFound(new Set());
     setWordGrid(buildWordGrid(game.content.words || []));
+    setChasePhase('idle');
+    setChaseLane(1);
+  };
+
+  // reset on game change
+  useEffect(() => {
+    resetAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game]);
 
   const startGame = () => {
+    // resetAll first: the [game] effect already ran on mount, so a
+    // "Play again" on the same slug needs an explicit re-seed or the
+    // replay keeps stale indexes/cards and strands the player.
+    resetAll();
     setPhase('playing');
     if (game.type === 'rhythm') startRhythm();
     if (game.type === 'reaction') startReaction();
@@ -88,13 +133,15 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
   const questions = game.content.questions || [];
   const answerQuiz = (i: number) => {
     if (qAnswer !== null) return;
+    const q = questions[qIndex];
+    if (!q) return;
     setQAnswer(i);
-    const correct = i === questions[qIndex].correct;
+    const correct = i === q.correct;
     setQCorrect(correct);
-    if (correct) setScore(s => s + 1);
+    if (correct) addScore(1);
     setTimeout(() => {
       if (qIndex < questions.length - 1) {
-        setQIndex(i2 => i2 + 1);
+        setQIndex(qi => qi + 1);
         setQAnswer(null);
         setQCorrect(null);
       } else {
@@ -103,23 +150,28 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
     }, 1200);
   };
   const endQuiz = () => {
-    const finalScore = score;
-    setResult(finalScore >= Math.ceil(questions.length * 0.7) ? 'win' : 'lose');
+    // scoreRef, not the render-closure `score` — the last question's
+    // timeout otherwise reads a stale value and mis-scores the win.
+    setResult(scoreRef.current >= Math.ceil(questions.length * 0.7) ? 'win' : 'lose');
     setPhase('result');
   };
 
   // ===== MEMORY =====
+  const matchedRef = useRef<Set<string>>(new Set());
   const onMemoryClick = (idx: number) => {
-    if (flipped.includes(idx) || matched.has(memoryCards[idx].match)) return;
+    if (flipped.includes(idx) || matched.has(memoryCards[idx]?.match)) return;
     const newFlipped = [...flipped, idx];
     setFlipped(newFlipped);
     if (newFlipped.length === 2) {
       const [a, b] = newFlipped;
       if (memoryCards[a].match === memoryCards[b].match) {
-        setMatched(prev => new Set([...prev, memoryCards[a].match]));
-        setScore(s => s + 1);
+        const newMatched = new Set([...matched, memoryCards[a].match]);
+        matchedRef.current = newMatched;
+        setMatched(newMatched);
+        addScore(1);
         setTimeout(() => setFlipped([]), 400);
-        if (matched.size + 1 >= new Set(memoryCards.map(c => c.match)).size) {
+        const allPairs = new Set(memoryCards.map(c => c.match)).size;
+        if (newMatched.size >= allPairs) {
           setTimeout(() => { setResult('win'); setPhase('result'); }, 800);
         }
       } else {
@@ -131,16 +183,18 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
   // ===== RIDDLE =====
   const riddles = game.content.riddles || [];
   const checkRiddle = () => {
-    const correct = riddleInput.toLowerCase().trim() === riddles[riddleIndex].answer.toLowerCase();
+    const r = riddles[riddleIndex];
+    if (!r || riddleResult !== null) return;
+    const correct = riddleInput.toLowerCase().trim() === r.answer.toLowerCase();
     setRiddleResult(correct);
-    if (correct) setScore(s => s + 1);
+    if (correct) addScore(1);
     setTimeout(() => {
       if (riddleIndex < riddles.length - 1) {
         setRiddleIndex(i => i + 1);
         setRiddleInput('');
         setRiddleResult(null);
       } else {
-        setResult(score >= Math.ceil(riddles.length * 0.5) ? 'win' : 'lose');
+        setResult(scoreRef.current >= Math.ceil(riddles.length * 0.5) ? 'win' : 'lose');
         setPhase('result');
       }
     }, 1000);
@@ -149,8 +203,11 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
   // ===== WOULD RATHER =====
   const wounds = game.content.wouldRathers || [];
   const pickWould = (choice: 'a' | 'b') => {
+    if (wouldChoice !== null) return;
+    const w = wounds[wouldIndex];
+    if (!w) return;
     setWouldChoice(choice);
-    setScore(s => s + 1);
+    addScore(1);
     setTimeout(() => {
       if (wouldIndex < wounds.length - 1) {
         setWouldIndex(i => i + 1);
@@ -165,29 +222,36 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
   // ===== RHYTHM =====
   const rhythm = game.content.rhythm;
   useEffect(() => {
-    if (phase === 'playing' && game.type === 'rhythm') {
-      const tempoMs = rhythm?.tempo === 'fast' ? 400 : rhythm?.tempo === 'slow' ? 700 : 550;
-      const total = rhythm?.notes.length ?? 4;
-      const interval = setInterval(() => {
-        setRhythmIndex(i => {
-          if (i + 1 < total) return i + 1;
-          clearInterval(interval);
-          setTimeout(() => {
-            const hitRate = rhythmHits.size / total;
-            setResult(hitRate >= 0.5 ? 'win' : 'lose');
-            setPhase('result');
-          }, 600);
-          return i;
-        });
-      }, tempoMs);
-      return () => clearInterval(interval);
-    }
+    if (phase !== 'playing' || game.type !== 'rhythm' || !rhythm) return;
+    const tempoMs = rhythm.tempo === 'fast' ? 400 : rhythm.tempo === 'slow' ? 700 : 550;
+    // The beat grid runs to the last note (e.g. 13 beats for notes up to 12),
+    // not just to notes.length — otherwise later notes are unreachable and
+    // the game ends after the first few beats.
+    const totalBeats = Math.max(1, ...rhythm.notes) + 1;
+    const interval = setInterval(() => {
+      setRhythmIndex(i => {
+        if (i + 1 < totalBeats) return i + 1;
+        clearInterval(interval);
+        setTimeout(() => {
+          // read the ref, not the stale `rhythmHits` closed over at mount
+          const hitRate = rhythmHitsRef.current.size / (rhythm.notes.length || totalBeats);
+          setResult(hitRate >= 0.5 ? 'win' : 'lose');
+          setPhase('result');
+        }, 600);
+        return i;
+      });
+    }, tempoMs);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game.type]);
 
   const startRhythm = () => setRhythmPlaying(true);
   const onRhythmTap = () => {
     if (!rhythm?.notes.includes(rhythmIndex)) return;
-    setRhythmHits(prev => new Set([...prev, rhythmIndex]));
+    const next = new Set(rhythmHitsRef.current);
+    next.add(rhythmIndex);
+    rhythmHitsRef.current = next;
+    setRhythmHits(next);
   };
 
   // ===== CHARADES =====
@@ -215,11 +279,15 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
   };
 
   // ===== REACTION =====
+  const reactionGoAt = useRef(0);
   const startReaction = () => {
     setReactionState('wait');
     setTimeout(() => {
       setReactionState('ready');
-      setTimeout(() => setReactionState('go'), 1000 + Math.random() * 2000);
+      setTimeout(() => {
+        reactionGoAt.current = performance.now();
+        setReactionState('go');
+      }, 1000 + Math.random() * 2000);
     }, 500);
   };
   const onReactionTap = () => {
@@ -227,19 +295,26 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
       setReactionState('done');
       return;
     }
+    if (reactionState === 'done') {
+      // too-early tap already shown — one more tap restarts the round
+      startReaction();
+      return;
+    }
     if (reactionState === 'go') {
-      const time = 0; // measure real time
-      setReactionAttempts(a => [...a, 100]);
+      const time = Math.max(0, Math.round(performance.now() - reactionGoAt.current));
+      setReactionAttempts(a => [...a, time]);
       setReactionState('wait');
     }
+  };
+  const finishReaction = () => {
+    // Reachable end state: a sub-500ms best counts as a win.
+    const best = reactionAttempts.length ? Math.min(...reactionAttempts) : 0;
+    setResult(best <= 500 ? 'win' : 'done');
+    setPhase('result');
   };
 
   // ===== CHASE GAME (Bhaag Simran style: dash, dodge, escape) =====
   const isChase = game.slug === 'bhaag-simran';
-  const [chasePhase, setChasePhase] = useState<'idle' | 'dash' | 'caught' | 'won'>('idle');
-  const [chaseLane, setChaseLane] = useState(1);
-  const [obstacle, setObstacle] = useState<{ lane: number; y: number }>({ lane: 1, y: -100 });
-  const [chaseTime, setChaseTime] = useState(0);
 
   useEffect(() => {
     if (game.type !== 'reaction' || !isChase) return;
@@ -261,8 +336,8 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
         }
         setObstacle({ lane: obsLane, y: obsY });
         setChaseTime(t);
-        // Collision
-        if (obsSpawned && obsY > 60 && obsY < 80 && obsLane === chaseLane) {
+        // Collision — chaseLaneRef keeps the lane fresh inside the rAF loop
+        if (obsSpawned && obsY > 60 && obsY < 80 && obsLane === chaseLaneRef.current) {
           setChasePhase('caught');
           setResult('lose');
           setPhase('result');
@@ -270,7 +345,7 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
         }
         if (t > 4.5) {
           setChasePhase('won');
-          setScore(s => s + 1);
+          addScore(1);
           setResult('win');
           setPhase('result');
           return;
@@ -280,6 +355,9 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
     };
     if (chasePhase === 'dash') raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
+    // chaseLane is read through a ref so lane switches never go stale
+    // inside the animation loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chasePhase, isChase, game.type]);
 
   const startChase = () => {
@@ -287,12 +365,14 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
     setObstacle({ lane: 0, y: -100 });
     setChaseTime(0);
     setChaseLane(1);
+    chaseLaneRef.current = 1;
   };
 
   const shiftChase = (dir: -1 | 1) => {
     if (chasePhase !== 'dash') return;
     setChaseLane(l => {
       const nl = Math.max(0, Math.min(2, l + dir));
+      chaseLaneRef.current = nl;
       return nl;
     });
   };
@@ -371,8 +451,14 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
       row.join('').toUpperCase().includes(word.toUpperCase())
     );
     if (inGrid) {
-      setWordsFound(prev => new Set([...prev, word]));
-      setScore(s => s + 1);
+      const next = new Set(wordsFound);
+      next.add(word);
+      setWordsFound(next);
+      addScore(1);
+      // Reachable end state: finish when every word in the list is found.
+      if (next.size >= (game.content.words || []).length) {
+        setTimeout(() => { setResult('win'); setPhase('result'); }, 600);
+      }
     }
   }
 
@@ -529,7 +615,13 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
             onShift={shiftChase}
           />
         ) : (
-          <ReactionView state={reactionState} attempts={reactionAttempts} onRestart={startReaction} onTap={onReactionTap} />
+          <ReactionView
+            state={reactionState}
+            attempts={reactionAttempts}
+            onRestart={startReaction}
+            onTap={onReactionTap}
+            onFinish={finishReaction}
+          />
         );
       case 'spotTheDiff': return <DiffView pair={diffs[diffIndex]} found={diffFound} onToggle={toggleDiff} index={diffIndex} total={diffs.length} />;
       case 'wordSearch': return <WordSearchView grid={wordGrid} words={game.content.words || []} found={wordsFound} onTry={tryFindWord} />;
@@ -911,8 +1003,8 @@ function ChaseView({
   );
 }
 
-function ReactionView({ state, attempts, onRestart, onTap }: {
-  state: string; attempts: number[]; onRestart: () => void; onTap: () => void;
+function ReactionView({ state, attempts, onRestart, onTap, onFinish }: {
+  state: string; attempts: number[]; onRestart: () => void; onTap: () => void; onFinish?: () => void;
 }) {
   const best = attempts.length ? Math.min(...attempts) : null;
   return (
@@ -935,12 +1027,22 @@ function ReactionView({ state, attempts, onRestart, onTap }: {
           {attempts.length ? `Best: ${best}ms · Attempts: ${attempts.length}` : 'No attempts yet'}
         </div>
       </div>
-      <button
-        onClick={onRestart}
-        className="mt-4 px-6 py-3 bg-white border-2 border-pink-200 text-pink-600 font-bold rounded-2xl hover:border-pink-400 transition-all"
-      >
-        <RotateCcw className="w-4 h-4 inline mr-2" /> Try again
-      </button>
+      <div className="flex gap-3 justify-center mt-4">
+        <button
+          onClick={onRestart}
+          className="px-6 py-3 bg-white border-2 border-pink-200 text-pink-600 font-bold rounded-2xl hover:border-pink-400 transition-all"
+        >
+          <RotateCcw className="w-4 h-4 inline mr-2" /> Try again
+        </button>
+        {onFinish && attempts.length > 0 && (
+          <button
+            onClick={onFinish}
+            className="px-6 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold rounded-2xl shadow-lg hover:shadow-xl transition-all"
+          >
+            <Trophy className="w-4 h-4 inline mr-2" /> Finish
+          </button>
+        )}
+      </div>
     </div>
   );
 }

@@ -18,7 +18,8 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { respondToPlayInvite } from '@/lib/social';
+import { inviteGameDestination } from '@/lib/playInviteRoute';
+import { respondToPlayInvite, pairId } from '@/lib/social';
 import { BellRing, Check, X, Loader2 } from 'lucide-react';
 
 type IncomingInvite = {
@@ -159,17 +160,21 @@ export function PlayInviteProvider({ children }: { children: React.ReactNode }) 
   }, [userId]);
 
   const accept = useCallback(async () => {
-    if (!pending) return;
+    if (!pending || !userId) return;
     setBusy(true);
     try {
-      await respondToPlayInvite(pending.id, true);
-      // The sender's subscription starts their game; we go straight to it too.
-      router.push(`/games/${pending.game_slug}`);
+      const result = await respondToPlayInvite(pending.id, true);
+      if (!result.ok) return;
+      // Both sides land in the SAME two-device room (the sender is waiting
+      // on a postgres_changes UPDATE of this invite, so this push + their
+      // watcher get them into /play-together/<pair> together).
+      const matchId = pairId(pending.from_user_id, userId);
+      router.push(inviteGameDestination(matchId, pending.game_slug));
     } finally {
       setBusy(false);
       setPending(null);
     }
-  }, [pending, router]);
+  }, [pending, router, userId]);
 
   const decline = useCallback(async () => {
     if (!pending) return;

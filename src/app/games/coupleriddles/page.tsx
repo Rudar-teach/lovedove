@@ -33,10 +33,17 @@ export default function CoupleriddlesPage() {
                 <p className="text-gray-600">12 love riddles</p>
               </div>
               
-      <TiltCard intensity={5} glowColor="rgba(236,72,153,0.1)">
-        <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] shadow-xl border border-pink-100/60 p-6 space-y-4">
+      {phase === 'start' && (
+        <div className="text-center space-y-4">
+          <p className="text-gray-600">Solve all 12 to prove your riddle-smart love.</p>
+          <Button onClick={start} variant="love" size="lg" className="w-full">Start Riddles 🧩</Button>
+        </div>
+      )}
+
+      {phase === 'playing' && (
+        <div className="space-y-4">
           <div className="w-full bg-white/50 rounded-full h-2 border border-pink-100"><div className="h-2 rounded-full bg-gradient-to-r from-primary-500 to-rose-500" style={{width: (((idx+1)/qs.length)*100)+'%'}}></div></div>
-          <p className="text-lg font-semibold text-gray-800 text-center">{qs[idx].q}</p>
+          <p className="text-lg font-semibold text-gray-800 text-center">Q{idx + 1} of {qs.length}: {qs[idx].q}</p>
           <div className="grid grid-cols-1 gap-3">
             {qs[idx].opts.map((opt, i) => {
               let bg = 'bg-white border-gray-200 text-gray-700 hover:border-primary-300';
@@ -45,9 +52,18 @@ export default function CoupleriddlesPage() {
             })}
           </div>
         </div>
-      </TiltCard>
-            </div>
-          </TiltCard>
+      )}
+
+      {phase === 'result' && (
+        <div className="text-center space-y-4">
+          <div className="text-6xl mb-2">{score >= 80 ? '🏆' : score >= 40 ? '💗' : '🧩'}</div>
+          <h3 className="text-xl font-display font-bold text-gray-800">You solved {score / 10} of {qs.length} riddles!</h3>
+          <p className="text-gray-600">{score === 120 ? 'Perfect — a genius couple!' : score >= 80 ? 'Almost flawless, sweethearts.' : 'Keep riddling together 💕'}</p>
+          <Button onClick={start} variant="love" size="lg" className="w-full">Play Again</Button>
+        </div>
+      )}
+    </div>
+  </TiltCard>
         </div>
       </div>
     

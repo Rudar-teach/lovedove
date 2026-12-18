@@ -22,14 +22,19 @@ export default function LoveRiddles() {
   useEffect(() => { setQuestions([...RIDDLES].sort(() => Math.random() - 0.5).slice(0, 5)); }, []);
   useEffect(() => {
     if (gameState === 'playing') {
-      const t = setInterval(() => { setTimeLeft(x => x <= 1 ? (clearInterval(t), 0) : x - 1); }, 1000);
+      const t = setInterval(() => { setTimeLeft(x => Math.max(0, x - 1)); }, 1000);
       return () => clearInterval(t);
     }
   }, [gameState]);
+  // One shared 60s clock for the whole quiz — running out ends the game.
   useEffect(() => { if (gameState === 'playing' && timeLeft <= 0) setGameState('finished'); }, [timeLeft, gameState]);
 
+  // Normalize a riddle answer so typing "map" matches "A map".
+  const norm = (s: string) => s.toLowerCase().trim().replace(/^(a|an|the)\s+/, '').replace(/[?.!]/g, '').trim();
+
   const handleSubmit = () => {
-    if (input.toLowerCase() === questions[current]?.a.toLowerCase()) { setScore(s => s + 10); next(); }
+    if (!input.trim()) return;
+    if (norm(input) === norm(questions[current]?.a ?? '')) { setScore(s => s + 10); next(); }
     else { setShowAnswer(true); setTimeout(next, 1500); }
   };
   const next = () => { setShowAnswer(false); setShowHint(false); setInput(''); if (current < questions.length - 1) setCurrent(i => i + 1); else setGameState('finished'); };

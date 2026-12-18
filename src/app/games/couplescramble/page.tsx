@@ -23,6 +23,8 @@ export default function CoupleScramblePage() {
   const [p2Answer, setP2Answer] = useState('');
   const [p1Finished, setP1Finished] = useState(false);
   const [p2Finished, setP2Finished] = useState(false);
+  const [p1Wrong, setP1Wrong] = useState(false);
+  const [p2Wrong, setP2Wrong] = useState(false);
   const [p1Time, setP1Time] = useState(0);
   const [p2Time, setP2Time] = useState(0);
   const [p1Score, setP1Score] = useState(0);
@@ -36,6 +38,7 @@ export default function CoupleScramblePage() {
     const w = WORDS[Math.floor(Math.random() * WORDS.length)];
     setCurrentWord(w); setScrambled(scramble(w));
     setP1Answer(''); setP2Answer(''); setP1Finished(false); setP2Finished(false);
+    setP1Wrong(false); setP2Wrong(false);
     setRoundWinner(null); setStartTime(Date.now());
     setPhase('playing');
   };
@@ -45,11 +48,12 @@ export default function CoupleScramblePage() {
       const t1 = p1Time;
       const t2 = p2Time;
       let p1Win = false;
+      let tie = false;
       if (t1 < t2) { setP1Score(s => s + 10); p1Win = true; }
-      else if (t2 < t1) { setP2Score(s => s + 10); p1Win = false; }
-      else { setP1Score(s => s + 5); setP2Score(s => s + 5); p1Win = false; }
+      else if (t2 < t1) { setP2Score(s => s + 10); }
+      else { setP1Score(s => s + 5); setP2Score(s => s + 5); tie = true; }
 
-      setRoundWinner(p1Win ? 'Partner 1' : 'Partner 2');
+      setRoundWinner(tie ? 'Tie — both partners' : p1Win ? 'Partner 1' : 'Partner 2');
       setTimeout(() => {
         if (roundNum + 1 >= 8) setPhase('finished');
         else nextRound();
@@ -62,6 +66,7 @@ export default function CoupleScramblePage() {
     const w = WORDS[Math.floor(Math.random() * WORDS.length)];
     setCurrentWord(w); setScrambled(scramble(w));
     setP1Answer(''); setP2Answer(''); setP1Finished(false); setP2Finished(false);
+    setP1Wrong(false); setP2Wrong(false);
     setRoundWinner(null); setStartTime(Date.now());
   };
 
@@ -69,6 +74,9 @@ export default function CoupleScramblePage() {
     if (p1Answer.trim().toUpperCase() === currentWord) {
       setP1Time((Date.now() - startTime) / 1000);
       setP1Finished(true);
+      setP1Wrong(false);
+    } else {
+      setP1Wrong(true);
     }
   };
 
@@ -76,6 +84,9 @@ export default function CoupleScramblePage() {
     if (p2Answer.trim().toUpperCase() === currentWord) {
       setP2Time((Date.now() - startTime) / 1000);
       setP2Finished(true);
+      setP2Wrong(false);
+    } else {
+      setP2Wrong(true);
     }
   };
 
@@ -133,19 +144,21 @@ export default function CoupleScramblePage() {
 
               {roundWinner ? (
                 <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="bg-gradient-to-r from-yellow-400 to-orange-400 rounded-[2rem] p-6 text-center text-white">
-                  <p className="font-black text-2xl mb-1">{roundWinner} wins this round!</p>
+                  <p className="font-black text-2xl mb-1">{roundWinner === 'Tie — both partners' ? 'It’s a tie — both partners!' : `${roundWinner} wins this round!`}</p>
                   <p className="text-sm">P1: {p1Time}s | P2: {p2Time}s</p>
                 </motion.div>
               ) : (
                 <div className="grid grid-cols-2 gap-4">
                   <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] shadow-xl border border-blue-200 p-4">
                     <h3 className="font-bold text-blue-700 mb-2">Partner 1 {p1Finished && '✓'}</h3>
-                    <input type="text" value={p1Answer} onChange={e => setP1Answer(e.target.value.toUpperCase())} onKeyDown={e => e.key === 'Enter' && handleSubmitP1()} placeholder="Type answer..." disabled={p1Finished} className="w-full px-3 py-2 rounded-xl border-2 border-blue-200 text-center font-bold uppercase focus:border-blue-500 disabled:opacity-50" />
+                    <input type="text" value={p1Answer} onChange={e => { setP1Answer(e.target.value.toUpperCase()); setP1Wrong(false); }} onKeyDown={e => e.key === 'Enter' && handleSubmitP1()} placeholder="Type answer..." disabled={p1Finished} className={`w-full px-3 py-2 rounded-xl border-2 text-center font-bold uppercase focus:border-blue-500 disabled:opacity-50 ${p1Wrong ? 'border-red-400 bg-red-50' : 'border-blue-200'}`} />
+                    {p1Wrong && <p className="text-xs font-bold text-red-500 mt-1">Not quite — keep trying!</p>}
                     <button onClick={handleSubmitP1} disabled={p1Finished} className="w-full mt-2 py-2 bg-blue-500 text-white rounded-xl font-bold hover:bg-blue-600 transition disabled:opacity-50">Submit</button>
                   </div>
                   <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] shadow-xl border border-purple-200 p-4">
                     <h3 className="font-bold text-purple-700 mb-2">Partner 2 {p2Finished && '✓'}</h3>
-                    <input type="text" value={p2Answer} onChange={e => setP2Answer(e.target.value.toUpperCase())} onKeyDown={e => e.key === 'Enter' && handleSubmitP2()} placeholder="Type answer..." disabled={p2Finished} className="w-full px-3 py-2 rounded-xl border-2 border-purple-200 text-center font-bold uppercase focus:border-purple-500 disabled:opacity-50" />
+                    <input type="text" value={p2Answer} onChange={e => { setP2Answer(e.target.value.toUpperCase()); setP2Wrong(false); }} onKeyDown={e => e.key === 'Enter' && handleSubmitP2()} placeholder="Type answer..." disabled={p2Finished} className={`w-full px-3 py-2 rounded-xl border-2 text-center font-bold uppercase focus:border-purple-500 disabled:opacity-50 ${p2Wrong ? 'border-red-400 bg-red-50' : 'border-purple-200'}`} />
+                    {p2Wrong && <p className="text-xs font-bold text-red-500 mt-1">Not quite — keep trying!</p>}
                     <button onClick={handleSubmitP2} disabled={p2Finished} className="w-full mt-2 py-2 bg-purple-500 text-white rounded-xl font-bold hover:bg-purple-600 transition disabled:opacity-50">Submit</button>
                   </div>
                 </div>

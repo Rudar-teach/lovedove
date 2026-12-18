@@ -1,60 +1,49 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Heart, Play, RotateCcw, Sparkles, Trophy } from 'lucide-react';
+import { ArrowLeft, Heart, Play, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 
-const IMAGES = [
-  'A beautiful sunset at the beach',
-  'A cozy cabin in the mountains',
-  'A picnic in a flower garden',
-  'A candlelit dinner for two',
-  'A rainy day reading together',
-  'A hot air balloon ride',
-  'A starry night under the sky',
-  'A walk on a snowy path',
-  'A boat ride on a calm lake',
-  'A flower crown in a meadow',
-  'A morning coffee on a balcony',
-  'A sunset cruise together',
-  'A campfire under stars',
-  'A bicycle ride through autumn leaves',
-  'A day at the vineyard',
+const SCENES = [
+  { caption: 'A beautiful sunset at the beach', tiles: ['🌅','🏖️','🐚','⛵','🌊','🦀','🐬','🧴','🐠'] },
+  { caption: 'A cozy cabin in the mountains', tiles: ['🏔️','🏕️','🌲','🔥','☕','🪵','🦌','❄️','🌄'] },
+  { caption: 'A picnic in a flower garden', tiles: ['🧺','🌸','🍓','🧁','🍇','🌷','🦋','🍞','🍎'] },
+  { caption: 'A candlelit dinner for two', tiles: ['🕯️','🍷','🥂','🍽️','💐','🍝','🍮','🧂','🍫'] },
 ];
+const GRID = 3;
 
 export default function LovePuzzlePage() {
   const [state, setState] = useState<'idle' | 'playing' | 'finished'>('idle');
-  const [imageIdx, setImageIdx] = useState(0);
-  const [pieces, setPieces] = useState<{ row: number; col: number; correctRow: number; correctCol: number }[]>([]);
+  const [sceneIdx, setSceneIdx] = useState(0);
+  // pieces[cellIndex] = the tile's home index (0..8). Solved when every
+  // tile sits in the cell that carries its own index.
+  const [pieces, setPieces] = useState<number[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [swaps, setSwaps] = useState(0);
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(0);
-  const GRID = 3;
 
   useEffect(() => {
     const b = localStorage.getItem('puzzlelove_best');
     if (b) setBest(Number(b));
   }, []);
 
-  const generatePuzzle = useCallback(() => {
-    const idx = Math.floor(Math.random() * IMAGES.length);
-    setImageIdx(idx);
-    const ordered: typeof pieces = [];
-    for (let r = 0; r < GRID; r++)
-      for (let c = 0; c < GRID; c++)
-        ordered.push({ row: r, col: c, correctRow: r, correctCol: c });
-    const shuffled = [...ordered].sort(() => Math.random() - 0.5);
-    setPieces(shuffled);
+  const startGame = () => {
+    const s = Math.floor(Math.random() * SCENES.length);
+    setSceneIdx(s);
+    let perm = Array.from({ length: GRID * GRID }, (_, i) => i);
+    do {
+      for (let i = perm.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [perm[i], perm[j]] = [perm[j], perm[i]];
+      }
+    } while (perm.every((p, i) => p === i)); // never deal an already-solved board
+    setPieces(perm);
     setSelected(null);
     setSwaps(0);
     setScore(0);
-  }, []);
-
-  const startGame = useCallback(() => {
-    generatePuzzle();
     setState('playing');
-  }, [generatePuzzle]);
+  };
 
   const handleClick = (idx: number) => {
     if (state !== 'playing') return;
@@ -63,8 +52,8 @@ export default function LovePuzzlePage() {
     } else if (selected === idx) {
       setSelected(null);
     } else {
-      setSwaps((s) => s + 1);
-      setPieces((prev) => {
+      setSwaps(s => s + 1);
+      setPieces(prev => {
         const next = [...prev];
         [next[selected], next[idx]] = [next[idx], next[selected]];
         return next;
@@ -75,10 +64,7 @@ export default function LovePuzzlePage() {
 
   useEffect(() => {
     if (state !== 'playing') return;
-    const correct = pieces.filter(
-      (p) => p.row === p.correctRow && p.col === p.correctCol,
-    ).length;
-    if (correct === GRID * GRID) {
+    if (pieces.length === GRID * GRID && pieces.every((p, i) => p === i)) {
       const earned = Math.max(10, 100 - swaps * 5);
       setScore(earned);
       setState('finished');
@@ -89,6 +75,8 @@ export default function LovePuzzlePage() {
     }
   }, [pieces, state, swaps, best]);
 
+  const scene = SCENES[sceneIdx];
+
   return (
       <div className="min-h-screen p-4 md:p-8 flex flex-col items-center">
         <div className="w-full max-w-lg">
@@ -97,7 +85,7 @@ export default function LovePuzzlePage() {
               <ArrowLeft size={20} /> Back
             </Link>
             <h1 className="text-2xl font-bold text-pink-700 flex items-center gap-2">
-              <Heart className="text-pink-400" /> Love Puzzle
+              <Heart className="text-pink-400" fill="currentColor" /> Love Puzzle
             </h1>
             <div className="w-16" />
           </div>
@@ -105,52 +93,52 @@ export default function LovePuzzlePage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white/10 backdrop-blur-lg rounded-3xl p-6 shadow-2xl"
+            className="bg-white rounded-3xl p-6 shadow-xl border border-pink-100"
           >
             <div className="flex justify-between items-center mb-4">
               <div>
-                <div className="text-pink-700/60 text-xs uppercase">Score</div>
-                <div className="text-xl font-bold text-white">{score}</div>
+                <div className="text-pink-700/60 text-xs uppercase font-semibold">Score</div>
+                <div className="text-xl font-bold text-pink-700">{score}</div>
               </div>
               <div>
-                <div className="text-pink-700/60 text-xs uppercase">Moves</div>
-                <div className="text-xl font-bold text-white">{swaps}</div>
+                <div className="text-pink-700/60 text-xs uppercase font-semibold">Moves</div>
+                <div className="text-xl font-bold text-gray-900">{swaps}</div>
               </div>
               <div>
-                <div className="text-pink-700/60 text-xs uppercase">Best</div>
+                <div className="text-pink-700/60 text-xs uppercase font-semibold">Best</div>
                 <div className="text-xl font-bold text-pink-600">{best}</div>
               </div>
             </div>
 
-            <div className="bg-black/30 rounded-2xl p-4 mb-4">
-              <p className="text-pink-700/60 text-sm text-center mb-3 italic">"{IMAGES[imageIdx]}"</p>
-              <div
-                className="grid gap-1"
-                style={{ gridTemplateColumns: `repeat(${GRID}, 1fr)` }}
-              >
-                {pieces.map((piece, idx) => {
-                  const row = Math.floor(idx / GRID);
-                  const col = idx % GRID;
-                  const correct = piece.row === piece.correctRow && piece.col === piece.correctCol;
-                  return (
-                    <button
-                      key={idx}
-                      onClick={() => handleClick(idx)}
-                      className={`aspect-square rounded-xl flex items-center justify-center text-4xl transition-all ${
-                        selected === idx
-                          ? 'ring-4 ring-pink-400 scale-105'
-                          : correct
-                          ? 'bg-green-500/20'
-                          : 'bg-white/10 hover:bg-white/20'
-                      }`}
-                    >
-                      {piece.row === piece.correctRow && piece.col === piece.correctCol
-                        ? ['💕', '💖', '💗', '🌅', '🏔️', '🌸', '🕯️', '🌧️', '🎈'][piece.correctRow * GRID + piece.correctCol] || '💕'
-                        : '?'}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="bg-pink-50 border border-pink-100 rounded-2xl p-4 mb-4">
+              <p className="text-pink-700/80 text-sm text-center mb-3 italic">"{scene.caption}"</p>
+              {state === 'playing' && (
+                <div
+                  className="grid gap-1.5"
+                  style={{ gridTemplateColumns: `repeat(${GRID}, 1fr)` }}
+                >
+                  {pieces.map((pieceNum, idx) => {
+                    const correct = pieceNum === idx;
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => handleClick(idx)}
+                        className={`relative aspect-square rounded-xl flex items-center justify-center transition-all ${
+                          selected === idx
+                            ? 'ring-4 ring-pink-400 scale-105 bg-pink-100'
+                            : correct
+                              ? 'bg-green-50 border-2 border-green-300'
+                              : 'bg-white border-2 border-pink-200 hover:border-pink-400'
+                        }`}
+                      >
+                        <span className="text-3xl md:text-4xl">{scene.tiles[pieceNum]}</span>
+                        <span className={`absolute top-1 left-1.5 text-[10px] font-bold ${correct ? 'text-green-600' : 'text-gray-500'}`}>{pieceNum + 1}</span>
+                        <span className="absolute bottom-1 right-1.5 text-[10px] text-gray-400">{idx + 1}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {state === 'idle' && (
@@ -165,8 +153,8 @@ export default function LovePuzzlePage() {
             )}
 
             {state === 'playing' && (
-              <p className="text-center text-pink-700/50 text-sm">
-                Click tiles to swap them. Arrange them correctly!
+              <p className="text-center text-pink-700/60 text-sm">
+                Click two tiles to swap them — every tile's pink number (top-left) must sit on its own cell number (bottom-right). 💕
               </p>
             )}
 
@@ -194,9 +182,15 @@ export default function LovePuzzlePage() {
                 </motion.div>
               )}
             </AnimatePresence>
+
+            {state === 'idle' && (
+              <p className="text-center text-pink-700/60 text-sm mt-2">
+                Arrange the 9 tiles of a little love scene. Fewer moves, higher score!
+              </p>
+            )}
           </motion.div>
         </div>
       </div>
-    
+
 );
 }

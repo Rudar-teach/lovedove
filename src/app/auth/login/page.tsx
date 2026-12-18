@@ -76,7 +76,7 @@ export default function LoginPage() {
           // Throttled: keep the credentials around and keep auto-retrying.
           try { sessionStorage.setItem(RETRY_KEY, JSON.stringify({ email: e, password: p })); } catch { /* storage full/blocked */ }
           startRetry();
-          setError('Too many logins from this device. Auto sign-in is running — you\'ll in soon.');
+          setError('Too many logins from this device. Auto sign-in is running — you\'ll be in soon.');
         } else {
           stopRetry();
           try { sessionStorage.removeItem(RETRY_KEY); } catch { /* ignore */ }
@@ -90,8 +90,8 @@ export default function LoginPage() {
       try { sessionStorage.removeItem(RETRY_KEY); } catch { /* ignore */ }
       setLoading(false);
       if (data.user) {
-        // Track login
-        await trackLogin(data.user.id, e);
+        // Track login (never block sign-in on telemetry).
+        void trackLogin(data.user.id, e).catch(() => {});
       }
 
       // Always send the user to the add-friends flow after sign-in so they

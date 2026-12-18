@@ -36,18 +36,18 @@ export default function LeaderboardPage() {
         setLoaded(true);
         return;
       }
-      const { data } = await supabase.rpc('weekly_couple_leaderboard');
-      const ok = !!(data && (data as CoupleRow[]).length > 0);
-      lbCache = { t: Date.now(), rows: ok ? (data as CoupleRow[]) : [], error: !ok };
-      if (ok) setRows(data as CoupleRow[]);
-      else setError(true);
+      const { data, error: rpcError } = await supabase.rpc('weekly_couple_leaderboard');
+      // An empty week is not an error — only a failed RPC is.
+      const rows = (data as CoupleRow[] | null) || [];
+      lbCache = { t: Date.now(), rows, error: !!rpcError };
+      setRows(rows);
+      setError(!!rpcError);
       setLoaded(true);
     })();
   }, []);
 
   const medal = (i: number) =>
     i === 0 ? Crown : i === 1 ? Trophy : i === 2 ? Sparkles : null;
-  const MedalIcon = rows.length ? null : null; // (icons chosen per row below)
 
   return (
     <PremiumBackground>

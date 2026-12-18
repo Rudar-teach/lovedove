@@ -1,8 +1,7 @@
 'use client';
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useRouter } from 'next/navigation';
-import { ArrowLeft, Heart, Sparkles, Trophy, Flame, Calendar, Star, Zap, Medal, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Heart, Flame, Calendar, Star, Medal, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
 
 
@@ -59,7 +58,6 @@ const CAT_STYLE: Record<string, string> = {
 const STREAK_BONUS: Record<number, number> = { 3: 25, 7: 50, 14: 100, 21: 150, 30: 300 };
 
 export default function CoupleGoals2Page() {
-  const router = useRouter();
   const [days, setDays] = useState<DayChallenge[]>(CHALLENGES.map(c => ({ ...c, completed: false })));
   const [currentDay, setCurrentDay] = useState(1);
   const [score, setScore] = useState(0);
@@ -88,9 +86,9 @@ export default function CoupleGoals2Page() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
               <div className="flex justify-between items-center h-16">
                 <div className="flex items-center gap-3">
-                  <button onClick={() => router.back()} className="p-2 rounded-xl hover:bg-white/60 transition">
+                  <Link href="/games" aria-label="Back to Games" title="Back to Games" className="p-2 rounded-xl hover:bg-white/60 transition">
                     <ArrowLeft className="w-5 h-5 text-gray-600" />
-                  </button>
+                  </Link>
                   <Link href="/" className="flex items-center gap-2.5">
                     <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-500 to-rose-500 flex items-center justify-center shadow-lg">
                       <Heart className="w-4 h-4 text-white" fill="white" />
@@ -154,6 +152,14 @@ export default function CoupleGoals2Page() {
                   {d.completed ? '✓' : d.day}
                 </button>
               ))}
+            </div>
+          )}
+
+          {completedCount === CHALLENGES.length && (
+            <div className="mb-6 rounded-2xl border border-green-200 bg-gradient-to-r from-green-50 to-emerald-50 p-5 text-center">
+              <div className="text-4xl mb-2">🏆</div>
+              <h3 className="text-xl font-display font-black text-gray-900 mb-1">30-Day Challenge Complete!</h3>
+              <p className="text-sm text-gray-600">You finished all 30 days together — {score} pts earned. Look back at the whole month you built. 💞</p>
             </div>
           )}
 

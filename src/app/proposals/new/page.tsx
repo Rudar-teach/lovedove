@@ -10,7 +10,7 @@ import {
 import Link from 'next/link';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { supabase } from '@/lib/supabase';
-import { Profile, ProposalCategory } from '@/lib/supabase';
+import { type PublicProfile, type ProposalCategory } from '@/lib/supabase';
 import Button from '@/components/ui/Button';
 import PremiumBackground from '@/components/PremiumBackground';
 import toast from 'react-hot-toast';
@@ -44,11 +44,11 @@ const CATEGORY_MESSAGES: Record<string, string[]> = {
 function CreateProposalContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuthStore();
   const [sending, setSending] = useState(false);
-  const [receiver, setReceiver] = useState<Profile | null>(null);
+  const [receiver, setReceiver] = useState<PublicProfile | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<Profile[]>([]);
+  const [searchResults, setSearchResults] = useState<PublicProfile[]>([]);
   const [searching, setSearching] = useState(false);
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
@@ -59,13 +59,14 @@ function CreateProposalContent() {
   const categoryParam = searchParams.get('category');
 
   useEffect(() => {
+    if (authLoading) return;
     if (!isAuthenticated) { router.push('/auth/login'); return; }
     if (receiverId) loadReceiver(receiverId);
     if (categoryParam) {
       const found = PROPOSAL_CATEGORIES.find(c => c.id === categoryParam);
       if (found) { setCategory(found.id); setSelectedCategory(found); }
     }
-  }, [isAuthenticated, receiverId, categoryParam]);
+  }, [authLoading, isAuthenticated, receiverId, categoryParam]);
 
   useEffect(() => {
     if (category && !categoryParam) {
@@ -77,7 +78,7 @@ function CreateProposalContent() {
   const loadReceiver = async (id: string) => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id, full_name, username, avatar_url')
       .eq('id', id)
       .single();
     if (data && !error) setReceiver(data);
@@ -119,7 +120,7 @@ function CreateProposalContent() {
 
       const { data: profiles } = await supabase
         .from('profiles')
-        .select('*')
+        .select('id, full_name, username, avatar_url')
         .in('id', uniqueIds)
         .or(`full_name.ilike.%${query}%,username.ilike.%${query}%`)
         .limit(10);
@@ -139,7 +140,7 @@ function CreateProposalContent() {
     else setSearchResults([]);
   };
 
-  const selectReceiver = (profile: Profile) => {
+  const selectReceiver = (profile: PublicProfile) => {
     setReceiver(profile);
     setSearchQuery('');
     setSearchResults([]);
@@ -153,7 +154,7 @@ function CreateProposalContent() {
 
     setSending(true);
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('proposals')
         .insert({
           sender_id: user.id,
@@ -163,24 +164,9 @@ function CreateProposalContent() {
           category,
           response: null,
           email_sent: false,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      const { error: notifError } = await supabase
-        .from('notifications')
-        .insert({
-          user_id: receiver.id,
-          type: 'proposal_received',
-          title: `${user.full_name} sent you a proposal!`,
-          message: `"${title}"`,
-          link: `/proposals/${data!.id}/respond`,
-          read: false,
         });
 
-      if (notifError) console.error('Notification error:', notifError);
+      if (error) throw error;
 
       toast.success('Proposal sent! 💕');
       router.push('/proposals');
@@ -190,6 +176,16 @@ function CreateProposalContent() {
       setSending(false);
     }
   };
+
+  if (authLoading) {
+    return (
+      <PremiumBackground>
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="w-10 h-10 border-4 border-primary-200 border-t-primary-500 rounded-full animate-spin" />
+        </div>
+      </PremiumBackground>
+    );
+  }
 
   if (!isAuthenticated || !user) return null;
 

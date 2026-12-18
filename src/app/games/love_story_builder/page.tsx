@@ -55,7 +55,7 @@ export default function LoveStoryBuilderPage() {
 
         {state === 'idle' && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl mx-auto text-center mt-20">
-            <BookOpen className="w-20 h-20 text-indigo-300 mx-auto mb-6" />
+            <BookOpen className="w-20 h-20 text-indigo-500 mx-auto mb-6" />
             <h1 className="text-5xl font-bold text-pink-700 mb-4">Love Story Builder</h1>
             <p className="text-pink-700/80 mb-8 text-lg">Construct your unique love story chapter by chapter. Every detail makes it more beautiful.</p>
             <button onClick={start} className="px-8 py-4 bg-gradient-to-r from-indigo-500 to-purple-500 text-white rounded-2xl font-semibold flex items-center gap-2 mx-auto">
@@ -66,16 +66,16 @@ export default function LoveStoryBuilderPage() {
 
         {state === 'building' && (
           <div className="max-w-2xl mx-auto">
-            <div className="flex justify-between items-center mb-4 text-white">
-              <span className="bg-white/10 px-4 py-2 rounded-full">{current.emoji} {current.name}</span>
-              <span className="bg-white/10 px-4 py-2 rounded-full">Score: {score}</span>
+            <div className="flex justify-between items-center mb-4">
+              <span className="bg-white px-4 py-2 rounded-full shadow border border-pink-100/60 text-gray-700">{current.emoji} {current.name}</span>
+              <span className="bg-white px-4 py-2 rounded-full shadow border border-pink-100/60 text-gray-700">Score: {score}</span>
             </div>
             <div className="flex gap-1 mb-6">
               {PARTS.map((p, i) => (
-                <div key={p.name} className={`flex-1 h-2 rounded-full ${i < partIndex || answers[`${p.name}-${p.questions[0]}`] ? 'bg-gradient-to-r from-indigo-400 to-purple-400' : 'bg-white/10'}`} />
+                <div key={p.name} className={`flex-1 h-2 rounded-full ${i < partIndex || answers[`${p.name}-${p.questions[0]}`] ? 'bg-gradient-to-r from-indigo-400 to-purple-400' : 'bg-gray-200'}`} />
               ))}
             </div>
-            <div className="bg-white/10 backdrop-blur-md rounded-3xl p-6 mb-6 border border-white/20">
+            <div className="bg-white backdrop-blur-md rounded-3xl p-6 mb-6 border border-pink-100/60 shadow-xl">
               <div className="text-4xl mb-3 text-center">{current.emoji}</div>
               <h2 className="text-2xl font-bold text-pink-700 mb-2">{current.name}</h2>
               <p className="text-pink-700/70 text-center text-sm mb-4">{answeredCount}/{current.questions.length} answered</p>
@@ -107,8 +107,8 @@ export default function LoveStoryBuilderPage() {
           <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} className="max-w-2xl mx-auto text-center">
             <Sparkles className="w-20 h-20 text-yellow-300 mx-auto mb-6" />
             <h2 className="text-4xl font-bold text-pink-700 mb-6">Story Complete!</h2>
-            <div className="bg-white/10 backdrop-blur-md rounded-3xl p-8 mb-8 border border-white/20">
-              <div className="text-6xl font-bold text-indigo-300">{score}</div>
+            <div className="bg-white backdrop-blur-md rounded-3xl p-8 mb-8 border border-pink-100/60 shadow-xl">
+              <div className="text-6xl font-bold text-indigo-500">{score}</div>
               <div className="text-pink-700/80 mt-2">Story Score</div>
               <p className="mt-6 text-pink-700/80 italic">"A love story is not written in ink, but in the moments you share."</p>
             </div>
@@ -116,7 +116,7 @@ export default function LoveStoryBuilderPage() {
               <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-500 text-pink-700 rounded-2xl flex items-center gap-2">
                 <RotateCcw size={18} /> Rewrite Story
               </button>
-              <Link href="/games" className="px-6 py-3 bg-white/20 text-pink-700 rounded-2xl">More Games</Link>
+              <Link href="/games" className="px-6 py-3 bg-white border border-pink-200 text-pink-700 rounded-2xl shadow">More Games</Link>
             </div>
           </motion.div>
         )}

@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Heart, Play, RotateCcw, Sparkles, Trophy } from 'lucide-react';
+import { ArrowLeft, Heart, Play, RotateCcw, Sparkles, Trophy, ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 const GAME_W = 400;
@@ -16,13 +16,12 @@ export default function LoveSnakePage() {
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(0);
   const [snake, setSnake] = useState<{ x: number; y: number }[]>([]);
-  const [food, setFood] = useState({ x: 10, y: 10 });
-  const [dir, setDir] = useState({ x: 1, y: 0 });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dirRef = useRef({ x: 1, y: 0 });
   const gameLoopRef = useRef<number>(0);
-  const lastMoveRef = useRef(0);
   const scoreRef = useRef(0);
+  const snakeRef = useRef<{ x: number; y: number }[]>([]);
+  const foodRef = useRef({ x: 10, y: 10 });
 
   useEffect(() => {
     const b = localStorage.getItem('lovesnake_best');
@@ -35,7 +34,7 @@ export default function LoveSnakePage() {
       fx = Math.floor(Math.random() * GRID);
       fy = Math.floor(Math.random() * GRID);
     } while (snakeBody.some((s) => s.x === fx && s.y === fy));
-    setFood({ x: fx, y: fy });
+    foodRef.current = { x: fx, y: fy };
   }, []);
 
   const startGame = useCallback(() => {
@@ -44,45 +43,50 @@ export default function LoveSnakePage() {
       { x: 4, y: 10 },
       { x: 3, y: 10 },
     ];
+    snakeRef.current = initial;
     setSnake(initial);
     dirRef.current = { x: 1, y: 0 };
-    setDir({ x: 1, y: 0 });
     scoreRef.current = 0;
     setScore(0);
     spawnFood(initial);
     setState('playing');
   }, [spawnFood]);
 
+  const setDir = useCallback((x: number, y: number) => {
+    const d = dirRef.current;
+    if ((x === 1 && d.x === -1) || (x === -1 && d.x === 1) || (y === 1 && d.y === -1) || (y === -1 && d.y === 1)) return;
+    dirRef.current = { x, y };
+  }, []);
+
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (state !== 'playing') return;
-      const d = dirRef.current;
       switch (e.key) {
         case 'ArrowUp':
         case 'w':
         case 'W':
-          if (d.y !== 1) dirRef.current = { x: 0, y: -1 };
+          setDir(0, -1);
           break;
         case 'ArrowDown':
         case 's':
         case 'S':
-          if (d.y !== -1) dirRef.current = { x: 0, y: 1 };
+          setDir(0, 1);
           break;
         case 'ArrowLeft':
         case 'a':
         case 'A':
-          if (d.x !== 1) dirRef.current = { x: -1, y: 0 };
+          setDir(-1, 0);
           break;
         case 'ArrowRight':
         case 'd':
         case 'D':
-          if (d.x !== -1) dirRef.current = { x: 1, y: 0 };
+          setDir(1, 0);
           break;
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [state]);
+  }, [state, setDir]);
 
   useEffect(() => {
     if (state !== 'playing') return;
@@ -91,11 +95,20 @@ export default function LoveSnakePage() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let snakeData = [...snake];
-    let foodData = { ...food };
     let lastTime = performance.now();
     let running = true;
     const SPEED = 120;
+    const bestRef = best;
+
+    const endGame = () => {
+      running = false;
+      setSnake(snakeRef.current);
+      setState('finished');
+      if (scoreRef.current > bestRef) {
+        setBest(scoreRef.current);
+        localStorage.setItem('lovesnake_best', String(scoreRef.current));
+      }
+    };
 
     const loop = (now: number) => {
       if (!running) return;
@@ -103,41 +116,32 @@ export default function LoveSnakePage() {
 
       if (delta >= SPEED) {
         lastTime = now;
+        const snakeData = snakeRef.current;
         const d = dirRef.current;
         const head = { x: snakeData[0].x + d.x, y: snakeData[0].y + d.y };
 
         // wall collision
         if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID) {
-          running = false;
-          setState('finished');
-          if (scoreRef.current > best) {
-            setBest(scoreRef.current);
-            localStorage.setItem('lovesnake_best', String(scoreRef.current));
-          }
+          endGame();
           return;
         }
 
         // self collision
         if (snakeData.some((s) => s.x === head.x && s.y === head.y)) {
-          running = false;
-          setState('finished');
-          if (scoreRef.current > best) {
-            setBest(scoreRef.current);
-            localStorage.setItem('lovesnake_best', String(scoreRef.current));
-          }
+          endGame();
           return;
         }
 
         snakeData.unshift(head);
 
-        if (head.x === foodData.x && head.y === foodData.y) {
+        if (head.x === foodRef.current.x && head.y === foodRef.current.y) {
           scoreRef.current += 10;
           setScore(scoreRef.current);
           spawnFood(snakeData);
-          foodData = { ...food };
         } else {
           snakeData.pop();
         }
+        setSnake([...snakeData]);
       }
 
       // draw
@@ -169,11 +173,11 @@ export default function LoveSnakePage() {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const foodEmojis = ['💕', '💖', '💗', '💘'];
-      ctx.fillText(foodEmojis[scoreRef.current % foodEmojis.length], foodData.x * CELL + CELL / 2, foodData.y * CELL + CELL / 2 + 2);
+      ctx.fillText(foodEmojis[scoreRef.current % foodEmojis.length], foodRef.current.x * CELL + CELL / 2, foodRef.current.y * CELL + CELL / 2 + 2);
 
       // snake
-      snakeData.forEach((seg, i) => {
-        const alpha = 1 - i / (snakeData.length + 5);
+      snakeRef.current.forEach((seg, i) => {
+        const alpha = 1 - i / (snakeRef.current.length + 5);
         ctx.fillStyle = i === 0 ? '#ec4899' : `rgba(236, 72, 153, ${alpha})`;
         ctx.shadowColor = '#ec4899';
         ctx.shadowBlur = i === 0 ? 10 : 0;
@@ -205,7 +209,7 @@ export default function LoveSnakePage() {
       running = false;
       cancelAnimationFrame(gameLoopRef.current);
     };
-  }, [state, snake, food, spawnFood, best]);
+  }, [state, spawnFood, best]);
 
   return (
       <div className="min-h-screen p-4 md:p-8 flex flex-col items-center">
@@ -223,12 +227,12 @@ export default function LoveSnakePage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white/10 backdrop-blur-lg rounded-3xl p-4 shadow-2xl"
+            className="bg-white rounded-3xl p-4 shadow-2xl border border-pink-100"
           >
             <div className="flex justify-between items-center mb-3">
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Score</div>
-                <div className="text-xl font-bold text-white">{score}</div>
+                <div className="text-xl font-bold text-gray-900">{score}</div>
               </div>
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Best</div>
@@ -236,7 +240,7 @@ export default function LoveSnakePage() {
               </div>
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Length</div>
-                <div className="text-xl font-bold text-white">{snake.length}</div>
+                <div className="text-xl font-bold text-gray-900">{snake.length}</div>
               </div>
             </div>
 
@@ -259,7 +263,7 @@ export default function LoveSnakePage() {
                   >
                     <Heart className="text-pink-400 mb-3" size={48} />
                     <p className="text-pink-700 text-lg font-bold">Love Snake</p>
-                    <p className="text-pink-700/60 text-sm">Arrow keys or WASD to move</p>
+                    <p className="text-pink-700/60 text-sm">Arrow keys / WASD, or tap the buttons</p>
                     <button
                       onClick={startGame}
                       className="mt-4 px-6 py-3 bg-pink-500 text-white rounded-xl font-bold flex items-center gap-2"
@@ -290,9 +294,38 @@ export default function LoveSnakePage() {
                 )}
               </AnimatePresence>
             </div>
+
+            <div className="mt-4 grid grid-cols-3 gap-2 max-w-[300px] mx-auto" aria-label="Touch controls">
+              <div />
+              <button
+                onPointerDown={() => setDir(0, -1)}
+                className="h-14 rounded-xl bg-pink-100 text-pink-700 flex items-center justify-center active:bg-pink-200"
+              >
+                <ChevronUp size={24} />
+              </button>
+              <div />
+              <button
+                onPointerDown={() => setDir(-1, 0)}
+                className="h-14 rounded-xl bg-pink-100 text-pink-700 flex items-center justify-center active:bg-pink-200"
+              >
+                <ChevronLeft size={24} />
+              </button>
+              <button
+                onPointerDown={() => setDir(0, 1)}
+                className="h-14 rounded-xl bg-pink-100 text-pink-700 flex items-center justify-center active:bg-pink-200"
+              >
+                <ChevronDown size={24} />
+              </button>
+              <button
+                onPointerDown={() => setDir(1, 0)}
+                className="h-14 rounded-xl bg-pink-100 text-pink-700 flex items-center justify-center active:bg-pink-200"
+              >
+                <ChevronRight size={24} />
+              </button>
+            </div>
           </motion.div>
         </div>
       </div>
-    
+
 );
 }

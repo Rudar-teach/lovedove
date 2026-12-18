@@ -1,5 +1,7 @@
 'use client';
 
+import { spotifyTrackEmbed } from '@/lib/spotify';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -167,6 +169,8 @@ export default function CreateBirthdaySite() {
     if (!user) return;
     if (!recipientName.trim()) { toast.error('Please enter a name'); setStep(1); return; }
     if (message.trim().length < 5) { toast.error('Add a short message'); setStep(3); return; }
+    const music = spotifyTrackEmbed(spotifyUrl);
+    if (spotifyUrl.trim() && !music) { toast.error('Use a Spotify track link from open.spotify.com'); return; }
     setSaving(true);
     try {
       const slug = await generateSlug();
@@ -185,7 +189,7 @@ export default function CreateBirthdaySite() {
         birthday_date: birthdayDate || null,
         age,
         relationship,
-        spotify_url: spotifyUrl || null,
+        spotify_url: music,
         confetti,
         music_autoplay: musicAutoplay,
         view_count: 0,
@@ -204,7 +208,7 @@ export default function CreateBirthdaySite() {
             is_published: true,
             photos, theme, accent_color: accent, font_family: font,
             birthday_date: birthdayDate || null, age, relationship,
-            spotify_url: spotifyUrl || null, confetti, music_autoplay: musicAutoplay,
+            spotify_url: music, confetti, music_autoplay: musicAutoplay,
             view_count: 0,
           });
           if (e2) throw e2;
@@ -411,7 +415,7 @@ export default function CreateBirthdaySite() {
                     animate={{ scale: 1, opacity: 1 }}
                     className="relative aspect-square rounded-2xl overflow-hidden group shadow-md"
                   >
-                    <Image src={url} alt={`Uploaded photo ${i + 1}`} fill className="object-cover" loading="lazy" />
+                    <Image src={url} alt={`Uploaded photo ${i + 1}`} fill sizes="(max-width: 640px) 33vw, 200px" className="object-cover" loading="lazy" />
                     <button
                       onClick={() => removePhoto(i)}
                       className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-red-500 text-white flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
@@ -536,6 +540,7 @@ export default function CreateBirthdaySite() {
                     <Music className="w-4 h-4 text-pink-500" /> Spotify song (optional)
                   </label>
                   <input
+                    aria-label="Spotify track link"
                     value={spotifyUrl}
                     onChange={e => setSpotifyUrl(e.target.value)}
                     placeholder="Paste a Spotify track link"

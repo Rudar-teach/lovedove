@@ -25,6 +25,8 @@ const RIDDLES = [
   { q: "I have branches but no fruit, trunk, or leaves. What am I?", answer: "a bank", hint: "Where you keep your money" },
 ];
 
+const norm = (s: string) => s.trim().toLowerCase().replace(/^(a|an|the|your)\s+/, '');
+
 export default function CoupleRiddlesPage() {
   const [phase, setPhase] = useState<'start' | 'playing' | 'result'>('start');
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -65,16 +67,17 @@ export default function CoupleRiddlesPage() {
   }, [phase]);
 
   useEffect(() => {
-    if (phase === 'playing' && timeLeft === 0 && currentIdx >= riddles.length) {
+    if (phase === 'playing' && timeLeft === 0) {
+      if (timerRef.current) clearInterval(timerRef.current);
       setPhase('result');
     }
-  }, [timeLeft, currentIdx, riddles.length, phase]);
+  }, [timeLeft, phase]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || currentIdx >= riddles.length) return;
-    const guess = input.trim().toLowerCase();
-    const correct = riddles[currentIdx].answer.toLowerCase();
+    if (!input.trim() || currentIdx >= riddles.length || timeLeft === 0) return;
+    const guess = norm(input);
+    const correct = norm(riddles[currentIdx].answer);
 
     if (p1Turn) {
       const isCorrect = guess === correct;
@@ -98,8 +101,8 @@ export default function CoupleRiddlesPage() {
 
   const totalQuestions = riddles.length;
   const totalPossible = totalQuestions * 2;
-  const p1Correct = p1Answers.filter((a, i) => a === riddles[i]?.answer.toLowerCase()).length;
-  const p2Correct = p2Answers.filter((a, i) => a === riddles[i]?.answer.toLowerCase()).length;
+  const p1Correct = p1Answers.filter((a, i) => riddles[i] && a === norm(riddles[i].answer)).length;
+  const p2Correct = p2Answers.filter((a, i) => riddles[i] && a === norm(riddles[i].answer)).length;
   const combinedPercent = totalPossible > 0 ? Math.round(((p1Correct + p2Correct) / totalPossible) * 100) : 0;
 
   const getGrade = () => {

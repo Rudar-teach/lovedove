@@ -1,34 +1,14 @@
-import { createClient } from '@supabase/supabase-js';
+import { authenticateRequest } from '@/lib/supabase/request';
 import { type Profile, type FriendRequest } from '@/lib/supabase';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
-
-async function getAuthUser(
-  request: Request
-): Promise<{ user: { id: string } } | null> {
-  const authHeader = request.headers.get('authorization') ?? '';
-  const token = authHeader.replace('Bearer ', '');
-
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser(token);
-
-  if (error || !user) return null;
-  return { user: { id: user.id } };
-}
 
 export async function GET(request: Request) {
   try {
-    const authUser = await getAuthUser(request);
+    const authUser = await authenticateRequest(request);
     if (!authUser) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await authUser.client
       .from('friend_requests')
       .select(`
         id,
@@ -55,7 +35,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const authUser = await getAuthUser(request);
+    const authUser = await authenticateRequest(request);
     if (!authUser) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -70,7 +50,7 @@ export async function POST(request: Request) {
     }
 
     // Look up the receiver profile by username
-    const { data: receiverProfile, error: receiverError } = await supabase
+    const { data: receiverProfile, error: receiverError } = await authUser.client
       .from('profiles')
       .select('id, username')
       .eq('username', body.receiver_username)
@@ -91,7 +71,7 @@ export async function POST(request: Request) {
     }
 
     // Check for existing request
-    const { data: existing } = await supabase
+    const { data: existing } = await authUser.client
       .from('friend_requests')
       .select('id, status')
       .or(
@@ -114,7 +94,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await authUser.client
       .from('friend_requests')
       .insert({
         sender_id: authUser.user.id,

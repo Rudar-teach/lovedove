@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Heart, Calendar, Sparkles, Clock, Gift, Plus, ChevronRight,
-  Wifi, WifiOff, ArrowLeft, BookOpen, MessageCircleHeart,
+  Wifi, WifiOff, ArrowLeft, BookOpen, MessageCircleHeart, Users,
 } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { supabase } from '@/lib/supabase';
+import { fetchFriendRelations } from '@/lib/social';
 import { resolvePartner, type PartnerInfo } from '@/lib/couple';
 import {
   upsertCouple, daysBetween, daysUntilAnniversary,
@@ -16,7 +17,10 @@ import {
   getMilestones, addMilestone, logAutoMilestone,
   type LoveReason, type Milestone,
 } from '@/lib/relationship';
-import { fetchPartnerStories, type Story } from '@/lib/stories';
+import {
+  fetchPartnerStories, fetchFriendStories,
+  type Story, type StoryFriendChoice,
+} from '@/lib/stories';
 import StoryComposer from '@/components/StoryComposer';
 import PremiumBackground from '@/components/PremiumBackground';
 import toast from 'react-hot-toast';
@@ -63,7 +67,14 @@ export default function OurStoryPage() {
 
   const [partnerStories, setPartnerStories] = useState<Story[]>([]);
 
+  // "Stories with friends" — accepted friends + their shared story cards
+  const [friendList, setFriendList] = useState<StoryFriendChoice[]>([]);
+  const [friendStories, setFriendStories] = useState<{ friendId: string; story: Story }[]>([]);
   const [loaded, setLoaded] = useState(false);
+
+  // "Add story with your friend" composer (the right-side button in the
+  // partner stories card header) — reuses StoryComposer with a friendList.
+  const [friendComposerOpen, setFriendComposerOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -101,16 +112,25 @@ export default function OurStoryPage() {
     }
 
     if (p) {
-      const [u, rc, ms, ps] = await Promise.all([
+      const [u, rc, ms, ps, rel] = await Promise.all([
         getUnrevealedReasons(user.id),
         getRevealedCount(user.id),
         getMilestones(user.id, p.id),
         fetchPartnerStories(user.id, p.id),
+        fetchFriendRelations(user.id),
       ]);
       setUnrevealed(u);
       setRevealedCount(rc);
       setMilestones(ms);
       setPartnerStories(ps);
+      const friendChoices: StoryFriendChoice[] = rel.friends.map((f) => ({
+        id: f.friend.id,
+        username: f.friend.username || '',
+        label: f.friend.full_name?.split(' ')[0] || f.friend.username || 'friend',
+      }));
+      setFriendList(friendChoices);
+      // One batched query for the most recent 4 friends — no N+1.
+      setFriendStories(await fetchFriendStories(user.id, friendChoices.slice(0, 4).map((f) => f.id)));
     }
     setLoaded(true);
   }, [user]);
@@ -120,6 +140,31 @@ export default function OurStoryPage() {
     if (!user || !partner) return;
     setPartnerStories(await fetchPartnerStories(user.id, partner.id));
   }, [user, partner]);
+
+  /** Re-pull the friend stories wall after a friend story is posted. */
+  const refreshFriendStories = useCallback(async () => {
+    if (!user) return;
+    const ids = friendList.map((f) => f.id);
+    setFriendStories(await fetchFriendStories(user.id, ids));
+  }, [user, friendList]);
+
+  // Cross-device sync (cheapest correct approach, noted in report): when the
+  // tab comes back into focus, refetch shared stories; while the tab is
+  // visible, a 30s poll covers the friend posting on their own device.
+  useEffect(() => {
+    if (!user || friendList.length === 0) return;
+    const refetch = () => { if (document.visibilityState === 'visible') void refreshFriendStories(); };
+    document.addEventListener('visibilitychange', refetch);
+    const t = setInterval(refetch, 30000);
+    return () => {
+      document.removeEventListener('visibilitychange', refetch);
+      clearInterval(t);
+    };
+  }, [user, friendList, refreshFriendStories]);
+
+  /** Label for a friend id in the shared stories feed. */
+  const friendLabelById = (id: string) =>
+    friendList.find((f) => f.id === id)?.label || '@friend';
 
   useEffect(() => {
     if (authLoading || !isAuthenticated) return;
@@ -630,12 +675,22 @@ export default function OurStoryPage() {
                   <h3 className="font-bold text-gray-900 flex items-center gap-2">
                     <Sparkles className="w-5 h-5 text-pink-500" /> Stories with {partner.username}
                   </h3>
-                  <Link
-                    href="/stories"
-                    className="text-xs font-bold text-purple-500 hover:text-purple-700 flex items-center gap-1"
-                  >
-                    <BookOpen className="w-3.5 h-3.5" /> Community stories
-                  </Link>
+                  <div className="flex items-center gap-3">
+                    {friendList.length > 0 && (
+                      <button
+                        onClick={() => setFriendComposerOpen((v) => !v)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 text-purple-600 text-xs font-bold hover:bg-purple-100 transition-colors"
+                      >
+                        <Users className="w-3.5 h-3.5" /> Add story with your friend
+                      </button>
+                    )}
+                    <Link
+                      href="/stories"
+                      className="text-xs font-bold text-purple-500 hover:text-purple-700 flex items-center gap-1"
+                    >
+                      <BookOpen className="w-3.5 h-3.5" /> Community stories
+                    </Link>
+                  </div>
                 </div>
 
                 <StoryComposer
@@ -645,6 +700,64 @@ export default function OurStoryPage() {
                   compact
                   onPosted={refreshPartnerStories}
                 />
+
+                {friendComposerOpen && friendList.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-[11px] font-bold text-gray-400 mb-2">
+                      Pick a friend, then write — they&apos;ll see it on their screen.
+                    </p>
+                    <StoryComposer
+                      partnerId={partner.id}
+                      partnerLabel={partner.username}
+                      defaultAudience="partner"
+                      compact
+                      friendList={friendList}
+                      onPosted={refreshFriendStories}
+                    />
+                  </div>
+                )}
+
+                {friendStories.length > 0 && (
+                  <div className="mt-5">
+                    <p className="text-xs font-bold text-purple-500 flex items-center gap-1.5 mb-2">
+                      <Users className="w-3.5 h-3.5" /> Stories with friends
+                    </p>
+                    <div className="space-y-2.5">
+                      {friendStories.map(({ friendId, story }) => {
+                        const byFriend = story.author_id !== user.id;
+                        const anon = story.is_anonymous;
+                        return (
+                          <div
+                            key={story.id}
+                            className={`rounded-2xl p-4 border ${
+                              byFriend
+                                ? 'bg-gradient-to-br from-purple-50 to-pink-50 border-purple-100'
+                                : 'bg-gray-50/70 border-gray-100'
+                            }`}
+                          >
+                            <p className="text-[11px] font-bold text-purple-500 mb-1">
+                              with {friendLabelById(friendId)}
+                            </p>
+                            <p className="text-sm text-gray-800 whitespace-pre-wrap">
+                              {story.emoji && <span className="mr-1">{story.emoji}</span>}
+                              {story.title && <b className="block text-gray-900 mb-1">{story.title}</b>}
+                              {story.body}
+                            </p>
+                            <p className="text-[11px] mt-2 font-bold flex items-center gap-1 text-gray-400">
+                              {anon ? (
+                                <>🎭 Anonymous · from {friendLabelById(friendId)}</>
+                              ) : byFriend ? (
+                                <>{friendLabelById(friendId)} · for you</>
+                              ) : (
+                                <>@{user.username} · {new Date(story.created_at).toLocaleDateString()}</>
+                              )}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {partnerStories.length > 0 && (
                   <div className="mt-4 space-y-2.5">

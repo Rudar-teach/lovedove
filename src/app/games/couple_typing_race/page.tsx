@@ -45,28 +45,30 @@ export default function CoupleTypingRacePage() {
     setP2Time(0);
     setTurn('p1');
     setWinner('');
+    startRef.current = Date.now();
     setPhase('p1');
   };
 
-  const finishTurn = (player: 'p1' | 'p2', time: number) => {
-    if (player === 'p1') setP1Time(time);
-    else setP2Time(time);
-    if (turn === 'p1') {
+  const finishTurn = (player: 'p1' | 'p2', time: number, p1List: string[], p2List: string[], p1Time: number) => {
+    if (player === 'p1') {
+      setP1Time(time);
+      startRef.current = Date.now();
       setTurn('p2');
       setCurrentIdx(0);
       setP2Input('');
-    } else {
-      const p1Words = p1Done.length;
-      const p2Words = p2Done.length;
-      const p1Total = p1Done.join('').length / 5;
-      const p2Total = p2Done.join('').length / 5;
-      setP1Wpm(Math.round((p1Total / Math.max(p1Time, 0.01)) * 60));
-      setP2Wpm(Math.round((p2Total / Math.max(p2Time, 0.01)) * 60));
-      if (p1Wpm > p2Wpm) setWinner('💙 Player 1!');
-      else if (p2Wpm > p1Wpm) setWinner('💗 Player 2!');
-      else setWinner('🤝 Tie!');
-      setPhase('result');
+      return;
     }
+    setP2Time(time);
+    const p1Total = p1List.join('').length / 5;
+    const p2Total = p2List.join('').length / 5;
+    const w1 = Math.round((p1Total / Math.max(p1Time, 0.01)) * 60);
+    const w2 = Math.round((p2Total / Math.max(time, 0.01)) * 60);
+    setP1Wpm(w1);
+    setP2Wpm(w2);
+    if (w1 > w2) setWinner('💙 Player 1!');
+    else if (w2 > w1) setWinner('💗 Player 2!');
+    else setWinner('🤝 Tie!');
+    setPhase('result');
   };
 
   return (
@@ -112,7 +114,7 @@ export default function CoupleTypingRacePage() {
                       setCurrentIdx(i => i + 1);
                     } else {
                       const elapsed = (Date.now() - startRef.current) / 1000;
-                      finishTurn(turn, elapsed);
+                      finishTurn(turn, elapsed, turn === 'p1' ? done : p1Done, turn === 'p1' ? p2Done : done, p1Time);
                     }
                   }}>
                     <input type="text" value={turn === 'p1' ? p1Input : p2Input} onChange={e => turn === 'p1' ? setP1Input(e.target.value) : setP2Input(e.target.value)} autoFocus placeholder="Type the phrase..."

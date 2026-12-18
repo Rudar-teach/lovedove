@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, RotateCcw, Trophy } from 'lucide-react';
@@ -70,26 +70,26 @@ export default function SpicyGameRenderer({ game, onBack }: { game: SpicyGameDef
   const flipCard = useCallback((id: string) => {
     setFlipped(prev => {
       if (prev.length === 2 || prev.includes(id) || matched.includes(id)) return prev;
-      const next = [...prev, id];
-      if (next.length === 2) {
-        const a = board.find(c => c.id === next[0]);
-        const b = board.find(c => c.id === next[1]);
-        if (a && b && a.match === b.match) {
-          setTimeout(() => {
-            setMatched(m => [...m, ...next]);
-            setFlipped([]);
-            setScore(s => s + 10);
-          }, 350);
-        } else {
-          setTimeout(() => setFlipped([]), 800);
-        }
-      }
-      return next;
+      return [...prev, id];
     });
-  }, [board, matched]);
+  }, [matched]);
+
+  useEffect(() => {
+    if (flipped.length !== 2) return;
+    const [first, second] = flipped.map(id => board.find(card => card.id === id));
+    const isMatch = first && second && first.match === second.match;
+    const timeout = setTimeout(() => {
+      if (isMatch) {
+        setMatched(current => [...current, ...flipped]);
+        setScore(current => current + 10);
+      }
+      setFlipped([]);
+    }, isMatch ? 350 : 800);
+    return () => clearTimeout(timeout);
+  }, [board, flipped]);
 
   const handleSelect = useCallback((optIdx: number) => {
-    if (showResult) return;
+    if (showResult || !step) return;
     setSelected(optIdx);
     setShowResult(true);
     if (step.type === 'question' && step.correct != null && optIdx === step.correct) setScore(s => s + 10);
@@ -99,12 +99,12 @@ export default function SpicyGameRenderer({ game, onBack }: { game: SpicyGameDef
   const handleReactionTap = useCallback(() => {
     if (reactionDone || !startTime) return;
     const elapsed = Date.now() - startTime;
-    const target = step.targetMs ?? 400;
+    const target = step?.targetMs ?? 400;
     const diff = Math.abs(elapsed - target);
     if (diff < target * 0.4) setScore(s => s + 10);
     else if (diff < target * 0.8) setScore(s => s + 5);
     setReactionDone(true);
-  }, [reactionDone, startTime, step.targetMs]);
+  }, [reactionDone, startTime, step?.targetMs]);
 
   const next = useCallback(() => {
     setShowResult(false);
@@ -158,12 +158,13 @@ export default function SpicyGameRenderer({ game, onBack }: { game: SpicyGameDef
             </motion.div>
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-              {board.map((card) => {
+              {board.map((card, index) => {
                 const isUp = flipped.includes(card.id) || matched.includes(card.id);
                 const isMatched = matched.includes(card.id);
                 return (
                   <button
                     key={card.id}
+                    aria-label={isUp ? `Card ${index + 1}, ${card.face}` : `Card ${index + 1}, face down`}
                     onClick={() => flipCard(card.id)}
                     disabled={isUp}
                     className={`aspect-square rounded-2xl text-3xl flex items-center justify-center transition-all duration-300 ${
@@ -233,6 +234,10 @@ export default function SpicyGameRenderer({ game, onBack }: { game: SpicyGameDef
         {step.type === 'charades' && revealCharade && step.options && (
           <div className="p-4 rounded-xl bg-pink-500/20 border border-pink-400/30">
             <p className="text-white font-bold">Answer: {step.options[0]}</p>
+            <div className="flex items-center justify-between pt-2">
+              <span className="text-xs text-purple-300">Good guess attempt!</span>
+              <button onClick={next} className="px-5 py-2 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-xl font-bold hover:shadow-lg transition-all flex items-center gap-1">Continue <ChevronRight className="w-4 h-4" /></button>
+            </div>
           </div>
         )}
 
@@ -257,6 +262,15 @@ export default function SpicyGameRenderer({ game, onBack }: { game: SpicyGameDef
           </div>
         )}
 
+        {/* Defensive: a 'question' step with no options still needs a way to
+            advance — never strand the UI. */}
+        {step.type === 'question' && !step.options && !showResult && (
+          <div className="flex gap-2">
+            <button onClick={() => { setScore(s => s + 5); setShowResult(true); }} className="px-4 py-2 bg-pink-500 text-white rounded-xl font-bold hover:bg-pink-600 transition-all">I answered</button>
+            <button onClick={() => setShowResult(true)} className="px-4 py-2 bg-white/10 text-white rounded-xl font-bold hover:bg-white/20 transition-all">Pass</button>
+          </div>
+        )}
+
         {step.type === 'truth' && !step.options && !showResult && (
           <div className="flex gap-2">
             <button onClick={() => { setScore(s => s + 5); setShowResult(true); }} className="px-4 py-2 bg-pink-500 text-white rounded-xl font-bold hover:bg-pink-600 transition-all">I answered</button>
@@ -275,9 +289,9 @@ export default function SpicyGameRenderer({ game, onBack }: { game: SpicyGameDef
           <p className="text-sm text-pink-300">{selected === 0 ? step.aWin : step.bWin}</p>
         )}
 
-        {showResult && (
+        {(showResult || reactionDone) && (
           <div className="flex items-center justify-between pt-2">
-            <span className="text-sm text-purple-300">{isCorrect() ? '+points!' : ''}</span>
+            <span className="text-sm text-purple-300">{(isCorrect() || step.type === 'charades') && showResult ? '+points!' : ''}</span>
             {idx < steps.length - 1 ? (
               <button onClick={next} className="px-5 py-2 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-xl font-bold hover:shadow-lg transition-all flex items-center gap-1">Next <ChevronRight className="w-4 h-4" /></button>
             ) : (
@@ -301,7 +315,7 @@ export default function SpicyGameRenderer({ game, onBack }: { game: SpicyGameDef
         </div>
 
         <div className="mb-6 h-1.5 bg-white/10 rounded-full overflow-hidden">
-          <motion.div className="h-full bg-gradient-to-r from-pink-500 to-rose-500" animate={{ width: `${Math.min(100, progress + (showResult ? 100 / steps.length : 0))}%` }} transition={{ duration: 0.3 }} />
+          <motion.div className="h-full bg-gradient-to-r from-pink-500 to-rose-500" animate={{ width: `${Math.min(100, progress + ((showResult || reactionDone || (step?.type === 'charades' && revealCharade)) ? 100 / steps.length : 0))}%` }} transition={{ duration: 0.3 }} />
         </div>
 
         <div className="bg-white/5 rounded-2xl p-6 border border-purple-500/20 min-h-[300px] flex flex-col">

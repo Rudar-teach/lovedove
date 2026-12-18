@@ -23,12 +23,19 @@ export default function HeartsGamePage() {
   const [total] = useState(GRID * GRID);
 
   const initBoard = useCallback(() => {
-    const all = [...SYMBOLS, ...SYMBOLS, ...SYMBOLS, ...SYMBOLS, ...BONUS_SYMBOLS, ...BONUS_SYMBOLS];
-    while (all.length < GRID * GRID) all.push(...SYMBOLS);
-    const shuffled = all.sort(() => Math.random() - 0.5).slice(0, GRID * GRID);
+    const pool = [...SYMBOLS, ...BONUS_SYMBOLS];
+    const pairCount = (GRID * GRID - 1) / 2;
+    const picks = Array.from(
+      { length: pairCount },
+      () => pool[Math.floor(Math.random() * pool.length)]
+    );
+    // 40 matched pairs + one FREE cell so the 81-cell board can always be
+    // fully cleared (an odd grid can't be filled with pairs alone).
+    const all = [...picks, ...picks, 'FREE'];
+    const shuffled = all.sort(() => Math.random() - 0.5);
     const cells: Board[] = shuffled.map((val, i) => ({
       value: val,
-      matched: false,
+      matched: val === 'FREE',
       row: Math.floor(i / GRID),
       col: i % GRID,
     }));
@@ -41,7 +48,7 @@ export default function HeartsGamePage() {
     setScore(0);
     setMoves(0);
     setTime(60);
-    setMatched(0);
+    setMatched(1);
     setState('playing');
   };
 

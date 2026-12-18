@@ -47,10 +47,22 @@ export default function HeartCatcherPage() {
     });
   };
 
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    setCatcher({ x: Math.max(0, Math.min(90, x)) });
+  };
+
   useEffect(() => {
     window.addEventListener('keydown', moveCatcher);
     return () => window.removeEventListener('keydown', moveCatcher);
   }, []);
+
+  useEffect(() => {
+    if (state === 'playing' && lives <= 0) {
+      setState('finished');
+    }
+  }, [lives, state]);
 
   useEffect(() => {
     if (state !== 'playing') return;
@@ -79,14 +91,15 @@ export default function HeartCatcherPage() {
   useEffect(() => {
     if (state !== 'playing') return;
     const check = setInterval(() => {
-      const catcherLeft = catcher.x;
-      const catcherRight = catcher.x + 12;
+      // Catcher is centered at catcher.x with a 12-wide basket
+      const catcherLeft = catcher.x - 6;
+      const catcherRight = catcher.x + 6;
       setItems((prev) => {
         const remaining: Item[] = [];
         prev.forEach((item) => {
           if (item.y >= 80 && item.y <= 95 && item.x >= catcherLeft && item.x <= catcherRight) {
             if (item.type === 'heart') {
-              setCombo((c) => { const nc = c + 1; return nc; });
+              setCombo((c) => c + 1);
               setScore((s) => s + item.points * (combo > 2 ? 2 : 1));
             } else if (item.type === 'sparkle') {
               setScore((s) => s + item.points);
@@ -104,9 +117,6 @@ export default function HeartCatcherPage() {
     }, 500);
     return () => clearInterval(check);
   }, [state, catcher, combo]);
-
-  const comboCount = combo;
-  useEffect(() => { setCombo(comboCount); }, [comboCount]);
 
   const start = () => {
     setScore(0);
@@ -144,13 +154,16 @@ export default function HeartCatcherPage() {
               <span className="bg-white/10 px-3 py-1 rounded-full">Lives: {'❤️'.repeat(lives)}</span>
               {combo > 2 && <span className="bg-pink-500/50 px-3 py-1 rounded-full animate-pulse">Combo {combo}x!</span>}
             </div>
-            <div className="relative bg-gradient-to-b from-indigo-900/50 to-purple-900/50 rounded-3xl h-[400px] border-2 border-white/20 overflow-hidden">
+            <div
+              className="relative bg-gradient-to-b from-indigo-900/50 to-purple-900/50 rounded-3xl h-[400px] border-2 border-white/20 overflow-hidden touch-none select-none"
+              onPointerMove={onPointerMove}
+            >
               {items.map((item) => (
                 <motion.div
                   key={item.id}
-                  animate={{ y: item.y + '%', opacity: item.y > 95 ? 0 : 1 }}
+                  animate={{ opacity: item.y > 95 ? 0 : 1 }}
                   className="absolute text-2xl pointer-events-none"
-                  style={{ left: `${item.x}%`, top: `${item.y}%` }}
+                  style={{ left: `${item.x}%`, top: `${item.y}%`, transition: 'top 0.3s linear, opacity 0.3s linear' }}
                 >
                   {item.emoji}
                 </motion.div>

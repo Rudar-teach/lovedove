@@ -1,9 +1,8 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Heart, Play, RotateCcw, Sparkles, Pencil } from 'lucide-react';
+import { ArrowLeft, Play, RotateCcw, Pencil } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 
 type Phase = 'idle' | 'playing' | 'finished';
@@ -69,7 +68,6 @@ const CHALLENGES: Challenge[] = [
 ];
 
 export default function CoupleDrawingPage() {
-  const router = useRouter();
   const [phase, setPhase] = useState<Phase>('idle');
   const [challengeIdx, setChallengeIdx] = useState(0);
   const [challenges, setChallenges] = useState<Challenge[]>([]);
@@ -77,13 +75,20 @@ export default function CoupleDrawingPage() {
   const [timeLeft, setTimeLeft] = useState(0);
   const [timerActive, setTimerActive] = useState(false);
   const [showTip, setShowTip] = useState(false);
-  const [rating, setRating] = useState('');
 
   useEffect(() => {
     if (!timerActive) return;
     if (timeLeft <= 0) {
+      // Time's up on this challenge — advance to the next one (or finish the
+      // gallery if it was the last) instead of ending the whole game.
       setTimerActive(false);
-      setPhase('finished');
+      if (challengeIdx < challenges.length - 1) {
+        const nextIdx = challengeIdx + 1;
+        setChallengeIdx(nextIdx);
+        loadChallenge(challenges[nextIdx]);
+      } else {
+        setPhase('finished');
+      }
       return;
     }
     const t = setTimeout(() => setTimeLeft(s => s - 1), 1000);
@@ -124,6 +129,7 @@ export default function CoupleDrawingPage() {
       setChallengeIdx(i => i + 1);
       loadChallenge(challenges[challengeIdx + 1]);
     } else {
+      setTimerActive(false);
       setPhase('finished');
     }
   };

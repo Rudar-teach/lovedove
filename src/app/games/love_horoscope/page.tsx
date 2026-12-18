@@ -59,6 +59,7 @@ export default function LoveHoroscopeEnhanced() {
   const [partnerSign, setPartnerSign] = useState(ZODIAC[0]);
   const [tab, setTab] = useState<Tab>('forecast');
   const [showSignPicker, setShowSignPicker] = useState(false);
+  const [pickTarget, setPickTarget] = useState<'me' | 'partner'>('me');
   const [tip, setTip] = useState(DAILY_TIPS[0]);
 
   const myForecast = WEEKLY_FORECASTS[mySign.name];
@@ -94,12 +95,12 @@ export default function LoveHoroscopeEnhanced() {
           <TiltCard intensity={4} glowColor="rgba(236, 72, 153, 0.1)">
             <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] shadow-xl border border-pink-100/60 p-4 mb-6">
               <div className="flex items-center justify-between">
-                <button onClick={() => { setShowSignPicker(!showSignPicker); }} className="text-center flex-1">
+                <button onClick={() => { setPickTarget('me'); setShowSignPicker(!showSignPicker); }} className="text-center flex-1">
                   <span className="text-3xl block">{mySign.symbol}</span>
                   <span className="text-sm font-bold text-gray-700">{mySign.name}</span>
                 </button>
                 <div className="text-3xl">💑</div>
-                <button onClick={() => setShowSignPicker(!showSignPicker)} className="text-center flex-1">
+                <button onClick={() => { setPickTarget('partner'); setShowSignPicker(!showSignPicker); }} className="text-center flex-1">
                   <span className="text-3xl block">{partnerSign.symbol}</span>
                   <span className="text-sm font-bold text-gray-700">{partnerSign.name}</span>
                 </button>
@@ -111,7 +112,7 @@ export default function LoveHoroscopeEnhanced() {
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mb-4">
               <div className="grid grid-cols-6 gap-2 p-4 bg-white/70 backdrop-blur-xl rounded-2xl border border-pink-100/60 shadow-lg">
                 {ZODIAC.map(z => (
-                  <button key={z.name} onClick={() => { setMySign(z); setShowSignPicker(false); }}
+                  <button key={z.name} onClick={() => { if (pickTarget === 'partner') setPartnerSign(z); else setMySign(z); setShowSignPicker(false); }}
                     className="p-2 rounded-xl hover:bg-pink-50 text-center transition-all">
                     <span className="text-xl block">{z.symbol}</span>
                     <span className="text-[10px] text-gray-600">{z.name}</span>

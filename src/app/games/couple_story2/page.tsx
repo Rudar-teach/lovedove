@@ -67,6 +67,7 @@ export default function CoupleStoryPage() {
   const [score, setScore] = useState(0);
   const [choices, setChoices] = useState<number[]>([]);
   const [story, setStory] = useState<string[]>([]);
+  const [locked, setLocked] = useState(false);
 
   const startGame = () => {
     setRound(0);
@@ -77,6 +78,8 @@ export default function CoupleStoryPage() {
   };
 
   const makeChoice = (val: number) => {
+    if (locked) return;
+    setLocked(true);
     setChoices(prev => [...prev, val]);
     const part = STORY_PARTS[round];
     const adj = ROMANCE_ADJECTIVES[Math.floor(Math.random() * ROMANCE_ADJECTIVES.length)];
@@ -85,7 +88,7 @@ export default function CoupleStoryPage() {
     setScore(s => s + part.result.score);
 
     if (round < STORY_PARTS.length - 1) {
-      setTimeout(() => setRound(r => r + 1), 600);
+      setTimeout(() => { setRound(r => r + 1); setLocked(false); }, 600);
     } else {
       setTimeout(() => setScore(s => s + 25), 600);
       setTimeout(() => setPhase('finished'), 800);

@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { Heart, ArrowLeft, Trophy, Play, RotateCcw, Timer, Crown } from 'lucide-react';
 import Link from 'next/link';
@@ -33,6 +33,7 @@ export default function BoyfriendRulesGame() {
   const [answers, setAnswers] = useState<{ question: string; answer: string; scenario: string }[]>([]);
   const [currentAnswer, setCurrentAnswer] = useState('');
   const [questions, setQuestions] = useState<typeof BF_RULES_QUESTIONS>([]);
+  const savedForRef = useRef<number>(-1);
 
   useEffect(() => {
     setQuestions([...BF_RULES_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 10));
@@ -44,25 +45,27 @@ export default function BoyfriendRulesGame() {
     return () => clearInterval(timer);
   }, [gameState, timeLeft]);
 
+  // When the timer runs out, save whatever is typed (or "No answer!") so the
+  // game always advances — and only once per question (guards the submit race).
   useEffect(() => {
-    if (gameState === 'playing' && timeLeft === 0) {
-      if (currentAnswer.trim()) {
-        saveAnswer(currentAnswer.trim());
-      } else {
-        saveAnswer('⏰ No answer!');
-      }
+    if (gameState === 'playing' && timeLeft === 0 && savedForRef.current !== currentIndex) {
+      saveAnswer(currentAnswer.trim() ? currentAnswer.trim() : '⏰ No answer!');
     }
   }, [timeLeft, gameState, currentIndex]);
 
   const saveAnswer = (answer: string) => {
+    if (savedForRef.current === currentIndex) return;
+    savedForRef.current = currentIndex;
+    const idx = currentIndex;
     setAnswers(prev => {
       const updated = [...prev];
-      updated[currentIndex] = { question: questions[currentIndex].question, answer, scenario: questions[currentIndex].scenario };
+      updated[idx] = { question: questions[idx].question, answer, scenario: questions[idx].scenario };
       return updated;
     });
 
-    setTimeout(() => {
-      if (currentIndex < questions.length - 1) {
+    window.setTimeout(() => {
+      if (idx < questions.length - 1) {
+        savedForRef.current = -1;
         setCurrentIndex(i => i + 1);
         setCurrentAnswer('');
         setTimeLeft(15);
@@ -83,6 +86,7 @@ export default function BoyfriendRulesGame() {
     setTimeLeft(15);
     setAnswers([]);
     setCurrentAnswer('');
+    savedForRef.current = -1;
     setQuestions(prev => [...prev].sort(() => Math.random() - 0.5).slice(0, 10));
   };
 

@@ -213,7 +213,6 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
   const [clickedHearts, setClickedHearts] = useState<{ id: number; x: number; y: number }[]>([]);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
   const { scrollY } = useScroll();
   const heroY = useTransform(scrollY, [0, 500], [0, -100]);
@@ -230,10 +229,6 @@ export default function HomePage() {
     setTimeout(() => heart.remove(), 1000);
   }, []);
 
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    setMousePos({ x: e.clientX, y: e.clientY });
-  }, []);
-
   const filteredGames = games.filter(game => {
     const matchesCategory = selectedCategory === 'All' || game.category === selectedCategory;
     const matchesSearch = game.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -242,7 +237,7 @@ export default function HomePage() {
   });
 
   return (
-    <div onClick={handleClick} onMouseMove={handleMouseMove} className="min-h-screen">
+    <div onClick={handleClick} className="min-h-screen">
       {/* Floating Hearts Background */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         {[...Array(6)].map((_, i) => (

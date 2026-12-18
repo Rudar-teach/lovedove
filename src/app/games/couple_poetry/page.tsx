@@ -87,10 +87,10 @@ export default function CouplePoetryPage() {
             <h2 className="text-3xl font-bold text-pink-700 text-center mb-6">Choose a Poetry Form</h2>
             <div className="grid md:grid-cols-2 gap-4 mb-6">
               {POEM_TEMPLATES.map((t) => (
-                <button key={t.name} onClick={() => chooseTemplate(t)} className="bg-white/10 hover:bg-white/20 border border-white/20 rounded-2xl p-6 text-left transition-all hover:scale-105">
+                <button key={t.name} onClick={() => chooseTemplate(t)} className="bg-white border-2 border-amber-200 hover:border-amber-400 shadow-lg rounded-2xl p-6 text-left transition-all hover:scale-105">
                   <div className="text-3xl mb-2">{t.emoji}</div>
-                  <div className="text-xl font-bold text-white">{t.name}</div>
-                  <div className="text-pink-700/70 text-sm mt-1">{t.desc}</div>
+                  <div className="text-xl font-bold text-gray-900">{t.name}</div>
+                  <div className="text-rose-500 text-sm mt-1">{t.desc}</div>
                 </button>
               ))}
             </div>
@@ -99,11 +99,11 @@ export default function CouplePoetryPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Whose name inspires you?"
-                className="bg-white/10 text-white placeholder-pink-300 rounded-2xl px-4 py-3 outline-none w-64 text-center"
+                className="bg-rose-50 border-2 border-rose-100 text-gray-900 placeholder-rose-300 rounded-2xl px-4 py-3 outline-none w-64 text-center focus:border-rose-400"
               />
               <div className="mt-4 flex flex-wrap gap-2 justify-center">
                 {STYLES.map((s) => (
-                  <button key={s} onClick={() => setStyle(s)} className={`px-4 py-2 rounded-full text-sm ${style === s ? 'bg-gradient-to-r from-amber-400 to-rose-500 text-white' : 'bg-white/10 text-white'}`}>
+                  <button key={s} onClick={() => setStyle(s)} className={`px-4 py-2 rounded-full text-sm font-medium ${style === s ? 'bg-gradient-to-r from-amber-400 to-rose-500 text-white' : 'bg-white border-2 border-rose-200 text-gray-700'}`}>
                     {s}
                   </button>
                 ))}
@@ -114,9 +114,9 @@ export default function CouplePoetryPage() {
 
         {state === 'writing' && template && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto">
-            <div className="flex justify-between items-center mb-4 text-white">
-              <span className="bg-white/10 px-4 py-2 rounded-full">{template.emoji} {template.name}</span>
-              <span className="bg-white/10 px-4 py-2 rounded-full">Style: {style}</span>
+            <div className="flex justify-between items-center mb-4">
+              <span className="bg-rose-100 text-rose-700 px-4 py-2 rounded-full text-sm font-semibold">{template.emoji} {template.name}</span>
+              <span className="bg-rose-100 text-rose-700 px-4 py-2 rounded-full text-sm font-semibold">Style: {style}</span>
             </div>
             <div className="bg-amber-50/95 text-gray-800 rounded-3xl p-6 shadow-2xl">
               <h3 className="text-2xl font-serif font-bold text-rose-700 mb-2 text-center">"{name || 'Love'}"</h3>
@@ -136,7 +136,7 @@ export default function CouplePoetryPage() {
             <div className="text-center mt-4 text-pink-700/70 text-sm">Need inspiration?</div>
             <div className="flex flex-wrap gap-2 justify-center my-3">
               {SAMPLE_LINES.slice(0, 3).map((sl, i) => (
-                <button key={i} onClick={() => updateLine(i, sl)} className="text-xs bg-white/10 text-pink-700/80 hover:bg-white/20 px-3 py-2 rounded-full">
+                <button key={i} onClick={() => updateLine(i, sl)} className="text-xs bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-100 px-3 py-2 rounded-full">
                   {sl}
                 </button>
               ))}
@@ -164,7 +164,7 @@ export default function CouplePoetryPage() {
                 <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-amber-400 to-rose-500 text-pink-700 rounded-2xl flex items-center gap-2">
                   <RotateCcw size={18} /> Write Another
                 </button>
-                <Link href="/games" className="px-6 py-3 bg-white/20 text-pink-700 rounded-2xl">More Games</Link>
+                <Link href="/games" className="px-6 py-3 bg-rose-50 border-2 border-rose-200 text-rose-700 rounded-2xl hover:bg-rose-100">More Games</Link>
               </div>
             </div>
           </motion.div>

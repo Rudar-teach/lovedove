@@ -270,12 +270,31 @@ export async function fetchOnlineFriends(userId: string): Promise<FriendRelation
     .sort((a, b) => (b.friend.last_seen || '').localeCompare(a.friend.last_seen || ''));
 }
 
-/** Send a real-time play invite. Creates a game session code automatically. */
+/** Stable pair id used to key two-device game rooms: [a, b].sort().join(':'). */
+export function pairId(a: string, b: string): string {
+  return [a, b].sort().join(':');
+}
+
+/** A pending play invite between an exact pair + game. */
+export interface PairInviteRow {
+  id: string;
+  from_user_id: string;
+  to_user_id: string;
+  game_slug: string;
+  status: string;
+  session_code: string | null;
+  created_at: string;
+}
+
+/**
+ * Send a real-time play invite. Creates a game session code automatically.
+ * Returns the invite id so callers can watch for the recipient's response.
+ */
 export async function sendPlayInvite(
   fromId: string,
   toId: string,
   gameSlug: string
-): Promise<{ ok: boolean; sessionCode?: string; error?: string }> {
+): Promise<{ ok: boolean; inviteId?: string; sessionCode?: string; error?: string }> {
   if (fromId === toId) return { ok: false, error: 'Cannot invite yourself' };
 
   // Reuse a pending invite if one exists for the same game
@@ -289,20 +308,47 @@ export async function sendPlayInvite(
     .maybeSingle();
 
   let code = existing?.session_code;
+  let inviteId = existing?.id as string | undefined;
 
   if (!code) {
     code = generateGameCode();
-    const { error } = await supabase.from('play_invites').insert({
+    const { data, error } = await supabase.from('play_invites').insert({
       from_user_id: fromId,
       to_user_id: toId,
       game_slug: gameSlug,
       session_code: code,
       status: 'pending',
-    });
+    }).select('id');
     if (error) return { ok: false, error: error.message };
+    inviteId = data?.[0]?.id ?? undefined;
   }
 
-  return { ok: true, sessionCode: code };
+  return { ok: true, inviteId, sessionCode: code };
+}
+
+/** Latest pending play invite between an exact pair for a game (both directions). */
+export async function fetchPairInvite(
+  fromId: string,
+  toId: string,
+  slug: string
+): Promise<PairInviteRow | null> {
+  const { data, error } = await supabase
+    .from('play_invites')
+    .select('id, from_user_id, to_user_id, game_slug, status, session_code, created_at')
+    .eq('game_slug', slug)
+    .eq('status', 'pending')
+    .or(`and(from_user_id.eq.${fromId},to_user_id.eq.${toId}),and(from_user_id.eq.${toId},to_user_id.eq.${fromId})`)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) {
+    if (error && isTableMissing(error)) {
+      console.warn('[social] play_invites table missing — run the social migration', error.message);
+    }
+    return null;
+  }
+  return data as unknown as PairInviteRow;
 }
 
 /** Mark an invite accepted/declined. */

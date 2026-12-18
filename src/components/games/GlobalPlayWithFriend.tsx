@@ -14,18 +14,17 @@
 // the standard FriendPanel. The ?friend=1 deep-link and the
 // ld_friend_pick handoff behave exactly like the per-page button.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Clapperboard } from 'lucide-react';
 import FriendPanel, { Friend } from './FriendPanel';
 import { STATIC_GAMES } from '@/lib/staticGames';
 import { getBollywoodGame } from '@/lib/bollywoodGames';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import { sendPlayInvite } from '@/lib/social';
-
-function pairId(a: string, b: string) {
-  return [a, b].sort().join(':');
-}
+import { sendPlayInvite, pairId, respondToPlayInvite } from '@/lib/social';
+import toast from 'react-hot-toast';
+import { inviteGameDestination } from '@/lib/playInviteRoute';
 
 // Games that exist ONLY in the /games/[slug] catch-all page (no
 // dedicated directory, not in STATIC_GAMES or the bollywood data).
@@ -107,6 +106,7 @@ const DEDICATED_GAME_NAMES: Record<string, string> = {
   anniversary_planner: 'Anniversary Planner',
   boyfriend_rules: 'Boyfriend Rules',
   compatibilitytest: 'Compatibility Test',
+  connectfour: 'Four in a Row',
   couple_bucketlist: 'Couple Bucket List',
   couple_drawing: 'Couple Drawing',
   couple_goals: 'Couple Goals',
@@ -139,10 +139,16 @@ const DEDICATED_GAME_NAMES: Record<string, string> = {
   coupleriddles: 'Couple Riddles',
   couplescramble: 'Couple Scramble',
   coupletrivia2: 'Couple Trivia',
+  chipsgolf: 'Chips Golf',
   cupidsarrow: "Cupid's Arrow",
+  cuppydoku: 'Cuppydoku',
   dancechallenge: 'Dance Challenge',
+  dontfry: "Don't Fry the Doves",
+  duckdash: 'Duckling Dash',
   drawingchallenge: 'Drawing Challenge',
+  emojicharades: 'Emoji Charades',
   emojistory: 'Emoji Story',
+  whichdifferent: 'Odd One Out',
   firstdate: 'First Date',
   flappyheart: 'Flappy Heart',
   future_together: 'Future Together',
@@ -158,6 +164,7 @@ const DEDICATED_GAME_NAMES: Record<string, string> = {
   heartrhythm: 'Heart Rhythm',
   hearts: 'Hearts',
   heartspelling: 'Heart Spelling',
+  hoopbattle: 'Hoop Battle',
   howwell_met: 'How Well We Met',
   kissinggame: 'Kissing Spinner',
   love_achievements: 'Love Achievements',
@@ -203,8 +210,10 @@ const DEDICATED_GAME_NAMES: Record<string, string> = {
   lovetrivia: 'Love Trivia',
   lovetyping: 'Love Typing',
   lovewordsearch: 'Love Word Search',
+  loveyouknot: 'Love Knot',
   memory: 'Memory Match',
   memorypalace: 'Memory Palace',
+  minisudoku: 'Mini Sudoku',
   numberguess: 'Number Guess',
   photoquiz: 'Photo Quiz',
   pong: 'Pong 2 Player',
@@ -219,15 +228,23 @@ const DEDICATED_GAME_NAMES: Record<string, string> = {
   romantic_calculator: 'Romantic Calculator',
   romantic_riddles2: 'Romantic Riddles',
   romantic_would_you_rather2: 'Romantic Would You Rather',
+  seventythree: '73 of Us',
   snake: 'Love Snake',
+  snatchfries: 'Snatch the Fries',
   speeddate: 'Speed Date',
+  spotdiff: 'Spot the Difference',
   tictactoe: 'Tic-Tac-Toe',
   triviabattle: 'Trivia Battle',
   truthordare: 'Truth or Dare',
   typingrace: 'Typing Race',
+  volleyball: 'Love Volley',
   who_knows_who: 'Who Knows Who',
   wordchain: 'Word Chain',
+  wordduel: 'Word Duel',
+  wordspill: 'Word Spill',
+  wordweave: 'Word Weave',
   wouldyourather: 'Would You Rather',
+  yeetmoth: 'Yeet the Moth',
 };
 
 /**
@@ -237,7 +254,13 @@ const DEDICATED_GAME_NAMES: Record<string, string> = {
  */
 const TOGETHER_PAGES: Record<string, string> = {
   '/miss-meter': 'Miss Meter',
-  '/our-story': 'Our Story',
+};
+
+type WaitingInvite = {
+  name: string;
+  matchId: string;
+  slug: string;
+  inviteId: string;
 };
 
 export default function GlobalPlayWithFriend() {
@@ -248,6 +271,85 @@ export default function GlobalPlayWithFriend() {
   const [gameSlug, setGameSlug] = useState('');
   const [together, setTogether] = useState(false);
   const [open, setOpen] = useState(false);
+  /** Set while we wait for the friend to accept the invite before entering the room. */
+  const [waiting, setWaiting] = useState<WaitingInvite | null>(null);
+  // The realtime channel that watches our sent invite for the friend's reply.
+  const watchChannelRef = useRef<RealtimeChannel | null>(null);
+  // True once we cancel our own wait, so a racing "declined" event from our
+  // own decline update doesn't toast "your friend declined".
+  const cancelingRef = useRef(false);
+
+  const stopWatching = () => {
+    if (watchChannelRef.current) {
+      void supabase.removeChannel(watchChannelRef.current);
+      watchChannelRef.current = null;
+    }
+  };
+
+  // Watch for our own invite being accepted/declined, then enter the shared
+  // room. One long-lived channel per invite; cleaned up on reply or unmount.
+  const startWatching = (inviteId: string, matchId: string, slug: string, friendName: string) => {
+    stopWatching();
+    cancelingRef.current = false;
+    const channel = supabase.channel(`play-invite-watch-${inviteId}`);
+    channel
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'play_invites', filter: `id=eq.${inviteId}` },
+        (payload: { new?: { status?: string } }) => {
+          const status = payload.new?.status;
+          if (status === 'accepted') {
+            stopWatching();
+            setWaiting(null);
+            toast.success(`Let's go! Playing with ${friendName} 💕`);
+            router.push(inviteGameDestination(matchId, slug));
+          } else if (status === 'declined' || status === 'expired') {
+            if (cancelingRef.current) return; // we declined it ourselves — stay quiet
+            stopWatching();
+            setWaiting(null);
+            toast(`${friendName} declined the invite.`);
+          }
+        }
+      )
+      .subscribe();
+    watchChannelRef.current = channel;
+  };
+
+  // Unmount cleanup so a stale channel never lingers.
+  useEffect(() => () => stopWatching(), []);
+
+  const inviteToRoom = async (f: Friend, slug: string, gameLabel: string) => {
+    const { data: { user: me } } = await supabase.auth.getUser();
+    if (!me) {
+      // Signed out on this device — pass-and-play fallback (one screen).
+      toast(`Sign in to invite ${f.name} to ${gameLabel}.`);
+      setOpen(false);
+      return;
+    }
+    const res = await sendPlayInvite(me.id, f.id, slug);
+    if (!res.ok) {
+      toast.error(res.error || 'Could not send the invite');
+      return;
+    }
+    const matchId = pairId(me.id, f.id);
+    setOpen(false);
+    // Watch for the reply when we know which invite row to track.
+    if (res.inviteId) {
+      setWaiting({ name: f.name, matchId, slug, inviteId: res.inviteId });
+      toast(`Waiting for ${f.name} to accept…`);
+      startWatching(res.inviteId, matchId, slug, f.name);
+    } else {
+      // Could not read back the invite id — still send the friend into the room.
+      router.push(inviteGameDestination(matchId, slug));
+    }
+  };
+
+  const cancelWaiting = () => {
+    cancelingRef.current = true;
+    if (waiting) void respondToPlayInvite(waiting.inviteId, false);
+    stopWatching();
+    setWaiting(null);
+  };
 
   useEffect(() => {
     const segs = pathname.split('/').filter(Boolean);
@@ -299,10 +401,7 @@ export default function GlobalPlayWithFriend() {
       if (pick) {
         const f = JSON.parse(pick);
         if (f?.name) {
-          alert(
-            `Continuing with ${f.name}!\n\nPass-and-play: Player 1 goes first, then Player 2. ` +
-            'For quiz games, both answers reveal only after both have finished.'
-          );
+          toast(`Continuing with ${f.name} — pick Play to invite them to the game 💕`);
         }
         sessionStorage.removeItem(PICK_KEY);
       }
@@ -317,11 +416,27 @@ export default function GlobalPlayWithFriend() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="fixed bottom-24 left-4 sm:left-6 z-50 inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-sm font-bold rounded-2xl shadow-lg shadow-orange-500/30 hover:shadow-xl hover:scale-105 transition-all"
+        disabled={!!waiting}
+        className="fixed bottom-24 left-4 sm:left-6 z-50 inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-sm font-bold rounded-2xl shadow-lg shadow-orange-500/30 hover:shadow-xl hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
       >
         <Clapperboard className="w-4 h-4" />
-        Play with friend
+        {waiting ? `Waiting for ${waiting.name}…` : 'Play with friend'}
       </button>
+
+      {/* Inline "waiting for accept" state with a Cancel (decline) path. */}
+      {waiting && (
+        <div className="fixed bottom-40 left-4 sm:left-6 z-50 inline-flex items-center gap-3 px-3 py-2 bg-white rounded-2xl shadow-lg border border-orange-100 text-xs font-bold text-gray-600">
+          <span className="inline-block w-3 h-3 rounded-full bg-orange-400 animate-pulse" />
+          Waiting for {waiting.name} to accept…
+          <button
+            onClick={cancelWaiting}
+            className="text-gray-400 hover:text-rose-500 transition-colors font-bold"
+            aria-label="Cancel invite"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
 
       <FriendPanel
         gameName={gameName}
@@ -329,41 +444,11 @@ export default function GlobalPlayWithFriend() {
         open={open}
         onClose={() => setOpen(false)}
         onPlayFriend={async (f: Friend) => {
-          if (together) {
-            // Reunite & play: send a REAL play invite so the friend sees it
-            // the moment they open the site, then hop into the shared game.
-            setOpen(false);
-            try {
-              const { data: { user: me } } = await supabase.auth.getUser();
-              if (me) {
-                await sendPlayInvite(me.id, f.id, 'tictactoe');
-                const matchId = pairId(me.id, f.id);
-                router.push(`/play-together/${matchId}`);
-                return;
-              }
-            } catch {
-              // ignore and fall back below
-            }
-            router.push('/');
-            return;
-          }
-          try {
-            const { data: { user: me } } = await supabase.auth.getUser();
-            if (me) {
-              await sendPlayInvite(me.id, f.id, gameSlug || 'tictactoe');
-              const matchId = pairId(me.id, f.id);
-              router.push(`/play-together/${matchId}`);
-              return;
-            }
-          } catch {
-            // ignore
-          }
-          alert(
-            `You chose ${f.name} for ${gameName}!\n\n` +
-            'Pass-and-play: Player 1 goes first, then Player 2. ' +
-            'For quiz games, both answers reveal only after both have finished.'
-          );
-          setOpen(false);
+          // Both the "reunite & play" pages and specific game pages now go
+          // through the real two-device room: send the invite, wait for the
+          // friend to accept, then enter the shared game.
+          const slug = together ? 'tictactoe' : (gameSlug || 'tictactoe');
+          await inviteToRoom(f, slug, gameName);
         }}
       />
     </>

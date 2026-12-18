@@ -71,22 +71,24 @@ export default function CoupleQuiz2Page() {
         }
       }, 600);
     } else {
-      setAnswers2(a => { const n = [...a]; n[currentQ] = idx; return n; });
+      const newAnswers2 = [...answers2];
+      newAnswers2[currentQ] = idx;
+      setAnswers2(newAnswers2);
       setTimeout(() => {
         if (currentQ < questions.length - 1) {
           setCurrentQ(q => q + 1);
           setSelected(null);
         } else {
-          calculateResults();
+          calculateResults(newAnswers2);
         }
       }, 600);
     }
   };
 
-  const calculateResults = () => {
+  const calculateResults = (finalAnswers2: (number | null)[]) => {
     let matches = 0;
     for (let i = 0; i < questions.length; i++) {
-      if (answers1[i] !== null && answers1[i] === answers2[i]) matches++;
+      if (answers1[i] !== null && answers1[i] === finalAnswers2[i]) matches++;
     }
     setMatchPercent(Math.round((matches / questions.length) * 100));
     setPhase('result');

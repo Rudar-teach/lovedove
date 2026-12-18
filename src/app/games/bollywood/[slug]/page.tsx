@@ -10,6 +10,7 @@ import GameArt from '@/components/games/GameArt';
 import GameArtPro, { PRO_ART_SLUGS } from '@/components/games/GameArtPro';
 import GameShell from '@/components/games/GameShell';
 import FriendPanel from '@/components/games/FriendPanel';
+import toast from 'react-hot-toast';
 
 function HeroThumb({ game }: { game: NonNullable<ReturnType<typeof getBollywoodGame>> }) {
   if (PRO_ART_SLUGS.has(game.slug)) {
@@ -110,10 +111,9 @@ export default function BollywoodGamePage() {
         gameSlug={game.slug}
         open={friendPanelOpen}
         onPlayFriend={(f) => {
-          alert(
-            `You chose ${f.name} for ${game.name}!\n\n` +
-            'In pass-and-play mode: Player 1 picks, then Player 2 picks. ' +
-            'For quiz games, both answers reveal only after both finish.'
+          toast.success(
+            `You chose ${f.name} for ${game.name}! In pass-and-play mode: Player 1 picks, then Player 2 picks. For quiz games, both answers reveal only after both finish.`,
+            { duration: 6000 }
           );
           setFriendPanelOpen(false);
         }}

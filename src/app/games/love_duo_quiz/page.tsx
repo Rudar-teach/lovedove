@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Play, Heart, Sparkles, Check, X, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
@@ -79,12 +79,36 @@ const QUESTIONS: DuoQuestion[] = [
 
 type Phase = 'idle' | 'playing' | 'reveal' | 'done';
 
+/**
+ * Cross-tab partner sync (same device): open this page in a second tab,
+ * switch it to "I'm the partner", and pick a heart there — the choice is
+ * written to localStorage and delivered to the player tab via storage
+ * events. The stored value is `"<questionIndex>:<choice>"` so a late or
+ * early write only applies to the question it belongs to. With no partner
+ * tab around, `reveal` falls back to a simulated partner.
+ */
+const PARTNER_KEY = 'love-duo-partner-choice';
+
 export default function LoveDuoQuizPage() {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>('idle');
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<number | null>(null);
   const [partnerChoice, setPartnerChoice] = useState<number | null>(null);
+  const [partnerMode, setPartnerMode] = useState(false);
+  const [partnerPicked, setPartnerPicked] = useState<number | null>(null);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== PARTNER_KEY || e.newValue === null) return;
+      const [idx, ch] = e.newValue.split(':');
+      const numIdx = Number(idx);
+      const numCh = Number(ch);
+      if (numIdx === index && (numCh === 0 || numCh === 1 || numCh === 2)) setPartnerChoice(numCh);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [index]);
   const [chemistry, setChemistry] = useState(0);
   const [matches, setMatches] = useState(0);
   const [celebrated, setCelebrated] = useState(false);
@@ -96,6 +120,9 @@ export default function LoveDuoQuizPage() {
     setChemistry(0);
     setMatches(0);
     setCelebrated(false);
+    setPartnerChoice(null);
+    setPartnerPicked(null);
+    try { localStorage.removeItem(PARTNER_KEY); } catch { /* ignore */ }
     setPhase('playing');
   };
 
@@ -103,11 +130,14 @@ export default function LoveDuoQuizPage() {
     // Solo play (no partner across devices): the partner picks the chemistry
     // answer 70% of the time — the meter still tells the story.
     const effectivePartner =
-      partnerChoice !== null
-        ? partnerChoice
-        : Math.random() < 0.7 ? q.chemistry : [0, 1, 2].filter((o) => o !== q.chemistry)[Math.floor(Math.random() * 2)];
+      partnerMode && partnerPicked !== null
+        ? partnerPicked
+        : partnerChoice !== null
+          ? partnerChoice
+          : Math.random() < 0.7 ? q.chemistry : [0, 1, 2].filter((o) => o !== q.chemistry)[Math.floor(Math.random() * 2)];
     const isMatch = choice === effectivePartner;
     const gained = isMatch ? (choice === q.chemistry ? 2 : 1) : 0;
+    setPartnerPicked(effectivePartner);
     setChemistry((c) => c + gained);
     if (isMatch) setMatches((m) => m + 1);
     setPhase('reveal');
@@ -116,6 +146,8 @@ export default function LoveDuoQuizPage() {
 
   const next = () => {
     setChoice(null);
+    setPartnerChoice(null);
+    setPartnerPicked(null);
     if (index + 1 >= QUESTIONS.length) {
       setPhase('done');
       if (!celebrated) {
@@ -200,14 +232,21 @@ export default function LoveDuoQuizPage() {
 
               <div className="grid gap-4">
                 {q.options.map((opt, i) => {
-                  const isPicked = choice === i;
-                  const isMatch = phase === 'reveal' && isPicked && partnerChoice === i;
+                  const isPicked = partnerMode ? partnerPicked === i : choice === i;
+                  const isMatch = phase === 'reveal' && isPicked && partnerPicked === i;
                   const isChem = phase === 'reveal' && i === q.chemistry;
                   return (
                     <button
                       key={i}
                       disabled={phase === 'reveal'}
-                      onClick={() => setChoice(i)}
+                      onClick={() => {
+                        if (partnerMode) {
+                          setPartnerPicked(i);
+                          try { localStorage.setItem(PARTNER_KEY, `${index}:${i}`); } catch { /* ignore */ }
+                        } else {
+                          setChoice(i);
+                        }
+                      }}
                       className={`relative text-left rounded-2xl p-5 text-lg font-semibold transition-all border-2 ${
                         isPicked
                           ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white border-pink-500 shadow-lg scale-[1.02]'
@@ -234,10 +273,23 @@ export default function LoveDuoQuizPage() {
                 })}
               </div>
 
+              <div className="mt-6 flex items-center justify-center gap-2">
+                <button
+                  onClick={() => setPartnerMode((m) => !m)}
+                  className={`px-4 py-2 rounded-full text-xs font-bold transition ${
+                    partnerMode
+                      ? 'bg-purple-100 text-purple-700'
+                      : 'bg-white/80 text-gray-500 hover:bg-white'
+                  }`}
+                >
+                  {partnerMode ? "I'm the partner — my taps are their heart" : "I'm the player"}
+                </button>
+              </div>
+
               {phase === 'playing' ? (
                 <button
                   onClick={reveal}
-                  disabled={choice === null}
+                  disabled={partnerMode ? partnerPicked === null : choice === null}
                   className="mt-6 w-full py-4 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold text-lg disabled:opacity-40 transition-all"
                 >
                   Reveal our hearts
@@ -246,10 +298,10 @@ export default function LoveDuoQuizPage() {
                 <div className="mt-6">
                   <div
                     className={`text-center text-lg font-bold mb-4 ${
-                      choice === partnerChoice ? 'text-green-600' : 'text-gray-500'
+                      choice === partnerPicked ? 'text-green-600' : 'text-gray-500'
                     }`}
                   >
-                    {choice === partnerChoice ? (
+                    {choice === partnerPicked ? (
                       choice === q.chemistry
                         ? '💞 Hearts matched — chemistry +2!'
                         : '💗 Hearts matched — +1'

@@ -7,7 +7,7 @@ export interface StaticGame {
   slug: string;
   name: string;
   description: string;
-  category: 'puzzle' | 'strategy' | 'action' | 'quiz' | 'romantic' | 'multiplayer' | 'creative';
+  category: 'puzzle' | 'strategy' | 'action' | 'quiz' | 'romantic' | 'multiplayer' | 'creative' | 'funny';
   emoji: string;
   difficulty: 'easy' | 'medium' | 'hard';
   min_players: number;
@@ -52,6 +52,7 @@ export const STATIC_GAMES: StaticGame[] = [
   { id: 's-bfrules', slug: 'boyfriend_rules', name: 'Boyfriend Rules', description: 'Fun rules game for couples.', category: 'multiplayer', emoji: '👨', difficulty: 'easy', min_players: 2, max_players: 4, is_featured: false, play_count: 380, route_path: '/games/boyfriend_rules' },
   { id: 's-kissing', slug: 'kissinggame', name: 'Kissing Spinner', description: 'Spin the wheel for a romantic dare.', category: 'multiplayer', emoji: '💋', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 350, route_path: '/games/kissinggame' },
   { id: 's-loveemoji2', slug: 'love_emoji2', name: 'Love Emoji 2', description: 'Emoji guessing fun for groups.', category: 'multiplayer', emoji: '😂', difficulty: 'easy', min_players: 2, max_players: 6, is_featured: false, play_count: 290, route_path: '/games/love_emoji2' },
+  { id: 's-loveqna', slug: 'love_qna', name: 'Love Q&A', description: 'Answer spicy & sweet questions about your partner.', category: 'multiplayer', emoji: '💬', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 180, route_path: '/games/love_qna' },
   { id: 's-couplephoto', slug: 'couple_photo', name: 'Couple Photo', description: 'Photo challenge for couples.', category: 'multiplayer', emoji: '📷', difficulty: 'easy', min_players: 2, max_players: 4, is_featured: false, play_count: 260, route_path: '/games/couple_photo' },
 
   // ── Quiz ───────────────────────────────────────────────────────────
@@ -91,6 +92,34 @@ export const STATIC_GAMES: StaticGame[] = [
   // ── Extra ──────────────────────────────────────────────────────────
   { id: 's-wyr2', slug: 'romantic_would_you_rather2', name: 'Romantic Would You Rather', description: 'More spicy questions for two.', category: 'quiz', emoji: '💭', difficulty: 'easy', min_players: 2, max_players: 4, is_featured: false, play_count: 470, route_path: '/games/romantic_would_you_rather2' },
   { id: 's-lovequotes', slug: 'love_quotes', name: 'Love Quotes', description: 'Guess the quote that speaks love.', category: 'quiz', emoji: '💝', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 160, route_path: '/games/love_quotes' },
+
+  // ── New couple games ───────────────────────────────────────────────
+  { id: 's-memorylove', slug: 'memorylove', name: 'Memory Hearts', description: 'Flip hearts in turn and match all 8 pairs — fewest moves wins.', category: 'puzzle', emoji: '💗', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: true, play_count: 0, route_path: '/games/memorylove' },
+  { id: 's-heartduel', slug: 'heartduel', name: 'Heart Duel', description: '5 secret dilemmas answered back-to-back, revealed together — see how in sync you are.', category: 'romantic', emoji: '⚔️', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/heartduel' },
+  { id: 's-lovespin', slug: 'lovespin', name: 'Love Wheel', description: 'Spin the wheel of sweet challenges and take them on together.', category: 'romantic', emoji: '🎡', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/lovespin' },
+  { id: 's-couplerelay', slug: 'couplerelay', name: 'Couple Relay Race', description: 'Type love-phrase halves in relay — you and your partner, against the clock.', category: 'action', emoji: '⌨️', difficulty: 'medium', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/couplerelay' },
+  { id: 's-whichdiff', slug: 'whichdifferent', name: 'Odd One Out', description: 'One icon is hiding among identical ones — alternate turns to spot it fastest.', category: 'puzzle', emoji: '👀', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/whichdifferent' },
+  { id: 's-emojicharades', slug: 'emojicharades', name: 'Emoji Charades', description: 'Decode the love word from its emoji hints before your partner does.', category: 'quiz', emoji: '🎭', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/emojicharades' },
+
+  // ── Funny couple games ─────────────────────────────────────────────
+  { id: 's-connectfour', slug: 'connectfour', name: 'Four in a Row', description: 'Connect four first while blocking your partner.', category: 'funny', emoji: '🔴', difficulty: 'medium', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/connectfour' },
+  { id: 's-snatchfries', slug: 'snatchfries', name: 'Snatch the Fries', description: 'Grab the real fries, ignore the fakes — 30 seconds of friendly chaos.', category: 'funny', emoji: '🍟', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/snatchfries' },
+  { id: 's-wordspill', slug: 'wordspill', name: 'Word Spill', description: 'Type a word with the syllable before the coffee spills.', category: 'funny', emoji: '☕', difficulty: 'medium', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/wordspill' },
+  { id: 's-hoopbattle', slug: 'hoopbattle', name: 'Hoop Battle', description: 'Out-shoot your partner before the clock runs out.', category: 'funny', emoji: '🏀', difficulty: 'medium', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/hoopbattle' },
+  { id: 's-yeetmoth', slug: 'yeetmoth', name: 'Yeet the Moth', description: 'Flick the moth back before it reaches your partner.', category: 'funny', emoji: '🦋', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/yeetmoth' },
+  { id: 's-chipsgolf', slug: 'chipsgolf', name: 'Chips Golf', description: 'Sink the chip in fewer strokes. Bragging rights included.', category: 'funny', emoji: '🥔', difficulty: 'medium', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/chipsgolf' },
+  { id: 's-spotdiff', slug: 'spotdiff', name: 'Spot the Difference', description: 'Find all 7 differences in the cozy scene first.', category: 'funny', emoji: '🔍', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: true, play_count: 0, route_path: '/games/spotdiff' },
+  { id: 's-minisudoku', slug: 'minisudoku', name: 'Mini Sudoku', description: 'Beat your partner to a valid 6x6 grid.', category: 'funny', emoji: '🔢', difficulty: 'medium', min_players: 2, max_players: 2, is_featured: true, play_count: 0, route_path: '/games/minisudoku' },
+  { id: 's-cuppydoku', slug: 'cuppydoku', name: 'Cuppydoku', description: 'One cupcake per row, column and region. No cuddling allowed.', category: 'funny', emoji: '🧁', difficulty: 'hard', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/cuppydoku' },
+  { id: 's-wordduel', slug: 'wordduel', name: 'Word Duel', description: 'Same secret word, colored clues — first to solve wins.', category: 'funny', emoji: '⚔️', difficulty: 'medium', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/wordduel' },
+  { id: 's-wordweave', slug: 'wordweave', name: 'Word Weave', description: 'Weave a letter path to spell the word.', category: 'funny', emoji: '🧵', difficulty: 'medium', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/wordweave' },
+  { id: 's-dontfry', slug: 'dontfry', name: "Don't Fry the Doves", description: 'Co-op hop across the hot floor without frying either dove.', category: 'funny', emoji: '🕊️', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/dontfry' },
+  { id: 's-duckdash', slug: 'duckdash', name: 'Duckling Dash', description: 'Dodge the stream, reach the nest faster than your partner.', category: 'funny', emoji: '🦆', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/duckdash' },
+
+  // ── New relay & reveal games ───────────────────────────────────────
+  { id: 's-volleyball', slug: 'volleyball', name: 'Love Volley', description: 'A heart-ball volleys over the net — out-reflex your partner to five points.', category: 'funny', emoji: '🏐', difficulty: 'medium', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/volleyball' },
+  { id: 's-seventythree', slug: 'seventythree', name: '73 of Us', description: '73 statements about you two, secret reactions, big reveal — find your in-sync %.', category: 'romantic', emoji: '💞', difficulty: 'easy', min_players: 2, max_players: 2, is_featured: true, play_count: 0, route_path: '/games/seventythree' },
+  { id: 's-loveyouknot', slug: 'loveyouknot', name: 'Love Knot', description: 'Co-op relay: alternate turns untangling a string of rotatable loops, three knots deep.', category: 'funny', emoji: '🪢', difficulty: 'medium', min_players: 2, max_players: 2, is_featured: false, play_count: 0, route_path: '/games/loveyouknot' },
 ];
 
 export default STATIC_GAMES;

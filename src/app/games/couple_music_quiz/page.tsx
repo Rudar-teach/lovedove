@@ -63,12 +63,21 @@ export default function CoupleMusicQuizPage() {
     setState('playing');
   }, []);
 
+  const handleSelect = (idx: number) => {
+    if (selected !== null || showResult) return;
+    if (!questions[currentQ]) return;
+    setSelected(idx);
+    setShowResult(true);
+    if (idx === questions[currentQ].answer) setScore((s) => s + 10);
+    setAnswers((a) => [...a, idx === questions[currentQ].answer]);
+  };
+
   useEffect(() => {
-    if (state !== 'playing' || selected === null || !showResult) return;
+    if (state !== 'playing' || selected === null || !showResult || !questions[currentQ]) return;
     if (currentQ >= questions.length - 1) {
       setTimeout(() => {
         setState('finished');
-        const finalScore = score + (selected === questions[currentQ].answer ? 10 : 0);
+        const finalScore = score;
         if (finalScore > best) {
           setBest(finalScore);
           localStorage.setItem('musicquiz_best', String(finalScore));
@@ -99,16 +108,16 @@ export default function CoupleMusicQuizPage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white/10 backdrop-blur-lg rounded-3xl p-6 shadow-2xl"
+            className="bg-white rounded-3xl p-6 shadow-2xl border border-pink-100"
           >
             <div className="flex justify-between items-center mb-4">
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Score</div>
-                <div className="text-xl font-bold text-white">{score}</div>
+                <div className="text-xl font-bold text-gray-900">{score}</div>
               </div>
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Question</div>
-                <div className="text-xl font-bold text-white">{questions.length > 0 ? `${currentQ + 1}/${questions.length}` : '-'}</div>
+                <div className="text-xl font-bold text-gray-900">{questions.length > 0 ? `${currentQ + 1}/${questions.length}` : '-'}</div>
               </div>
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Best</div>
@@ -123,7 +132,7 @@ export default function CoupleMusicQuizPage() {
                 className="text-center"
               >
                 <Music className="text-purple-400 mx-auto mb-4" size={48} />
-                <p className="text-pink-700 text-lg mb-2">Romantic Music Quiz</p>
+                <p className="text-gray-900 text-lg mb-2">Romantic Music Quiz</p>
                 <p className="text-pink-700/60 text-sm mb-4">Test your knowledge of love songs!</p>
                 <button
                   onClick={startGame}
@@ -141,34 +150,28 @@ export default function CoupleMusicQuizPage() {
                 animate={{ opacity: 1, x: 0 }}
                 className="space-y-4"
               >
-                <div className="bg-black/30 rounded-xl p-4">
+                <div className="bg-rose-50 border border-rose-100 rounded-xl p-4">
                   <p className="text-purple-600 text-xs uppercase mb-1">Artist: {questions[currentQ].artist}</p>
-                  <h3 className="text-xl font-bold text-white">{questions[currentQ].q}</h3>
+                  <h3 className="text-xl font-bold text-gray-900">{questions[currentQ].q}</h3>
                 </div>
 
                 <div className="space-y-2">
                   {questions[currentQ].options.map((opt, idx) => {
-                    let bg = 'bg-white/10 hover:bg-white/20';
+                    let bg = 'bg-rose-50 hover:bg-rose-100 border-2 border-rose-100';
                     if (showResult) {
-                      if (idx === questions[currentQ].answer) bg = 'bg-green-500/30 border border-green-400';
-                      else if (idx === selected && idx !== questions[currentQ].answer) bg = 'bg-red-500/30 border border-red-400';
-                      else bg = 'bg-white/5 opacity-50';
+                      if (idx === questions[currentQ].answer) bg = 'bg-green-50 border-2 border-green-400';
+                      else if (idx === selected && idx !== questions[currentQ].answer) bg = 'bg-red-50 border-2 border-red-400';
+                      else bg = 'bg-gray-50 border-2 border-gray-100 opacity-60';
                     }
                     return (
                       <button
                         key={idx}
-                        onClick={() => {
-                          if (selected !== null) return;
-                          setSelected(idx);
-                          setShowResult(true);
-                          if (idx === questions[currentQ].answer) setScore((s) => s + 10);
-                          setAnswers((a) => [...a, idx === questions[currentQ].answer]);
-                        }}
-                        disabled={selected !== null}
-                        className={`w-full p-4 rounded-xl text-left text-white font-medium transition-all ${bg}`}
+                        onClick={() => handleSelect(idx)}
+                        disabled={selected !== null || showResult}
+                        className={`w-full p-4 rounded-xl text-left text-gray-800 font-medium transition-all ${bg}`}
                       >
                         <div className="flex items-center gap-3">
-                          <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-sm font-bold">
+                          <span className="w-8 h-8 rounded-full bg-pink-100 text-pink-700 flex items-center justify-center text-sm font-bold">
                             {String.fromCharCode(65 + idx)}
                           </span>
                           <span>{opt}</span>

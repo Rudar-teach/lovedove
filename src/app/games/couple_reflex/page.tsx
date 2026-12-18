@@ -1,11 +1,11 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Heart, Play, RotateCcw, Sparkles, Trophy, Zap } from 'lucide-react';
 import Link from 'next/link';
 
 export default function CoupleReflexPage() {
-  const [state, setState] = useState<'idle' | 'countdown' | 'playing' | 'finished'>('idle');
+  const [state, setState] = useState<'idle' | 'countdown' | 'playing' | 'result' | 'finished'>('idle');
   const [round, setRound] = useState(0);
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(0);
@@ -19,15 +19,20 @@ export default function CoupleReflexPage() {
     if (b) setBest(Number(b));
   }, []);
 
-  const startRound = useCallback(() => {
+  const genRef = useRef(0);
+  const pendingRef = useRef(0);
+
+  const startRound = useCallback((gen: number) => {
+    if (pendingRef.current) { clearTimeout(pendingRef.current); pendingRef.current = 0; }
     setState('countdown');
     setResult(null);
     setCountdown('Get Ready...');
 
     setTimeout(() => {
+      if (genRef.current !== gen) return;
       setCountdown('Wait for 💕!');
       setTimeout(() => {
-        const delay = 1500 + Math.random() * 3000;
+        if (genRef.current !== gen) return;
         setState('playing');
         setWaitStart(performance.now());
         setCountdown('💕');
@@ -36,36 +41,68 @@ export default function CoupleReflexPage() {
   }, []);
 
   const startGame = useCallback(() => {
+    const g = ++genRef.current;
     setRound(0);
     setScore(0);
     setTimes([]);
-    startRound();
+    startRound(g);
   }, [startRound]);
 
+  const advanceAfter = useCallback((msg: string, nextRound: number, nextScore: number) => {
+    setResult(msg);
+    setState('result');
+    const g = genRef.current;
+    pendingRef.current = window.setTimeout(() => {
+      pendingRef.current = 0;
+      if (genRef.current !== g) return;
+      if (nextRound >= 5) {
+        setState('finished');
+        if (nextScore > best) {
+          setBest(nextScore);
+          localStorage.setItem('couplereflex_best', String(nextScore));
+        }
+      } else {
+        startRound(g);
+      }
+    }, 900);
+  }, [best, startRound]);
+
   const handleClick = useCallback(() => {
+    if (state === 'idle') {
+      startGame();
+      return;
+    }
+
     if (state === 'countdown') {
-      setResult('Too soon! Wait for the heart.');
-      setTimeout(() => {
-        setRound((r) => r + 1);
-        if (round >= 4) {
+      const g = ++genRef.current;
+      const next = round + 1;
+      pendingRef.current = window.setTimeout(() => {
+        pendingRef.current = 0;
+        if (genRef.current !== g) return;
+        setRound(next);
+        if (next >= 5) {
           setState('finished');
-          const finalScore = score;
-          if (finalScore > best) {
-            setBest(finalScore);
-            localStorage.setItem('couplereflex_best', String(finalScore));
+          if (score > best) {
+            setBest(score);
+            localStorage.setItem('couplereflex_best', String(score));
           }
         } else {
-          startRound();
+          startRound(g);
         }
       }, 1500);
-    } else if (state === 'playing') {
-      const reaction = performance.now() - waitStart;
-      setTimes((t) => [...t, reaction]);
-      setScore((s) => s + Math.max(10, 100 - Math.floor(reaction)));
-      setResult(`Reaction: ${Math.floor(reaction)}ms`);
-      setState('idle');
+      setResult('Too soon! Wait for the heart.');
+      return;
     }
-  }, [state, waitStart, round, score, best, startRound]);
+
+    if (state === 'playing') {
+      const reaction = performance.now() - waitStart;
+      const nextScore = score + Math.max(10, 100 - Math.floor(reaction));
+      setTimes((t) => [...t, reaction]);
+      setScore(nextScore);
+      setRound(round + 1);
+      advanceAfter(`Reaction: ${Math.floor(reaction)}ms`, round + 1, nextScore);
+    }
+  }, [state, waitStart, round, score, best, startGame, startRound, advanceAfter]);
 
   return (
       <div className="min-h-screen p-4 md:p-8 flex flex-col items-center">
@@ -83,16 +120,16 @@ export default function CoupleReflexPage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white/10 backdrop-blur-lg rounded-3xl p-6 shadow-2xl"
+            className="bg-white rounded-3xl p-6 shadow-2xl border border-pink-100"
           >
             <div className="flex justify-between items-center mb-4">
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Score</div>
-                <div className="text-xl font-bold text-white">{score}</div>
+                <div className="text-xl font-bold text-gray-900">{score}</div>
               </div>
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Round</div>
-                <div className="text-xl font-bold text-white">{Math.min(round + 1, 5)}/5</div>
+                <div className="text-xl font-bold text-gray-900">{Math.min(round + 1, 5)}/5</div>
               </div>
               <div>
                 <div className="text-pink-700/60 text-xs uppercase">Best</div>
@@ -104,7 +141,7 @@ export default function CoupleReflexPage() {
             {times.length > 0 && (
               <div className="flex gap-2 mb-3 overflow-x-auto pb-2">
                 {times.map((t, i) => (
-                  <div key={i} className="flex-shrink-0 bg-white/10 rounded-lg px-3 py-1 text-sm">
+                  <div key={i} className="flex-shrink-0 bg-rose-50 border border-rose-100 rounded-lg px-3 py-1 text-sm">
                     <span className="text-pink-700/60">R{i + 1}:</span> <span className="text-pink-600">{Math.floor(t)}ms</span>
                   </div>
                 ))}
@@ -118,7 +155,9 @@ export default function CoupleReflexPage() {
                     ? '#ec4899'
                     : state === 'countdown'
                     ? '#7c3aed'
-                    : 'rgba(255,255,255,0.05)',
+                    : state === 'result'
+                    ? '#fce7f3'
+                    : '#fdf2f8',
               }}
               onClick={handleClick}
               className="relative rounded-2xl flex flex-col items-center justify-center cursor-pointer select-none"
@@ -134,7 +173,7 @@ export default function CoupleReflexPage() {
               <motion.p
                 animate={{ scale: state === 'countdown' ? [1, 1.1, 1] : 1 }}
                 transition={{ duration: 0.8, repeat: Infinity }}
-                className="text-2xl font-bold text-white mt-4"
+                className={`text-2xl font-bold mt-4 ${state === 'countdown' || state === 'playing' ? 'text-white' : 'text-gray-700'}`}
               >
                 {countdown || (state === 'idle' ? 'Click to Start' : '')}
               </motion.p>
@@ -150,7 +189,7 @@ export default function CoupleReflexPage() {
               )}
 
               {state === 'idle' && round === 0 && (
-                <p className="text-white/40 text-sm mt-2">Click when you see the heart!</p>
+                <p className="text-gray-400 text-sm mt-2">Click when you see the heart!</p>
               )}
             </motion.div>
 

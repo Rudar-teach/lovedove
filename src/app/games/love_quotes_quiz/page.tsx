@@ -44,18 +44,24 @@ export default function LoveQuotesQuiz() {
   const [score, setScore] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [questions, setQuestions] = useState<Quote[]>([]);
+  const [options, setOptions] = useState<string[]>([]);
 
   useEffect(() => {
     setQuestions([...QUOTES].sort(() => Math.random() - 0.5));
   }, []);
 
-  const getShuffledOptions = (answer: string): string[] => {
+  // Stable per-question options: shuffle once per question so the answer
+  // buttons don't re-order on re-render (or during the 600ms feedback).
+  useEffect(() => {
+    if (!questions[current]) return;
+    const answer = questions[current].a;
     const others = ALL_OPTIONS.filter(o => o !== answer);
-    const shuffled = others.sort(() => Math.random() - 0.5).slice(0, 3);
-    return [...shuffled, answer].sort(() => Math.random() - 0.5);
-  };
+    const shuffled = [...others].sort(() => Math.random() - 0.5).slice(0, 3);
+    setOptions([...shuffled, answer].sort(() => Math.random() - 0.5));
+  }, [current, questions]);
 
   const handleAnswer = (idx: number, option: string) => {
+    if (selected !== null) return;
     setSelected(idx);
     setTimeout(() => {
       if (option === questions[current]?.a) {
@@ -75,6 +81,7 @@ export default function LoveQuotesQuiz() {
     setCurrent(0);
     setScore(0);
     setSelected(null);
+    setOptions([]);
     setQuestions([...QUOTES].sort(() => Math.random() - 0.5));
   };
 
@@ -115,7 +122,7 @@ export default function LoveQuotesQuiz() {
             </motion.div>
           )}
 
-          {gameState !== 'idle' && questions[current] && (
+          {gameState === 'playing' && questions[current] && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <p className="text-center text-sm font-medium text-gray-600 mb-4">
                 Q {current + 1}/{questions.length} • Score: {score}
@@ -126,7 +133,7 @@ export default function LoveQuotesQuiz() {
                 </p>
               </div>
               <div className="space-y-3">
-                {getShuffledOptions(questions[current].a).map((opt, i) => (
+                {options.map((opt, i) => (
                   <button
                     key={i}
                     onClick={() => handleAnswer(i, opt)}

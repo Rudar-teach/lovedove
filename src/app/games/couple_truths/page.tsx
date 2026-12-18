@@ -55,7 +55,6 @@ export default function CoupleTruthsPage() {
       setInput('');
     } else {
       setP2Answers(a => [...a, input.trim()]);
-      setP2Answers(a2 => [...a2, input.trim()]);
       setInput('');
       if (currentIdx + 1 < questions.length) {
         setCurrentIdx(i => i + 1);

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import { motion } from 'framer-motion';
 import { ArrowLeft, Sparkles } from 'lucide-react';
@@ -19,12 +19,18 @@ export default function Couplememory2Page() {
     setCards(all.map((icon, i) => ({id:i, icon, flipped:false, matched:false})));
     setMoves(0); setMatches(0);
   };
+
+  useEffect(() => { shuffle(); }, []);
+
+  const allMatched = cards.length > 0 && cards.every(c => c.matched);
+
   const click = (i: number) => {
     if (cards[i].flipped || cards[i].matched || cards.filter(c => c.flipped).length === 2) return;
     const newCards = cards.map((card, idx) => idx === i ? {...card, flipped:true} : card);
     setCards(newCards);
     const fc = newCards.filter(c => c.flipped && !c.matched);
     if (fc.length === 2) {
+      setMoves(m => m + 1);
       setTimeout(() => {
         if (fc[0].icon === fc[1].icon) {
           setCards(c => c.map(card => fc.some(f => f.id === card.id) ? {...card, matched:true} : card));
@@ -55,6 +61,12 @@ export default function Couplememory2Page() {
         <div className="bg-white/70 backdrop-blur-xl rounded-xl px-4 py-2 shadow border border-pink-100"><p className="text-xs text-gray-500">Moves</p><p className="text-xl font-bold text-gray-800">{moves}</p></div>
         <div className="bg-white/70 backdrop-blur-xl rounded-xl px-4 py-2 shadow border border-pink-100"><p className="text-xs text-gray-500">Matches</p><p className="text-xl font-bold text-primary-600">{matches}/12</p></div>
       </div>
+      {allMatched && (
+        <div className="text-center mb-4">
+          <p className="text-2xl font-bold text-primary-600 mb-3">🎉 All pairs found in {moves} moves!</p>
+          <Button onClick={shuffle} variant="primary" className="w-full">Play Again</Button>
+        </div>
+      )}
       <TiltCard intensity={5} glowColor="rgba(236,72,153,0.1)">
         <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] shadow-xl border border-pink-100/60 p-4">
           <div className="grid grid-cols-4 gap-2">

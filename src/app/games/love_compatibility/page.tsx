@@ -36,16 +36,19 @@ export default function LoveCompatibility() {
   const [phase, setPhase] = useState<'p1' | 'p2'>('p1');
   const [currentAnswer, setCurrentAnswer] = useState<boolean | null>(null);
   const [questions, setQuestions] = useState<typeof COMPAT_QUESTIONS>([]);
+  const [locked, setLocked] = useState(false);
 
   useEffect(() => { setQuestions([...COMPAT_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 8)); }, []);
 
   const handleAnswer = (val: boolean) => {
+    if (locked) return;
+    setLocked(true);
     setCurrentAnswer(val);
     setTimeout(() => {
-      if (phase === 'p1') { setP1Answers(prev => [...prev, val]); setPhase('p2'); setCurrentAnswer(null); }
+      if (phase === 'p1') { setP1Answers(prev => [...prev, val]); setPhase('p2'); setCurrentAnswer(null); setLocked(false); }
       else {
         setP2Answers(prev => [...prev, val]);
-        if (currentIndex < questions.length - 1) { setCurrentIndex(i => i + 1); setPhase('p1'); setCurrentAnswer(null); }
+        if (currentIndex < questions.length - 1) { setCurrentIndex(i => i + 1); setPhase('p1'); setCurrentAnswer(null); setLocked(false); }
         else setGameState('finished');
       }
     }, 400);

@@ -33,8 +33,10 @@ export default function LoveQuotes() {
     if (gameState === 'playing' && timeLeft > 0) {
       const t = setTimeout(() => setTimeLeft(t => t - 1), 1000);
       return () => clearTimeout(t);
-    } else if (timeLeft === 0 && gameState === 'playing') {
-      setGameState('finished');
+    } else if (timeLeft === 0 && gameState === 'playing' && !answered) {
+      // Time's up: mark this question missed and move on instead of ending the quiz.
+      setFeedback(`Time's up! It was "${quotes[currentQ].author}" ❤️`);
+      setAnswered(true);
     }
   }, [gameState, timeLeft]);
 
@@ -42,7 +44,7 @@ export default function LoveQuotes() {
     if (answered) return;
     const correct = quotes[currentQ].author.toLowerCase();
     const userAns = answer.trim().toLowerCase();
-    if (correct.includes(userAns) || userAns.includes(correct.split(' ')[0])) {
+    if (userAns && (correct.includes(userAns) || userAns.includes(correct.split(' ')[0]))) {
       setScore(s => s + 1);
       setFeedback('Correct! 💕');
     } else {
@@ -60,6 +62,7 @@ export default function LoveQuotes() {
       setShowHint(false);
       setFeedback('');
       setAnswered(false);
+      setTimeLeft(60);
     }
   };
 

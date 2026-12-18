@@ -135,6 +135,9 @@ export default function TicTacToePage() {
               {board.map((cell, idx) => (
                 <motion.button
                   key={idx}
+                  type="button"
+                  aria-label={`Cell ${idx + 1}${cell ? `, ${cell}` : ', empty'}`}
+                  disabled={cell !== null}
                   onClick={() => select(idx)}
                   whileTap={{ scale: 0.92 }}
                   animate={{ scale: winLine.includes(idx) ? 1.06 : 1 }}
@@ -161,20 +164,20 @@ export default function TicTacToePage() {
               {winner === 'tie' ? "It's a Tie!" : `${winner === 'X' ? p1 : p2} Wins!`}
             </h2>
             {winner !== 'tie' && <Sparkles className="w-8 h-8 text-yellow-300 mx-auto mb-4" />}
-            <div className="bg-pink-100 backdrop-blur-md rounded-3xl p-8 mb-8 border border-white/20">
+            <div className="bg-pink-100 rounded-3xl p-8 mb-8 border border-pink-200 shadow-sm">
               <div className="text-6xl font-bold text-pink-600">
                 {winner === 'tie' ? '🤝' : '👑'}
               </div>
               <p className="text-pink-700/80 mt-2">{winner === 'tie' ? 'Perfectly matched!' : 'Victory!'}</p>
-              <p className="text-pink-700/80 mt-1">Score: {winner === 'X' ? score.p1 : score.p2} - {score.ties} - {winner === 'O' ? score.p2 : score.p1}</p>
+              <p className="text-pink-700/80 mt-1">{p1} {score.p1} · Ties {score.ties} · {p2} {score.p2}</p>
               <p className="mt-6 text-pink-700/80 italic">"In love as in games — two can play, but only one can win the heart."</p>
             </div>
             <div className="flex gap-4 justify-center">
-              <button onClick={resetBoard} className="px-6 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-pink-700 rounded-2xl flex items-center gap-2">
+              <button onClick={resetBoard} className="px-6 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-2xl flex items-center gap-2">
                 <RotateCcw size={18} /> Next Round
               </button>
-              <button onClick={resetAll} className="px-6 py-3 bg-white/20 text-pink-700 rounded-2xl">Reset Score</button>
-              <Link href="/games" className="px-6 py-3 bg-white/20 text-pink-700 rounded-2xl">More Games</Link>
+              <button onClick={resetAll} className="px-6 py-3 bg-white border border-pink-200 text-pink-700 rounded-2xl">Reset Score</button>
+              <Link href="/games" className="px-6 py-3 bg-white border border-pink-200 text-pink-700 rounded-2xl">More Games</Link>
             </div>
           </motion.div>
         )}

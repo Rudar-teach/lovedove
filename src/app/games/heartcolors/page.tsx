@@ -32,11 +32,21 @@ export default function HeartcolorsPage() {
                 <h2 className="text-2xl font-display font-bold text-gray-800">Color Quiz</h2>
                 <p className="text-gray-600">10 color questions</p>
               </div>
-              
+
+      {phase === 'start' && (
+        <div className="text-center space-y-4">
+          <p className="text-gray-600 text-sm">Pick the right color for each feeling. 10 points per correct answer!</p>
+          <button onClick={start} className="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-primary-500 to-rose-500 text-white font-semibold shadow-lg hover:shadow-xl transition-all">
+            Start Quiz
+          </button>
+        </div>
+      )}
+
+      {phase === 'playing' && (
       <TiltCard intensity={5} glowColor="rgba(236,72,153,0.1)">
         <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] shadow-xl border border-pink-100/60 p-6 space-y-4">
           <div className="w-full bg-white/50 rounded-full h-2 border border-pink-100"><div className="h-2 rounded-full bg-gradient-to-r from-primary-500 to-rose-500" style={{width: (((idx+1)/qs.length)*100)+'%'}}></div></div>
-          <p className="text-lg font-semibold text-gray-800 text-center">{qs[idx].q}</p>
+          <p className="text-lg font-semibold text-gray-800 text-center">Q {idx + 1} of {qs.length}: {qs[idx].q}</p>
           <div className="grid grid-cols-1 gap-3">
             {qs[idx].opts.map((opt, i) => {
               let bg = 'bg-white border-gray-200 text-gray-700 hover:border-primary-300';
@@ -46,6 +56,19 @@ export default function HeartcolorsPage() {
           </div>
         </div>
       </TiltCard>
+      )}
+
+      {phase === 'result' && (
+        <div className="text-center space-y-4">
+          <div className="text-5xl font-black gradient-text">{score}/{qs.length * 10}</div>
+          <p className="text-lg font-semibold text-gray-800">
+            {score >= qs.length * 7 ? "You're a color expert! 🏆" : score >= qs.length * 4 ? "Nice instincts! 💖" : "Coloring up in progress! 🎨"}
+          </p>
+          <button onClick={start} className="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-primary-500 to-rose-500 text-white font-semibold shadow-lg hover:shadow-xl transition-all">
+            Play Again
+          </button>
+        </div>
+      )}
             </div>
           </TiltCard>
         </div>

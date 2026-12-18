@@ -60,46 +60,57 @@ export default function LoveWordScramblePage() {
   const intervalRef = useRef<any>(null);
 
   const startGame = () => {
-    let available = difficulty === 'easy' ? WORDS.filter(w => w.difficulty === 1) : difficulty === 'medium' ? WORDS.filter(w => w.difficulty <= 2) : [...WORDS];
-    const shuffled = available.sort(() => Math.random() - 0.5).slice(0, maxRounds);
-    setPool(shuffled); setScore(0); setRounds(0); setSkips(0); setHintsLeft(difficulty === 'easy' ? 3 : 2); setAnswer('');
+    // Easy has only 3 difficulty-1 words, so all difficulties draw from the
+    // full 15-word pool and are capped at maxRounds — otherwise the easy
+    // mode could only offer 3 rounds instead of 10.
+    const available = [...WORDS];
+    const shuffled = available.sort(() => Math.random() - 0.5);
+    const rounds = Math.min(maxRounds, shuffled.length);
+    const pool: Word[] = shuffled.slice(0, rounds);
+    setPool(pool); setScore(0); setRounds(0); setSkips(0); setHintsLeft(difficulty === 'easy' ? 3 : 2); setAnswer('');
     setTimer(timeLimit); setTimerOn(false);
-    nextWord(shuffled);
+    nextWord(pool);
     setPhase('playing');
   };
 
   const nextWord = (p: Word[]) => {
     const remaining = p.filter(w => w !== current);
-    if (remaining.length === 0) { if (intervalRef.current) clearInterval(intervalRef.current); setPhase('finished'); return; }
+    if (remaining.length === 0) { setTimerOn(false); setPhase('finished'); return; }
     const next = remaining[0];
     setCurrent(next);
     setScrambled(scramble(next.original));
     setAnswer('');
     setFeedback('');
-    setTimer(timeLimit); setTimerOn(false);
+    setTimer(timeLimit); setTimerOn(true);
   };
 
   const nextRound = () => {
+    if (rounds + 1 >= pool.length) { setTimerOn(false); setPhase('finished'); return; }
     setRounds(r => r + 1);
     nextWord(pool);
   };
 
+  // Round countdown: ticks while a round is live. Hitting 0 auto-skips via
+  // the effect below, never from inside a state updater.
   useEffect(() => {
     if (!timerOn || timer <= 0) return;
-    const t = setInterval(() => { setTimer(t => { if (t <= 1) { clearInterval(t); handleSkip(); return 0; } return t - 1; }); }, 1000);
+    const t = setInterval(() => { setTimer(x => Math.max(0, x - 1)); }, 1000);
     intervalRef.current = t;
     return () => clearInterval(t);
   }, [timerOn, timer]);
 
-  useEffect(() => { if (current && phase === 'playing') setTimer(timeLimit); }, [current?.original]);
+  useEffect(() => {
+    if (timerOn && phase === 'playing' && timer === 0) handleSkip();
+  }, [timer, timerOn, phase]);
 
   const handleSubmit = () => {
-    if (!current) return;
+    if (!current || feedback === 'correct') return;
     const correct = answer.trim().toUpperCase() === current.original;
     if (correct) {
       const bonus = timer > 10 ? 10 : 0;
       setScore(s => s + current.points + bonus);
       setFeedback('correct');
+      setTimerOn(false); // hold the round while the result shows
       setTimeout(nextRound, 1000);
     } else {
       setFeedback('wrong');
@@ -124,11 +135,9 @@ export default function LoveWordScramblePage() {
   };
 
   const handleSkip = () => {
+    if (feedback === 'correct') return;
     setSkips(s => s + 1);
-    setRounds(r => r + 1);
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    if (rounds + 1 >= maxRounds) { setPhase('finished'); return; }
-    nextWord(pool);
+    nextRound();
   };
 
   return (

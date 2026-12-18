@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Heart, Play, RotateCcw, Sparkles, Trophy } from 'lucide-react';
 import Link from 'next/link';
@@ -36,6 +36,7 @@ export default function LoveHangmanPage() {
   const [timeLeft, setTimeLeft] = useState(120);
   const [round, setRound] = useState(0);
   const [best, setBest] = useState(0);
+  const wordResolved = useRef(false);
   const maxWrong = 7;
 
   useEffect(() => {
@@ -51,6 +52,7 @@ export default function LoveHangmanPage() {
     setTimeLeft(120);
     const word = WORDS[Math.floor(Math.random() * WORDS.length)];
     setCurrentWord(word);
+    wordResolved.current = false;
     setState('playing');
   }, []);
 
@@ -59,6 +61,7 @@ export default function LoveHangmanPage() {
     setCurrentWord(word);
     setGuessed([]);
     setWrong(0);
+    wordResolved.current = false;
     setRound((r) => r + 1);
   }, []);
 
@@ -77,9 +80,10 @@ export default function LoveHangmanPage() {
   }, [timeLeft, state, score, best]);
 
   useEffect(() => {
-    if (state !== 'playing' || !currentWord) return;
+    if (state !== 'playing' || !currentWord || wordResolved.current) return;
     const letters = currentWord.word.split('');
     if (letters.every((l) => guessed.includes(l))) {
+      wordResolved.current = true;
       setScore((s) => s + Math.max(10, 50 - wrong * 5));
       setTimeout(() => {
         nextWord();

@@ -38,6 +38,7 @@ export default function DrawingChallengePage() {
   const [grid, setGrid] = useState<number[][]>(COORD_ROWS.map((r) => r.map(() => 0)));
   const [color, setColor] = useState(1);
   const [score, setScore] = useState(0);
+  const [scored, setScored] = useState(false);
 
   const start = () => {
     const cat = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
@@ -47,6 +48,7 @@ export default function DrawingChallengePage() {
     setGrid(COORD_ROWS.map((r) => r.map(() => 0)));
     setColor(1);
     setScore(0);
+    setScored(false);
     setState('picking');
   };
 
@@ -58,6 +60,7 @@ export default function DrawingChallengePage() {
         setRoundIndex((r) => r + 1);
         setTimeLeft(ROUND_TIME);
         setGrid(COORD_ROWS.map((r) => r.map(() => 0)));
+        setScored(false);
       }
       return;
     }
@@ -72,7 +75,19 @@ export default function DrawingChallengePage() {
   };
 
   const scoreRound = () => {
+    if (scored || !category) return;
+    setScored(true);
     setScore((s) => s + 30 + timeLeft * 2);
+    const idx = roundIndex;
+    const cat = category;
+    if (idx + 1 >= cat.prompts.length) {
+      setState('finished');
+      return;
+    }
+    setRoundIndex(idx + 1);
+    setTimeLeft(ROUND_TIME);
+    setGrid(COORD_ROWS.map((r) => r.map(() => 0)));
+    setScored(false);
   };
 
   return (
@@ -97,7 +112,7 @@ export default function DrawingChallengePage() {
             <h2 className="text-3xl font-bold text-pink-700 mb-2">Category: {category.emoji} {category.name}</h2>
             <div className="space-y-2">
               {category.prompts.map((p, i) => (
-                <button key={i} onClick={() => { setRoundIndex(i); setTimeLeft(ROUND_TIME); setState('playing'); }} className="block w-full bg-white/10 hover:bg-white/20 border border-white/20 rounded-2xl p-4 text-pink-700 text-left">
+                <button key={i} onClick={() => { setRoundIndex(i); setTimeLeft(ROUND_TIME); setScored(false); setState('playing'); }} className="block w-full bg-white border border-pink-200 hover:bg-pink-50 rounded-2xl p-4 text-pink-700 text-left shadow-sm">
                   <span className="text-lg">🎨 {p}</span>
                 </button>
               ))}
@@ -107,17 +122,17 @@ export default function DrawingChallengePage() {
 
         {state === 'playing' && category && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto">
-            <div className="flex justify-between items-center mb-4 text-white">
-              <span className="bg-white/10 px-4 py-2 rounded-full">Round {roundIndex + 1}/{category.prompts.length}</span>
-              <span className="bg-white/10 px-4 py-2 rounded-full">Score: {score}</span>
+            <div className="flex justify-between items-center mb-4">
+              <span className="bg-white border border-pink-200 text-pink-700 px-4 py-2 rounded-full">Round {roundIndex + 1}/{category.prompts.length}</span>
+              <span className="bg-white border border-pink-200 text-pink-700 px-4 py-2 rounded-full">Score: {score}</span>
             </div>
             <div className="text-center mb-4">
-              <p className="text-xl font-bold text-white">{category.prompts[roundIndex]}</p>
-              <p className="text-5xl font-bold text-green-300">{timeLeft}s</p>
+              <p className="text-xl font-bold text-gray-800">{category.prompts[roundIndex]}</p>
+              <p className="text-5xl font-bold text-emerald-600">{timeLeft}s</p>
             </div>
-            <div className="flex justify-center gap-1 mb-4 bg-white/10 p-2 rounded-2xl max-w-fit mx-auto">
+            <div className="flex justify-center gap-1 mb-4 bg-white border border-pink-200 p-2 rounded-2xl max-w-fit mx-auto shadow-sm">
               {COLORS.map((c, i) => (
-                <button key={i} onClick={() => setColor(i)} className={`w-8 h-8 rounded-lg transition-all ${color === i ? 'ring-2 ring-white scale-110' : ''}`} style={{ backgroundColor: c }} />
+                <button key={i} onClick={() => setColor(i)} className={`w-8 h-8 rounded-lg border border-gray-200 transition-all ${color === i ? 'ring-2 ring-pink-500 ring-offset-1 scale-110' : ''}`} style={{ backgroundColor: c }} />
               ))}
             </div>
             <div className="max-w-fit mx-auto">
@@ -129,8 +144,8 @@ export default function DrawingChallengePage() {
                 </div>
               ))}
             </div>
-            <button onClick={scoreRound} className="w-full mt-4 py-4 bg-gradient-to-r from-green-500 to-teal-500 text-white rounded-2xl font-semibold">
-              Done Painting (+{30 + timeLeft * 2})
+            <button onClick={scoreRound} disabled={scored} className="w-full mt-4 py-4 bg-gradient-to-r from-green-500 to-teal-500 text-white rounded-2xl font-semibold disabled:opacity-50">
+              {scored ? 'Saved!' : `Done Painting (+${30 + timeLeft * 2})`}
             </button>
           </motion.div>
         )}
@@ -139,16 +154,16 @@ export default function DrawingChallengePage() {
           <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} className="max-w-2xl mx-auto text-center">
             <Sparkles className="w-20 h-20 text-yellow-300 mx-auto mb-6" />
             <h2 className="text-4xl font-bold text-pink-700 mb-6">Gallery Complete!</h2>
-            <div className="bg-white/10 backdrop-blur-md rounded-3xl p-8 mb-8 border border-white/20">
-              <div className="text-6xl font-bold text-green-300">{score}</div>
+            <div className="bg-white rounded-3xl p-8 mb-8 border border-pink-200 shadow-sm">
+              <div className="text-6xl font-bold text-emerald-500">{score}</div>
               <div className="text-pink-700/80 mt-2">Total Score</div>
               <p className="mt-6 text-pink-700/80 italic">"Together you painted a masterpiece of love."</p>
             </div>
             <div className="flex gap-4 justify-center">
-              <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-green-500 to-teal-500 text-pink-700 rounded-2xl flex items-center gap-2">
+              <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-green-500 to-teal-500 text-white rounded-2xl flex items-center gap-2 shadow-md">
                 <RotateCcw size={18} /> New Gallery
               </button>
-              <Link href="/games" className="px-6 py-3 bg-white/20 text-pink-700 rounded-2xl">More Games</Link>
+              <Link href="/games" className="px-6 py-3 bg-white border border-pink-200 text-pink-700 rounded-2xl shadow-sm">More Games</Link>
             </div>
           </motion.div>
         )}

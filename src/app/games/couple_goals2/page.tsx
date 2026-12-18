@@ -1,8 +1,8 @@
 'use client';
-import { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Heart, Play, RotateCcw, Trophy, Flame, Calendar, CheckCircle, Sparkles } from 'lucide-react';
+import { ArrowLeft, Heart, Play, RotateCcw, Flame, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 
 
@@ -183,15 +183,18 @@ export default function CoupleGoals2Page() {
 
               <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] shadow-xl border border-pink-100/60 p-6 mb-6">
                 <h3 className="font-bold text-gray-900 mb-4">Category Progress</h3>
-                {Object.entries(CATEGORY_META).map(([cat, meta]) => (
-                  <div key={cat} className="flex items-center gap-3 mb-2">
-                    <span className="text-xl">{meta.icon}</span>
-                    <div className="flex-1 h-4 bg-gray-200 rounded-full overflow-hidden">
-                      <div className="h-full bg-gradient-to-r from-pink-500 to-rose-500 rounded-full transition-all" style={{ width: `${Math.min((categoryProgress[cat] / 8) * 100, 100)}%` }} />
+                {Object.entries(CATEGORY_META).map(([cat, meta]) => {
+                  const catTotal = GOALS.filter(g => g.category === cat).length;
+                  return (
+                    <div key={cat} className="flex items-center gap-3 mb-2">
+                      <span className="text-xl">{meta.icon}</span>
+                      <div className="flex-1 h-4 bg-gray-200 rounded-full overflow-hidden">
+                        <div className="h-full bg-gradient-to-r from-pink-500 to-rose-500 rounded-full transition-all" style={{ width: `${Math.min((categoryProgress[cat] / catTotal) * 100, 100)}%` }} />
+                      </div>
+                      <span className="text-sm font-bold text-gray-700">{categoryProgress[cat]}/{catTotal}</span>
                     </div>
-                    <span className="text-sm font-bold text-gray-700">{categoryProgress[cat]}/8</span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="flex gap-4 justify-center">

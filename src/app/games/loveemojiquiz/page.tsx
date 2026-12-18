@@ -33,19 +33,33 @@ export default function LoveemojiquizPage() {
                 <p className="text-gray-600">Guess the movie!</p>
               </div>
               
-      <TiltCard intensity={5} glowColor="rgba(236,72,153,0.1)">
-        <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] shadow-xl border border-pink-100/60 p-6 space-y-4">
-          <div className="w-full bg-white/50 rounded-full h-2 border border-pink-100"><div className="h-2 rounded-full bg-gradient-to-r from-primary-500 to-rose-500" style={{width: (((idx+1)/qs.length)*100)+'%'}}></div></div>
-          <p className="text-lg font-semibold text-gray-800 text-center">{qs[idx].q}</p>
-          <div className="grid grid-cols-1 gap-3">
-            {qs[idx].opts.map((opt, i) => {
-              let bg = 'bg-white border-gray-200 text-gray-700 hover:border-primary-300';
-              if (selected !== null) { if (i === qs[idx].a) bg = 'bg-green-50 border-green-400 text-green-700'; else if (i === selected) bg = 'bg-red-50 border-red-400 text-red-700'; else bg = 'opacity-50 border-gray-200 text-gray-400'; }
-              return <button key={i} onClick={() => answer(i)} disabled={selected !== null} className={"w-full text-left px-4 py-3 rounded-xl border-2 font-medium transition-all " + bg}>{String.fromCharCode(65+i)}. {opt}</button>;
-            })}
-          </div>
+      {phase === 'start' ? (
+      <div className="p-4">
+          <p className="text-gray-600">{qs.length} emoji riddles — name the movie! {qs.length * 10} points up for grabs.</p>
+          <button onClick={start} className="px-8 py-3 bg-gradient-to-r from-primary-500 to-rose-500 text-white rounded-2xl font-bold shadow-lg hover:scale-105 transition">Start Quiz ▶</button>
+      </div>
+      ) : phase === 'result' ? (
+      <div className="p-4">
+          <div className="text-6xl">{score >= qs.length * 7 ? '🏆' : score >= qs.length * 4 ? '⭐' : '💪'}</div>
+          <h2 className="text-2xl font-display font-bold text-gray-800">Quiz Complete!</h2>
+          <div className="text-5xl font-black bg-gradient-to-r from-primary-500 to-rose-500 bg-clip-text text-transparent">{score}</div>
+          <p className="text-gray-600">You scored {score} / {qs.length * 10} points</p>
+          <button onClick={start} className="px-8 py-3 bg-gradient-to-r from-primary-500 to-rose-500 text-white rounded-2xl font-bold shadow-lg hover:scale-105 transition">Play Again ↻</button>
+          <div className="text-center"><Link href="/games"><button className="text-sm text-primary-600 hover:underline">← Back to Games</button></Link></div>
+      </div>
+      ) : (
+      <div className="p-4 space-y-4">
+        <div className="w-full bg-white/50 rounded-full h-2 border border-pink-100"><div className="h-2 rounded-full bg-gradient-to-r from-primary-500 to-rose-500" style={{width: (((idx+1)/qs.length)*100)+'%'}}></div></div>
+        <p className="text-lg font-semibold text-gray-800 text-center">Question {idx + 1} of {qs.length}: {qs[idx].q}</p>
+        <div className="grid grid-cols-1 gap-3">
+          {qs[idx].opts.map((opt, i) => {
+            let bg = 'bg-white border-gray-200 text-gray-700 hover:border-primary-300';
+            if (selected !== null) { if (i === qs[idx].a) bg = 'bg-green-50 border-green-400 text-green-700'; else if (i === selected) bg = 'bg-red-50 border-red-400 text-red-700'; else bg = 'opacity-50 border-gray-200 text-gray-400'; }
+            return <button key={i} onClick={() => answer(i)} disabled={selected !== null} className={"w-full text-left px-4 py-3 rounded-xl border-2 font-medium transition-all " + bg}>{String.fromCharCode(65+i)}. {opt}</button>;
+          })}
         </div>
-      </TiltCard>
+      </div>
+      )}
             </div>
           </TiltCard>
         </div>

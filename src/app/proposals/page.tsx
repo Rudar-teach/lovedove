@@ -10,7 +10,7 @@ import {
 import Link from 'next/link';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { supabase } from '@/lib/supabase';
-import { Profile, ProposalCategory } from '@/lib/supabase';
+import { type PublicProfile, type ProposalCategory } from '@/lib/supabase';
 import Button from '@/components/ui/Button';
 import PremiumBackground from '@/components/PremiumBackground';
 import toast from 'react-hot-toast';
@@ -31,15 +31,17 @@ const PROPOSAL_CATEGORIES: ProposalCategory[] = [
 
 export default function ProposalsPage() {
   const router = useRouter();
-  const { user, isAuthenticated } = useAuthStore();
-  const [friends, setFriends] = useState<Profile[]>([]);
+  const { user, isAuthenticated, isLoading: authLoading } = useAuthStore();
+  const [friends, setFriends] = useState<PublicProfile[]>([]);
   const [sentProposals, setSentProposals] = useState<string[]>([]);
+  const [selectedFriend, setSelectedFriend] = useState<PublicProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (authLoading) return;
     if (!isAuthenticated) { router.push('/auth/login'); return; }
     loadData();
-  }, [isAuthenticated]);
+  }, [authLoading, isAuthenticated]);
 
   const loadData = async () => {
     if (!user) return;
@@ -47,36 +49,23 @@ export default function ProposalsPage() {
     try {
       const { data: friendRequests } = await supabase
         .from('friend_requests')
-        .select('sender_id, receiver_id, profiles!friend_requests_sender_id_fkey(*)')
+        .select('sender_id, receiver_id')
         .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
         .eq('status', 'accepted');
 
-      const friendIds: string[] = [];
-      const friendProfiles: Profile[] = [];
+      const friendIds = new Set((friendRequests ?? []).map(request =>
+        request.sender_id === user.id ? request.receiver_id : request.sender_id,
+      ));
+      if (user.partner_id) friendIds.add(user.partner_id);
 
-      if (friendRequests) {
-        for (const req of friendRequests) {
-          const friendId = req.sender_id === user.id ? req.receiver_id : req.sender_id;
-          if (!friendIds.includes(friendId)) {
-            friendIds.push(friendId);
-            const friendProfile = Array.isArray(req.profiles) ? req.profiles[0] : req.profiles;
-            if (friendProfile) friendProfiles.push(friendProfile);
-          }
-        }
+      if (friendIds.size) {
+        const { data } = await supabase.from('profiles')
+          .select('id, full_name, username, avatar_url')
+          .in('id', [...friendIds]);
+        setFriends(data ?? []);
+      } else {
+        setFriends([]);
       }
-
-      // Also check partner_id
-      if (user.partner_id && !friendIds.includes(user.partner_id)) {
-        friendIds.push(user.partner_id);
-        const { data: partnerProfile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.partner_id)
-          .single();
-        if (partnerProfile) friendProfiles.push(partnerProfile);
-      }
-
-      setFriends(friendProfiles);
 
       const { data: existingProposals } = await supabase
         .from('proposals')
@@ -93,6 +82,16 @@ export default function ProposalsPage() {
       setLoading(false);
     }
   };
+
+  if (authLoading) {
+    return (
+      <PremiumBackground>
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="w-10 h-10 border-4 border-primary-200 border-t-primary-500 rounded-full animate-spin" />
+        </div>
+      </PremiumBackground>
+    );
+  }
 
   if (!isAuthenticated || !user) return null;
 
@@ -189,11 +188,13 @@ export default function ProposalsPage() {
                         key={friend.id}
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        onClick={() => router.push(`/proposals/new?receiverId=${friend.id}`)}
+                        onClick={() => setSelectedFriend(friend)}
                         className={`flex items-center gap-3 px-5 py-3 rounded-2xl border-2 transition-all duration-300 ${
                           isPending
                             ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed'
-                            : 'bg-white/70 backdrop-blur-xl border-pink-100 hover:border-primary-300 hover:shadow-lg hover:shadow-pink-200/30 cursor-pointer'
+                            : selectedFriend?.id === friend.id
+                              ? 'bg-pink-50 border-primary-500 shadow-lg shadow-pink-200/30 cursor-pointer'
+                              : 'bg-white/70 backdrop-blur-xl border-pink-100 hover:border-primary-300 hover:shadow-lg hover:shadow-pink-200/30 cursor-pointer'
                         }`}
                         disabled={isPending}
                       >
@@ -238,8 +239,10 @@ export default function ProposalsPage() {
                         onClick={() => {
                           if (category.isCustom) {
                             router.push('/proposals/new');
-                          } else if (friends.length > 0) {
-                            router.push(`/proposals/new?receiverId=${friends[0]?.id}&category=${category.id}`);
+                          } else if (selectedFriend) {
+                            router.push(`/proposals/new?receiverId=${selectedFriend.id}&category=${category.id}`);
+                          } else {
+                            toast.error('Select someone special first 💕');
                           }
                         }}
                       >

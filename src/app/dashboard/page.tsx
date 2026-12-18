@@ -45,24 +45,31 @@ export default function DashboardPage() {
   const loadData = async () => {
     if (!user) return;
     // Each query is independent and error-checked: a missing table or a
-    // schema drift must never take the whole dashboard down.
-    try {
-      const { data: stats, error: statsErr } = await supabase.from('game_stats').select('*').eq('user_id', user.id).order('last_played', { ascending: false });
-      if (stats && !statsErr) {
-        setGameStats(stats);
-        setTotalTime(stats.reduce((sum, s) => sum + (s.total_time_played || 0), 0));
-      }
-    } catch { /* degrade: no stats */ }
-
-    try {
-      const { data: userBadges, error: badgesErr } = await supabase.from('user_badges').select('*, badges(*)').eq('user_id', user.id).order('earned_at', { ascending: false });
-      if (userBadges && !badgesErr) setBadges(userBadges);
-    } catch { /* degrade: no badges */ }
-
-    try {
-      const { data: sessions, error: sessErr } = await supabase.from('game_sessions').select('*').or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`).order('started_at', { ascending: false }).limit(5);
-      if (sessions && !sessErr) setRecentGames(sessions);
-    } catch { /* degrade: no recent games */ }
+    // schema drift must never take the whole dashboard down. They run in
+    // parallel so the dashboard waits on the slowest one, not all three.
+    await Promise.all([
+      (async () => {
+        try {
+          const { data: stats, error: statsErr } = await supabase.from('game_stats').select('*').eq('user_id', user.id).order('last_played', { ascending: false });
+          if (stats && !statsErr) {
+            setGameStats(stats);
+            setTotalTime(stats.reduce((sum, s) => sum + (s.total_time_played || 0), 0));
+          }
+        } catch { /* degrade: no stats */ }
+      })(),
+      (async () => {
+        try {
+          const { data: userBadges, error: badgesErr } = await supabase.from('user_badges').select('*, badges(*)').eq('user_id', user.id).order('earned_at', { ascending: false });
+          if (userBadges && !badgesErr) setBadges(userBadges);
+        } catch { /* degrade: no badges */ }
+      })(),
+      (async () => {
+        try {
+          const { data: sessions, error: sessErr } = await supabase.from('game_sessions').select('*').or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`).order('started_at', { ascending: false }).limit(5);
+          if (sessions && !sessErr) setRecentGames(sessions);
+        } catch { /* degrade: no recent games */ }
+      })(),
+    ]);
   };
 
   const handleLogout = async () => {
@@ -255,7 +262,7 @@ export default function DashboardPage() {
                     <Link href="/friends"><Button variant="outline" className="w-full justify-between"><span className="flex items-center gap-2"><Users className="w-4 h-4" /> Manage Friends</span><ChevronRight className="w-4 h-4" /></Button></Link>
                     <Link href="/proposals"><Button variant="outline" className="w-full justify-between"><span className="flex items-center gap-2"><Mail className="w-4 h-4" /> Proposals</span><ChevronRight className="w-4 h-4" /></Button></Link>
                     <Link href="/notifications"><Button variant="outline" className="w-full justify-between"><span className="flex items-center gap-2"><Bell className="w-4 h-4" /> Notifications</span><ChevronRight className="w-4 h-4" /></Button></Link>
-                    <Link href="/profile"><Button variant="outline" className="w-full justify-between"><span className="flex items-center gap-2"><Settings className="w-4 h-4" /> Edit Profile</span><ChevronRight className="w-4 h-4" /></Button></Link>
+                    <Link href="/profile"><Button variant="outline" className="w-full justify-between"><span className="flex items-center gap-2"><Settings className="w-4 h-4" /> View Profile</span><ChevronRight className="w-4 h-4" /></Button></Link>
                     <button onClick={handleLogout} className="w-full flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-red-50 rounded-full transition-colors font-medium text-sm">
                       <LogOut className="w-4 h-4" /> Log Out
                     </button>

@@ -83,10 +83,13 @@ export default function CoupleTrivia2Page() {
       setShowCorrect(false);
 
       if (phase === 'p1') {
+        // P1 done with this question -> P2 answers the same question
         setPhase('p2');
       } else {
+        // P2 done -> next question, back to P1 (or results on the last one)
         if (currentQ < questions.length - 1) {
           setCurrentQ(q => q + 1);
+          setPhase('p1');
         } else {
           setPhase('result');
         }

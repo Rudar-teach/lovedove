@@ -26,7 +26,9 @@ import {
   fetchCommunityStories, addStory, toggleStoryLike, fetchStoryLikes,
   type Story,
 } from '@/lib/stories';
+import { fetchFriendRelations, type FriendProfile } from '@/lib/social';
 import PremiumBackground from '@/components/PremiumBackground';
+import StoryComposer from '@/components/StoryComposer';
 import toast from 'react-hot-toast';
 
 export default function StoriesPage() {
@@ -34,6 +36,10 @@ export default function StoriesPage() {
   const [stories, setStories] = useState<Story[]>([]);
   const [liked, setLiked] = useState<Set<string>>(new Set());
   const [loaded, setLoaded] = useState(false);
+  // Accepted friends — the "Add story with your friend" option only shows
+  // when there's someone to share with; otherwise existing copy stays.
+  const [friends, setFriends] = useState<FriendProfile[]>([]);
+  const [friendComposerOpen, setFriendComposerOpen] = useState(false);
 
   // composer
   const [showComposer, setShowComposer] = useState(false);
@@ -65,6 +71,24 @@ export default function StoriesPage() {
     })();
     return () => { cancelled = true; };
   }, [user]);
+
+  // Accepted friends — the "Add story with your friend" button only appears
+  // when there's at least one; existing copy stays otherwise.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    void (async () => {
+      const { friends } = await fetchFriendRelations(user.id);
+      if (!cancelled) setFriends(friends.map((f) => f.friend));
+    })();
+    return () => { cancelled = true; };
+  }, [user]);
+
+  const friendChoices = friends.map((f) => ({
+    id: f.id,
+    username: f.username || '',
+    label: f.full_name?.split(' ')[0] || f.username || 'friend',
+  }));
 
   const load = useCallback(async () => {
     const list = await fetchCommunityStories(60);
@@ -176,6 +200,30 @@ export default function StoriesPage() {
 
           {/* Composer */}
           <div>
+            {/* "Add story with your friend" — only when you have accepted friends */}
+            {user && friendChoices.length > 0 && (
+              <div className="flex justify-end mb-2">
+                <button
+                  onClick={() => setFriendComposerOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 text-purple-600 text-xs font-bold hover:bg-purple-100 transition-colors"
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  {friendComposerOpen ? 'Close friend composer' : 'Add story with your friend'}
+                </button>
+              </div>
+            )}
+            {user && friendChoices.length > 0 && friendComposerOpen ? (
+              <div className="mb-3">
+                <StoryComposer
+                  partnerId={partnerId}
+                  partnerLabel={partnerName || 'my partner'}
+                  defaultAudience="community"
+                  compact
+                  friendList={friendChoices}
+                  onPosted={() => void load()}
+                />
+              </div>
+            ) : null}
             {!showComposer ? (
               <button
                 onClick={() => setShowComposer(true)}
