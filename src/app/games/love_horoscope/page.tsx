@@ -137,7 +137,7 @@ export default function LoveHoroscopeEnhanced() {
             {tab === 'forecast' && (
               <motion.div key="forecast" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
                 <TiltCard intensity={5} glowColor="rgba(236, 72, 153, 0.1)">
-                  <div className={`bg-gradient-to-br from-pink-400 to-rose-500 rounded-[2rem] shadow-2xl p-8 text-pink-700 text-center space-y-3`}>
+                  <div className={`bg-gradient-to-br from-pink-400 to-rose-500 rounded-[2rem] shadow-2xl p-8 text-white text-center space-y-3`}>
                     <span className="text-5xl">{mySign.symbol}</span>
                     <h2 className="text-2xl font-bold">{myForecast.title}</h2>
                     <p className="text-white/90">{myForecast.desc}</p>

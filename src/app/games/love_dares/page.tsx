@@ -191,7 +191,7 @@ export default function LoveDaresEnhanced() {
                 </div>
               )}
               <div className="flex gap-3">
-                <button onClick={completeDare} className="flex-1 px-6 py-4 bg-gradient-to-r from-green-500 to-emerald-500 text-pink-700 font-bold rounded-2xl hover:shadow-xl transition">Done! +{POINTS[current.difficulty] + streak * 5} pts</button>
+                <button onClick={completeDare} className="flex-1 px-6 py-4 bg-gradient-to-r from-green-500 to-emerald-500 text-white font-bold rounded-2xl hover:shadow-xl transition">Done! +{POINTS[current.difficulty] + streak * 5} pts</button>
                 <button onClick={skipDare} className="px-6 py-4 bg-white/70 rounded-2xl font-bold hover:bg-white transition">Skip</button>
               </div>
             </motion.div>
@@ -234,7 +234,7 @@ export default function LoveDaresEnhanced() {
               </div>
               <div className="flex gap-4 justify-center">
                 <button onClick={() => startGame(filter)} className="px-8 py-3 bg-white/70 rounded-2xl font-bold hover:bg-white transition"><RotateCcw className="w-5 h-5 inline mr-2" /> Play Again</button>
-                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl text-pink-700 font-bold">More Games</Link>
+                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl text-white font-bold">More Games</Link>
               </div>
             </motion.div>
           )}

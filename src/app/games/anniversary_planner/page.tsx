@@ -133,7 +133,7 @@ export default function AnniversaryPlanner() {
                   <li>📝 Add your personal notes!</li>
                 </ul>
               </div>
-              <button onClick={startGame} className="px-10 py-4 bg-gradient-to-r from-red-500 to-rose-500 rounded-2xl text-pink-700 font-bold text-lg shadow-xl hover:shadow-2xl transition-all">
+              <button onClick={startGame} className="px-10 py-4 bg-gradient-to-r from-red-500 to-rose-500 rounded-2xl text-white font-bold text-lg shadow-xl hover:shadow-2xl transition-all">
                 <Play className="w-5 h-5 inline mr-2" /> Start Planning
               </button>
             </motion.div>
@@ -266,7 +266,7 @@ export default function AnniversaryPlanner() {
                 <button onClick={startGame} className="px-8 py-3 bg-white/70 rounded-2xl font-bold text-gray-700 shadow-lg">
                   <RotateCcw className="w-5 h-5 inline mr-2" /> Plan Again
                 </button>
-                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-red-500 to-rose-500 rounded-2xl text-pink-700 font-bold shadow-lg">
+                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-red-500 to-rose-500 rounded-2xl text-white font-bold shadow-lg">
                   More Games
                 </Link>
               </div>

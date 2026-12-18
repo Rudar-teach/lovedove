@@ -116,7 +116,7 @@ export default function LoveQuotesQuiz() {
               <div className="text-6xl mb-6">💬</div>
               <h1 className="text-4xl font-display font-black text-gray-900 mb-4">Love Quotes Quiz</h1>
               <p className="text-gray-600 mb-8 text-lg">Guess who said these love quotes!</p>
-              <button onClick={start} className="px-10 py-4 bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl text-pink-700 font-bold text-lg shadow-xl">
+              <button onClick={start} className="px-10 py-4 bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl text-white font-bold text-lg shadow-xl">
                 <Play className="w-5 h-5 inline mr-2" /> Start
               </button>
             </motion.div>

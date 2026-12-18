@@ -188,7 +188,7 @@ export default function HeartCatcherPage() {
               <p className="mt-6 text-pink-700/80 italic">"Catch every heart, dodge every bomb — just like real love."</p>
             </div>
             <div className="flex gap-4 justify-center">
-              <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-pink-700 rounded-2xl flex items-center gap-2">
+              <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-2xl flex items-center gap-2">
                 <RotateCcw size={18} /> Play Again
               </button>
               <Link href="/games" className="px-6 py-3 bg-white/20 text-pink-700 rounded-2xl">More Games</Link>

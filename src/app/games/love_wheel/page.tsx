@@ -181,7 +181,7 @@ export default function LoveWheelEnhanced() {
                 ))}
               </div>
 
-              <button onClick={spinWheel} className="px-10 py-4 bg-gradient-to-r from-pink-500 to-rose-500 rounded-2xl text-pink-700 font-bold text-lg shadow-xl hover:shadow-2xl transition-all hover:scale-105">
+              <button onClick={spinWheel} className="px-10 py-4 bg-gradient-to-r from-pink-500 to-rose-500 rounded-2xl text-white font-bold text-lg shadow-xl hover:shadow-2xl transition-all hover:scale-105">
                 <Play className="w-5 h-5 inline mr-2" /> Spin!
               </button>
             </motion.div>
@@ -231,7 +231,7 @@ export default function LoveWheelEnhanced() {
           {gameState === 'result' && currentSegment && (
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center">
               <div className="flex items-center justify-between mb-4">
-                <span className="px-4 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 text-pink-700 text-sm font-bold">Score: {score}</span>
+                <span className="px-4 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 text-white text-sm font-bold">Score: {score}</span>
                 <span className={`text-sm font-bold ${timeLeft <= 10 ? 'text-red-500 animate-pulse' : 'text-gray-600'}`}><Timer className="w-4 h-4 inline mr-1" /> {formatTime(timeLeft)}</span>
               </div>
 
@@ -243,7 +243,7 @@ export default function LoveWheelEnhanced() {
               </motion.div>
 
               <div className="flex gap-3">
-                <button onClick={completeChallenge} className="flex-1 px-6 py-4 bg-gradient-to-r from-green-500 to-emerald-500 text-pink-700 font-bold rounded-2xl hover:shadow-xl transition">Done! +{currentSegment.points} pts</button>
+                <button onClick={completeChallenge} className="flex-1 px-6 py-4 bg-gradient-to-r from-green-500 to-emerald-500 text-white font-bold rounded-2xl hover:shadow-xl transition">Done! +{currentSegment.points} pts</button>
                 <button onClick={() => { setCurrentSegment(null); setGameState('idle'); }} className="px-6 py-4 bg-white/70 rounded-2xl font-bold hover:bg-white transition">Skip</button>
               </div>
             </motion.div>
@@ -274,7 +274,7 @@ export default function LoveWheelEnhanced() {
                 <button onClick={() => { setScore(0); setCompleted([]); setRotation(0); setGameState('idle'); }} className="px-8 py-3 bg-white/70 rounded-2xl font-bold hover:bg-white transition">
                   <RotateCcw className="w-5 h-5 inline mr-2" /> Play Again
                 </button>
-                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-pink-500 to-rose-500 rounded-2xl text-pink-700 font-bold hover:shadow-xl transition">
+                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-pink-500 to-rose-500 rounded-2xl text-white font-bold hover:shadow-xl transition">
                   More Games
                 </Link>
               </div>

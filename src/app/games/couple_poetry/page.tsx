@@ -161,7 +161,7 @@ export default function CouplePoetryPage() {
               <div className="text-pink-700 text-xl mb-1">+{score} points</div>
               <div className="text-pink-700/60 text-sm mb-6">{poems} poem{poems !== 1 ? 's' : ''} written</div>
               <div className="flex gap-4 justify-center">
-                <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-amber-400 to-rose-500 text-pink-700 rounded-2xl flex items-center gap-2">
+                <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-amber-400 to-rose-500 text-white rounded-2xl flex items-center gap-2">
                   <RotateCcw size={18} /> Write Another
                 </button>
                 <Link href="/games" className="px-6 py-3 bg-rose-50 border-2 border-rose-200 text-rose-700 rounded-2xl hover:bg-rose-100">More Games</Link>

@@ -61,10 +61,10 @@ export default function WouldYouRatherPage() {
             <div className="text-pink-700/70 text-center mb-6">Question {index + 1} / {QUESTIONS.length}</div>
             <h2 className="text-3xl font-bold text-pink-700 text-center mb-10">What would you rather do?</h2>
             <div className="grid md:grid-cols-2 gap-6">
-              <button onClick={() => choose('a')} className="bg-gradient-to-br from-pink-500/30 to-purple-500/30 hover:from-pink-500/50 hover:to-purple-500/50 border-2 border-pink-400/50 rounded-3xl p-8 text-pink-700 text-xl font-semibold transition-all hover:scale-105 min-h-[180px]">
+              <button onClick={() => choose('a')} className="bg-gradient-to-br from-pink-500/30 to-purple-500/30 hover:from-pink-500/50 hover:to-purple-500/50 border-2 border-pink-400/50 rounded-3xl p-8 text-white text-xl font-semibold transition-all hover:scale-105 min-h-[180px]">
                 {QUESTIONS[index].a}
               </button>
-              <button onClick={() => choose('b')} className="bg-gradient-to-br from-rose-500/30 to-orange-500/30 hover:from-rose-500/50 hover:to-orange-500/50 border-2 border-rose-400/50 rounded-3xl p-8 text-pink-700 text-xl font-semibold transition-all hover:scale-105 min-h-[180px]">
+              <button onClick={() => choose('b')} className="bg-gradient-to-br from-rose-500/30 to-orange-500/30 hover:from-rose-500/50 hover:to-orange-500/50 border-2 border-rose-400/50 rounded-3xl p-8 text-white text-xl font-semibold transition-all hover:scale-105 min-h-[180px]">
                 {QUESTIONS[index].b}
               </button>
             </div>

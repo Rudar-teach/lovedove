@@ -99,10 +99,10 @@ export default function RomanticWouldYouRather2Page() {
             </div>
             <h2 className="text-2xl md:text-3xl font-bold text-pink-700 text-center mb-8">{QUESTIONS[index].a} — OR — {QUESTIONS[index].b}</h2>
             <div className="grid md:grid-cols-2 gap-6">
-              <button onClick={() => choose('a')} className="bg-gradient-to-br from-pink-500/40 to-purple-500/40 hover:from-pink-500/60 hover:to-purple-500/60 border-2 border-pink-400/50 rounded-3xl p-6 text-pink-700 text-lg font-semibold transition-all hover:scale-105 min-h-[160px]">
+              <button onClick={() => choose('a')} className="bg-gradient-to-br from-pink-500/40 to-purple-500/40 hover:from-pink-500/60 hover:to-purple-500/60 border-2 border-pink-400/50 rounded-3xl p-6 text-white text-lg font-semibold transition-all hover:scale-105 min-h-[160px]">
                 {QUESTIONS[index].a}
               </button>
-              <button onClick={() => choose('b')} className="bg-gradient-to-br from-rose-500/40 to-orange-500/40 hover:from-rose-500/60 hover:to-orange-500/60 border-2 border-rose-400/50 rounded-3xl p-6 text-pink-700 text-lg font-semibold transition-all hover:scale-105 min-h-[160px]">
+              <button onClick={() => choose('b')} className="bg-gradient-to-br from-rose-500/40 to-orange-500/40 hover:from-rose-500/60 hover:to-orange-500/60 border-2 border-rose-400/50 rounded-3xl p-6 text-white text-lg font-semibold transition-all hover:scale-105 min-h-[160px]">
                 {QUESTIONS[index].b}
               </button>
             </div>
@@ -120,7 +120,7 @@ export default function RomanticWouldYouRather2Page() {
               <p className="mt-6 text-pink-700/80 italic">"Every choice is a chance to fall deeper in love."</p>
             </div>
             <div className="flex gap-4 justify-center">
-              <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-rose-500 to-orange-500 text-pink-700 rounded-2xl flex items-center gap-2">
+              <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-rose-500 to-orange-500 text-white rounded-2xl flex items-center gap-2">
                 <RotateCcw size={18} /> Play Again
               </button>
               <Link href="/games" className="px-6 py-3 bg-white border-2 border-pink-200 text-pink-700 rounded-2xl">More Games</Link>

@@ -146,7 +146,7 @@ export default function KissingGamePage() {
               <p className="mt-6 text-pink-700/80 italic">"Every kiss is a love letter written with lips."</p>
             </div>
             <div className="flex gap-4 justify-center">
-              <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-rose-500 to-pink-600 text-pink-700 rounded-2xl flex items-center gap-2">
+              <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-rose-500 to-pink-600 text-white rounded-2xl flex items-center gap-2">
                 <RotateCcw size={18} /> Play Again
               </button>
               <Link href="/games" className="px-6 py-3 bg-white border-2 border-pink-200 text-pink-700 rounded-2xl">More Games</Link>

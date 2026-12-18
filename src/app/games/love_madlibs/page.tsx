@@ -214,7 +214,7 @@ export default function LoveMadLibsPage() {
                       className="border-2 border-rose-200 rounded-full px-4 py-2 text-center focus:outline-none focus:border-rose-500 w-64"
                       autoFocus
                     />
-                    <button type="submit" className="bg-rose-500 text-pink-700 px-6 py-2 rounded-full font-semibold hover:bg-rose-600 transition">Next</button>
+                    <button type="submit" className="bg-rose-500 text-white px-6 py-2 rounded-full font-semibold hover:bg-rose-600 transition">Next</button>
                   </form>
 
                   {WORD_SUGGESTIONS[currentBlank?.wordType || ''] && (

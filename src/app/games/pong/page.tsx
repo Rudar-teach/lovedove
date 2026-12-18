@@ -519,7 +519,7 @@ export default function LovePongPage() {
                     </p>
                     <button
                       onClick={startGame}
-                      className="px-8 py-3 bg-gradient-to-r from-pink-600 to-purple-600 text-pink-700 font-bold rounded-xl flex items-center gap-2 hover:scale-105 active:scale-95 transition-transform shadow-lg shadow-pink-600/40"
+                      className="px-8 py-3 bg-gradient-to-r from-pink-600 to-purple-600 text-white font-bold rounded-xl flex items-center gap-2 hover:scale-105 active:scale-95 transition-transform shadow-lg shadow-pink-600/40"
                     >
                       <Play size={18} fill="currentColor" /> Start Rally
                     </button>
@@ -543,7 +543,7 @@ export default function LovePongPage() {
                     </p>
                     <button
                       onClick={startGame}
-                      className="px-8 py-3 bg-gradient-to-r from-pink-600 to-purple-600 text-pink-700 font-bold rounded-xl flex items-center gap-2 hover:scale-105 active:scale-95 transition-transform shadow-lg shadow-pink-600/40"
+                      className="px-8 py-3 bg-gradient-to-r from-pink-600 to-purple-600 text-white font-bold rounded-xl flex items-center gap-2 hover:scale-105 active:scale-95 transition-transform shadow-lg shadow-pink-600/40"
                     >
                       <RotateCcw size={18} /> Play Again
                     </button>

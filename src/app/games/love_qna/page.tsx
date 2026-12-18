@@ -173,9 +173,9 @@ export default function LoveQnAPage() {
                         <div className="bg-rose-500 h-2 rounded-full transition-all" style={{ width: `${(timeLeft / 15) * 100}%` }} />
                       </div>
                       <div className="flex justify-center gap-3">
-                        <button onClick={answerYes} className="bg-green-500 text-pink-700 px-8 py-3 rounded-full font-semibold hover:scale-105 transition">Yes! ❤️</button>
-                        <button onClick={answerYes} className="bg-blue-500 text-pink-700 px-8 py-3 rounded-full font-semibold hover:scale-105 transition">Haha, exactly! 😂</button>
-                        <button onClick={answerYes} className="bg-purple-500 text-pink-700 px-8 py-3 rounded-full font-semibold hover:scale-105 transition">100% agree! 💯</button>
+                        <button onClick={answerYes} className="bg-green-500 text-white px-8 py-3 rounded-full font-semibold hover:scale-105 transition">Yes! ❤️</button>
+                        <button onClick={answerYes} className="bg-blue-500 text-white px-8 py-3 rounded-full font-semibold hover:scale-105 transition">Haha, exactly! 😂</button>
+                        <button onClick={answerYes} className="bg-purple-500 text-white px-8 py-3 rounded-full font-semibold hover:scale-105 transition">100% agree! 💯</button>
                       </div>
                     </div>
                   ) : (
@@ -197,7 +197,7 @@ export default function LoveQnAPage() {
                 <div className="text-6xl font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent my-4">{score}</div>
                 <p className="text-xl text-pink-600 mb-6">{maxStreak} max streak</p>
                 <div className="flex gap-3 justify-center">
-                  <button onClick={startGame} className="bg-rose-500 text-pink-700 px-6 py-3 rounded-full font-semibold hover:scale-105 transition inline-flex items-center gap-2">
+                  <button onClick={startGame} className="bg-rose-500 text-white px-6 py-3 rounded-full font-semibold hover:scale-105 transition inline-flex items-center gap-2">
                     <RotateCcw className="w-4 h-4" /> Play Again
                   </button>
                   <Link href="/games" className="bg-pink-100 text-rose-700 px-6 py-3 rounded-full font-semibold hover:bg-pink-200 transition">More Games</Link>

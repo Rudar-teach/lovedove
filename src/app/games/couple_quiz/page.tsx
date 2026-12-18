@@ -261,7 +261,7 @@ export default function CoupleQuizPage() {
           <AnimatePresence>
             {toast && (
               <motion.div initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 50 }}
-                className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-gray-900 text-pink-700 px-6 py-3 rounded-full shadow-2xl z-50">
+                className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-2xl z-50">
                 Link copied! Share the quiz 💕
               </motion.div>
             )}
