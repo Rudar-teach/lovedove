@@ -46,9 +46,6 @@ export default function Companion3DWidget() {
   const reduced = useReducedMotion() ?? false;
   const brain = useCompanionBrain3D();
 
-  // Hide on admin pages
-  if (pathname.startsWith('/admin')) return null;
-
   const [leftPx, setLeftPx] = useState(16);
   const [leftDur, setLeftDur] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
@@ -57,10 +54,10 @@ export default function Companion3DWidget() {
   const wanderChain = useRef<ReturnType<typeof setTimeout> | null>(null);
   const walkTO = useRef<ReturnType<typeof setTimeout> | null>(null);
   const leftRef = useRef(leftPx);
-  leftRef.current = leftPx;
 
   useEffect(() => {
-    if (reduced) return;
+    // Hidden on admin pages: don't run wander timers there either.
+    if (reduced || pathname.startsWith('/admin')) return;
 
     const range = () => {
       const vw = document.documentElement.clientWidth || window.innerWidth;
@@ -79,6 +76,7 @@ export default function Companion3DWidget() {
         const dist = Math.abs(target - leftRef.current);
         if (dist < 40) return schedule();
         const dur = Math.max(1.2, dist / 70);
+        leftRef.current = target;
         setLeftDur(dur);
         setLeftPx(target);
         if (walkTO.current) clearTimeout(walkTO.current);
@@ -100,7 +98,7 @@ export default function Companion3DWidget() {
       if (wanderChain.current) clearTimeout(wanderChain.current);
       if (walkTO.current) clearTimeout(walkTO.current);
     };
-  }, [reduced]);
+  }, [reduced, pathname]);
 
   // ---- build shared 3D props (clock is self-managed per component) ----------
   const common: Omit<Companion3DProps, 'clock'> = {
@@ -128,6 +126,10 @@ export default function Companion3DWidget() {
 
   const handleClick = useCallback(() => brain.click('bear'), [brain]);
   const handleMouseLeave = useCallback(() => setIsHovered(false), []);
+
+  // Hide on admin pages. This return must stay below every hook so hook
+  // order never changes when navigating between admin and non-admin routes.
+  if (pathname.startsWith('/admin')) return null;
 
   return (
     <motion.div

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -44,6 +44,40 @@ interface OverviewData {
   messagesLast24h: number;
   peakHour: number;
   peakUserCount: number;
+}
+
+interface StatCardProps {
+  icon: ReactNode;
+  label: string;
+  value: ReactNode;
+  sub?: string;
+  color: string;
+  trend?: number;
+}
+
+// Defined at module scope: a component created during render gets a new
+// identity every time, forcing React to remount the subtree on each update.
+function StatCard({ icon, label, value, sub, color, trend }: StatCardProps) {
+  return (
+    <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-5 border border-white/10 hover:bg-white/15 transition-all">
+      <div className="flex items-start justify-between">
+        <div className={`p-3 rounded-xl ${color}`}>
+          {icon}
+        </div>
+        {trend && (
+          <div className={`flex items-center text-xs font-medium ${trend > 0 ? 'text-green-300' : 'text-red-300'}`}>
+            {trend > 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+            {Math.abs(trend)}%
+          </div>
+        )}
+      </div>
+      <div className="mt-3">
+        <p className="text-2xl font-bold text-white">{value}</p>
+        <p className="text-sm text-purple-200 mt-1">{label}</p>
+        {sub && <p className="text-xs text-purple-300 mt-0.5">{sub}</p>}
+      </div>
+    </div>
+  );
 }
 
 export default function AdminDashboard() {
@@ -103,27 +137,6 @@ export default function AdminDashboard() {
     if (h === 12) return '12 PM';
     return `${h - 12} PM`;
   };
-
-  const StatCard = ({ icon, label, value, sub, color, trend }: any) => (
-    <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-5 border border-white/10 hover:bg-white/15 transition-all">
-      <div className="flex items-start justify-between">
-        <div className={`p-3 rounded-xl ${color}`}>
-          {icon}
-        </div>
-        {trend && (
-          <div className={`flex items-center text-xs font-medium ${trend > 0 ? 'text-green-300' : 'text-red-300'}`}>
-            {trend > 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-            {Math.abs(trend)}%
-          </div>
-        )}
-      </div>
-      <div className="mt-3">
-        <p className="text-2xl font-bold text-white">{value}</p>
-        <p className="text-sm text-purple-200 mt-1">{label}</p>
-        {sub && <p className="text-xs text-purple-300 mt-0.5">{sub}</p>}
-      </div>
-    </div>
-  );
 
   if (loading) {
     return (
