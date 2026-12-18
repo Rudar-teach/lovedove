@@ -60,9 +60,35 @@ export default function GamesCatalog() {
         // Merge live-unique slugs onto the static list so a sparse live
         // table can never shrink the grid.
         if (data && data.length > 0) {
-          const merged = STATIC_GAMES.filter((sg) => !data.some((lg: any) => lg.slug === sg.slug));
-          const all = [...data, ...merged] as Game[];
-          setGames(all);
+          const liveBySlug = new Map<string, any>(data.map((lg: any) => [lg.slug, lg]));
+          const shipped = STATIC_GAMES.map((sg) => {
+            const live = liveBySlug.get(sg.slug);
+            if (!live) return sg;
+            liveBySlug.delete(sg.slug);
+            return {
+              ...sg,
+              ...live,
+              // The shipped route/category win over stale live rows, so an
+              // outdated route_path in Supabase can never dead-link a game
+              // that exists, and an unknown category still gets a badge.
+              route_path: sg.route_path,
+              category: categoryConfig[live.category] ? live.category : sg.category,
+              is_featured: live.is_featured ?? sg.is_featured,
+              play_count: live.play_count ?? sg.play_count,
+            };
+          });
+          const overlay = [...liveBySlug.values()].map((lg: any) => ({
+            description: '',
+            emoji: '🎮',
+            difficulty: 'easy',
+            min_players: 2,
+            max_players: 2,
+            is_featured: false,
+            play_count: 0,
+            ...lg,
+            category: categoryConfig[lg.category] ? lg.category : 'romantic',
+          }));
+          setGames([...shipped, ...overlay] as Game[]);
         }
       } catch (err) {
         console.error('Failed to load games:', err);

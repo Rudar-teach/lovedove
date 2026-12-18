@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Clapperboard, Search, Play, Sparkles, Users, Star, Film, Music, Heart, Trophy, ChevronDown, User, Swords, UserCheck, X } from 'lucide-react';
 import gsap from 'gsap';
@@ -43,6 +44,7 @@ const typeLabels: Record<string, string> = {
 };
 
 export default function BollywoodHub() {
+  const router = useRouter();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | string>('all');
   const [selectedGame, setSelectedGame] = useState<BollywoodGameDef | null>(null);
@@ -72,7 +74,7 @@ export default function BollywoodHub() {
   const pickGame = (g: BollywoodGameDef) => setSelectedGame(g);
   const launchGame = (g: BollywoodGameDef, mode: PlayMode) => {
     try { sessionStorage.setItem('ld_bolly_mode', mode); } catch {}
-    window.location.href = `/games/bollywood/${g.slug}`;
+    router.push(`/games/bollywood/${g.slug}`);
   };
 
   const filtered = ALL_BOLLYWOOD_GAMES.filter(g => {

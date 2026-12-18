@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -44,6 +44,36 @@ interface OverviewData {
   messagesLast24h: number;
   peakHour: number;
   peakUserCount: number;
+}
+
+function StatCard({ icon, label, value, sub, color, trend }: {
+  icon: ReactNode;
+  label: string;
+  value: ReactNode;
+  sub?: string;
+  color: string;
+  trend?: number;
+}) {
+  return (
+    <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-5 border border-white/10 hover:bg-white/15 transition-all">
+      <div className="flex items-start justify-between">
+        <div className={`p-3 rounded-xl ${color}`}>
+          {icon}
+        </div>
+        {trend && (
+          <div className={`flex items-center text-xs font-medium ${trend > 0 ? 'text-green-300' : 'text-red-300'}`}>
+            {trend > 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+            {Math.abs(trend)}%
+          </div>
+        )}
+      </div>
+      <div className="mt-3">
+        <p className="text-2xl font-bold text-white">{value}</p>
+        <p className="text-sm text-purple-200 mt-1">{label}</p>
+        {sub && <p className="text-xs text-purple-300 mt-0.5">{sub}</p>}
+      </div>
+    </div>
+  );
 }
 
 export default function AdminDashboard() {
@@ -104,26 +134,8 @@ export default function AdminDashboard() {
     return `${h - 12} PM`;
   };
 
-  const StatCard = ({ icon, label, value, sub, color, trend }: any) => (
-    <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-5 border border-white/10 hover:bg-white/15 transition-all">
-      <div className="flex items-start justify-between">
-        <div className={`p-3 rounded-xl ${color}`}>
-          {icon}
-        </div>
-        {trend && (
-          <div className={`flex items-center text-xs font-medium ${trend > 0 ? 'text-green-300' : 'text-red-300'}`}>
-            {trend > 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-            {Math.abs(trend)}%
-          </div>
-        )}
-      </div>
-      <div className="mt-3">
-        <p className="text-2xl font-bold text-white">{value}</p>
-        <p className="text-sm text-purple-200 mt-1">{label}</p>
-        {sub && <p className="text-xs text-purple-300 mt-0.5">{sub}</p>}
-      </div>
-    </div>
-  );
+  // Hoisted so the chart does not recompute the max for every bar.
+  const maxSignup = Math.max(...signupChart.map(d => d.count), 1);
 
   if (loading) {
     return (
@@ -245,7 +257,7 @@ export default function AdminDashboard() {
             </h3>
             <div className="h-64 flex items-end gap-1">
               {signupChart.map((day, i) => {
-                const max = Math.max(...signupChart.map(d => d.count), 1);
+                const max = maxSignup;
                 const height = max > 0 ? (day.count / max) * 100 : 0;
                 return (
                   <div key={i} className="flex-1 flex flex-col items-center gap-1">

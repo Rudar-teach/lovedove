@@ -46,9 +46,7 @@ export default function Companion3DWidget() {
   const reduced = useReducedMotion() ?? false;
   const brain = useCompanionBrain3D();
 
-  // Hide on admin pages
-  if (pathname.startsWith('/admin')) return null;
-
+  // Hooks run unconditionally; the admin hide happens at render below.
   const [leftPx, setLeftPx] = useState(16);
   const [leftDur, setLeftDur] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
@@ -57,10 +55,10 @@ export default function Companion3DWidget() {
   const wanderChain = useRef<ReturnType<typeof setTimeout> | null>(null);
   const walkTO = useRef<ReturnType<typeof setTimeout> | null>(null);
   const leftRef = useRef(leftPx);
-  leftRef.current = leftPx;
+  useEffect(() => { leftRef.current = leftPx; }, [leftPx]);
 
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || pathname.startsWith('/admin')) return;
 
     const range = () => {
       const vw = document.documentElement.clientWidth || window.innerWidth;
@@ -100,7 +98,7 @@ export default function Companion3DWidget() {
       if (wanderChain.current) clearTimeout(wanderChain.current);
       if (walkTO.current) clearTimeout(walkTO.current);
     };
-  }, [reduced]);
+  }, [reduced, pathname]);
 
   // ---- build shared 3D props (clock is self-managed per component) ----------
   const common: Omit<Companion3DProps, 'clock'> = {
@@ -128,6 +126,9 @@ export default function Companion3DWidget() {
 
   const handleClick = useCallback(() => brain.click('bear'), [brain]);
   const handleMouseLeave = useCallback(() => setIsHovered(false), []);
+
+  // Hide on admin pages
+  if (pathname.startsWith('/admin')) return null;
 
   return (
     <motion.div

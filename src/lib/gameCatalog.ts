@@ -14,11 +14,22 @@ const CATALOG_TTL_MS = 5 * 60 * 1000;
 
 export async function getGameCatalog(): Promise<any[]> {
   if (cached && Date.now() - cached.t < CATALOG_TTL_MS) return cached.rows;
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('games_catalog')
     .select('*')
     .order('is_featured', { ascending: false })
     .order('play_count', { ascending: false });
+  if (error) {
+    // Some deployments lack is_featured/play_count (see the perf-index
+    // migration notes); ordering by them fails the whole overlay read.
+    // Retry with only the seed-schema columns so admin-added games
+    // still surface instead of silently vanishing.
+    const fallback = await supabase
+      .from('games_catalog')
+      .select('slug, name, description, category, emoji, difficulty, min_players, max_players, route_path');
+    data = fallback.data;
+    error = fallback.error;
+  }
   if (!error) {
     cached = { t: Date.now(), rows: data || [] };
   }

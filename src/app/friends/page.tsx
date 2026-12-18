@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import {
   searchProfiles, sendFriendRequestByUsername,
@@ -47,6 +48,7 @@ interface Friend {
 }
 
 export default function FriendsPage() {
+  const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
   const [friends, setFriends] = useState<Friend[]>([]);
   const [loading, setLoading] = useState(true);
@@ -173,14 +175,13 @@ export default function FriendsPage() {
   useEffect(() => {
     const init = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { window.location.href = '/auth/login'; return; }
+      if (!user) { router.replace('/auth/login'); return; }
       setUserId(user.id);
       void loadFriends(user.id);
       setLoading(false);
     };
     void init();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadFriends]);
+  }, [loadFriends, router]);
 
   // ── Search: filter friends first; if none match, search ALL users ──
   const query = searchQuery.trim().replace(/^@/, '');
