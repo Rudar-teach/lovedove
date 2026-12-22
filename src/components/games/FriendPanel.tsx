@@ -30,80 +30,100 @@ export default function FriendPanel({
   const [friends, setFriends] = useState<Friend[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Load (and refresh presence) every time the panel opens, rather than
+  // once on mount — the panel usually mounts closed, so mount-only loading
+  // both wastes queries on pages where it is never opened and shows stale
+  // online dots when it finally is.
   useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+
     const load = async () => {
+      setLoading(true);
       try {
         const { data: { user } } = await supabase.auth.getUser();
+        if (cancelled) return;
         if (!user) {
           setFriends([]);
-          setLoading(false);
           return;
         }
 
-        // 1) Partner from an accepted match. Production `matches` uses a
-        //    single `status` column; legacy DBs use user1_accepted booleans.
-        const { data: matchData, error: mErr } = await supabase
-          .from('matches')
-          .select('id, user1_id, user2_id, status, created_at')
-          .or(
-            `and(user1_id.eq.${user.id},status.in.(accepted,connected)),` +
-            `and(user2_id.eq.${user.id},status.in.(accepted,connected))`
-          )
-          .order('created_at', { ascending: false })
-          .limit(20);
+        // 1) Partners from accepted matches + accepted friend_requests.
+        //    Production `matches` uses a single `status` column; legacy DBs
+        //    use user1_accepted booleans (fallback below). The two reads are
+        //    independent, so they run in parallel.
+        const [matchRes, reqRes] = await Promise.all([
+          supabase
+            .from('matches')
+            .select('id, user1_id, user2_id, status, created_at')
+            .or(
+              `and(user1_id.eq.${user.id},status.in.(accepted,connected)),` +
+              `and(user2_id.eq.${user.id},status.in.(accepted,connected))`
+            )
+            .order('created_at', { ascending: false })
+            .limit(20),
+          supabase
+            .from('friend_requests')
+            .select('sender_id, receiver_id')
+            .eq('status', 'accepted')
+            .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
+            .limit(20),
+        ]);
+        if (cancelled) return;
 
+        const { data: matchData, error: mErr } = matchRes;
         let partnerIds: string[] = (matchData || [])
           .map((m: any) => (m.user1_id === user.id ? m.user2_id : m.user1_id));
 
         if (mErr || (matchData || []).length === 0) {
-          // Legacy schema fallback — only runs when the status query failed.
+          // Legacy schema fallback — only runs when the status query failed
+          // or found no accepted matches.
           const { data: legacy } = await supabase
             .from('matches')
             .select('*')
             .or(`and(user1_id.eq.${user.id},user1_accepted.eq.true),and(user2_id.eq.${user.id},user2_accepted.eq.true)`)
             .limit(20);
+          if (cancelled) return;
           partnerIds = (legacy || []).map((m: any) =>
             m.user1_id === user.id ? m.user2_id : m.user1_id
           );
         }
 
-        // 2) Accepted friend_requests (friend system backend).
-        const { data: reqData } = await supabase
-          .from('friend_requests')
-          .select('sender_id, receiver_id')
-          .eq('status', 'accepted')
-          .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
-          .limit(20);
-        const friendIds = (reqData || []).map((r: any) =>
+        const friendIds = (reqRes.data || []).map((r: any) =>
           r.sender_id === user.id ? r.receiver_id : r.sender_id
         );
 
         const ids = [...new Set([...partnerIds, ...friendIds].filter(Boolean))] as string[];
         if (ids.length === 0) {
           setFriends([]);
-          setLoading(false);
           return;
         }
 
-        // 3) Batch-load profiles WITH live presence (no N+1, real online dots).
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, full_name, username, avatar_url, is_online, last_seen')
-          .in('id', ids);
+        // 2) Batch-load profiles WITH live presence (no N+1, real online
+        //    dots) alongside this user's finished two-player sessions, so
+        //    each friend's count is games played together — not an
+        //    unfiltered slice of everyone's sessions.
+        const [profilesRes, sessionsRes] = await Promise.all([
+          supabase
+            .from('profiles')
+            .select('id, full_name, username, avatar_url, is_online, last_seen')
+            .in('id', ids),
+          supabase
+            .from('game_sessions')
+            .select('player1_id, player2_id')
+            .eq('status', 'completed')
+            .or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`)
+            .limit(500),
+        ]);
+        if (cancelled) return;
 
-        // 4) How many two-player games this user has finished.
-        const { data: sessionCounts } = await supabase
-          .from('game_sessions')
-          .select('player1_id, player2_id')
-          .eq('status', 'completed')
-          .limit(500);
         const countFor = (id: string) =>
-          (sessionCounts || []).filter(
+          (sessionsRes.data || []).filter(
             (s: any) => s.player1_id === id || s.player2_id === id
           ).length;
 
         setFriends(
-          (profiles || []).map((p: any) => ({
+          (profilesRes.data || []).map((p: any) => ({
             id: p.id,
             name: p.full_name || p.username || 'Friend',
             username: p.username || '',
@@ -113,13 +133,14 @@ export default function FriendPanel({
           }))
         );
       } catch {
-        setFriends([]);
+        if (!cancelled) setFriends([]);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
-    load();
-  }, []);
+    void load();
+    return () => { cancelled = true; };
+  }, [open]);
 
   return (
     <AnimatePresence>

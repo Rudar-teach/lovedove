@@ -110,6 +110,7 @@ export default function BollywoodGamePage() {
         gameName={game.name}
         gameSlug={game.slug}
         open={friendPanelOpen}
+        onClose={() => setFriendPanelOpen(false)}
         onPlayFriend={(f) => {
           toast.success(
             `You chose ${f.name} for ${game.name}! In pass-and-play mode: Player 1 picks, then Player 2 picks. For quiz games, both answers reveal only after both finish.`,
