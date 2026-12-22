@@ -202,8 +202,12 @@ export default function ChipsGolfPage() {
     };
     s.raf = requestAnimationFrame(step);
   };
-  // keep launch reachable from the window-level release listener without stale closures
-  launchRef.current = launch;
+  // Keep launch reachable from the window-level release listener without
+  // stale closures. Effects run only after a committed render, so this
+  // latest-handler ref never captures a render React discarded.
+  useEffect(() => {
+    launchRef.current = launch;
+  });
 
   // ---- called when the chip settles ----
   const settleShot = (holed: boolean) => {

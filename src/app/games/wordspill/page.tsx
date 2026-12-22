@@ -37,6 +37,9 @@ export default function WordSpillPage() {
   const [input, setInput] = useState('');
   const [burst, setBurst] = useState<Burst>(null);
   const [shake, setShake] = useState(0);
+  // Mirrors tickRef for rendering (the Go button's disabled state) —
+  // refs don't tell React when they change.
+  const [tickerRunning, setTickerRunning] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const gRef = useRef(g);
@@ -54,6 +57,7 @@ export default function WordSpillPage() {
       clearInterval(tickRef.current);
       tickRef.current = null;
     }
+    setTickerRunning(false);
   };
   const clearPending = () => {
     if (pendingRef.current) {
@@ -86,6 +90,7 @@ export default function WordSpillPage() {
         onExpire();
       }
     }, TICK_MS);
+    setTickerRunning(true);
   };
 
   const startAttempt = () => {
@@ -344,7 +349,7 @@ export default function WordSpillPage() {
             <motion.button
               whileTap={{ scale: 0.9 }}
               onClick={submit}
-              disabled={!input.trim() || tickRef.current === null}
+              disabled={!input.trim() || !tickerRunning}
               className="px-6 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-2xl font-semibold shadow-md shadow-pink-200 disabled:opacity-40 flex items-center gap-1"
             >
               <Coffee size={18} /> Go!
