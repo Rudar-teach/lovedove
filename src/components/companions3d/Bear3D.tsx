@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Companion3DProps } from './companion3d.types';
 
@@ -72,22 +72,26 @@ function Eyes({ blink, shy, surprised }: { blink: boolean; shy: boolean; surpris
 function BlushCheeks({ hovered }: { hovered: boolean }) {
   const leftOp = useRef(0.35);
   const rightOp = useRef(0.35);
+  const leftMat = useRef<any>(null);
+  const rightMat = useRef<any>(null);
 
   useFrame(() => {
     const t = hovered ? 0.75 : 0.35;
     leftOp.current += (t - leftOp.current) * 0.1;
     rightOp.current += (t - rightOp.current) * 0.1;
+    if (leftMat.current) leftMat.current.opacity = leftOp.current;
+    if (rightMat.current) rightMat.current.opacity = rightOp.current;
   });
 
   return (
     <group>
       <mesh position={[-0.22, -0.04, 0.3]}>
         <circleGeometry args={[0.055, 16]} />
-        <meshBasicMaterial color="#f4a7b9" transparent opacity={leftOp.current} depthWrite={false} />
+        <meshBasicMaterial ref={leftMat} color="#f4a7b9" transparent opacity={0.35} depthWrite={false} />
       </mesh>
       <mesh position={[0.22, -0.04, 0.3]}>
         <circleGeometry args={[0.055, 16]} />
-        <meshBasicMaterial color="#f4a7b9" transparent opacity={rightOp.current} depthWrite={false} />
+        <meshBasicMaterial ref={rightMat} color="#f4a7b9" transparent opacity={0.35} depthWrite={false} />
       </mesh>
     </group>
   );
@@ -182,15 +186,13 @@ function HeartBurst({ clickTick }: { clickTick: number }) {
   const groupRef = useRef<any>(null);
   const meshRefs = useRef<(any | null)[]>([]);
   const lastTick = useRef(0);
-  const vels = useRef<{ vx: number; vy: number; vz: number }[]>([]);
-
-  if (vels.current.length !== COUNT) {
-    vels.current = Array.from({ length: COUNT }, () => ({
+  const [vels] = useState(() =>
+    Array.from({ length: COUNT }, () => ({
       vx: (Math.random() - 0.5) * 1.6,
       vy: 0.6 + Math.random() * 1.4,
       vz: (Math.random() - 0.5) * 1.6,
-    }));
-  }
+    })),
+  );
 
   useFrame((_, dt) => {
     if (clickTick !== lastTick.current && groupRef.current) {
@@ -206,7 +208,7 @@ function HeartBurst({ clickTick }: { clickTick: number }) {
 
     meshRefs.current.forEach((m, i) => {
       if (!m || !m.visible) return;
-      const v = vels.current[i]!;
+      const v = vels[i]!;
       m.position.x += v.vx * dt;
       m.position.y += v.vy * dt;
       m.position.z += v.vz * dt;
@@ -237,19 +239,18 @@ function HeartBurst({ clickTick }: { clickTick: number }) {
 function Confetti({ active }: { active: boolean }) {
   const COUNT = 10;
   const meshRefs = useRef<(any | null)[]>([]);
-  const vels = useRef<{ vx: number; vy: number; vz: number; rot: number; color: string }[]>([]);
   const lastSpawn = useRef(0);
 
   const palette = ['#ff6b8a', '#ffdd57', '#7ec8f8', '#a78bfa', '#34d399'];
-  if (vels.current.length !== COUNT) {
-    vels.current = Array.from({ length: COUNT }, () => ({
+  const [vels] = useState(() =>
+    Array.from({ length: COUNT }, () => ({
       vx: (Math.random() - 0.5) * 2.2,
       vy: 1 + Math.random() * 2,
       vz: (Math.random() - 0.5) * 2.2,
       rot: Math.random() * Math.PI * 2,
       color: palette[Math.floor(Math.random() * palette.length)]!,
-    }));
-  }
+    })),
+  );
 
   useFrame((state, dt) => {
     if (active && state.clock.elapsedTime - lastSpawn.current > 2.5) {
@@ -265,7 +266,7 @@ function Confetti({ active }: { active: boolean }) {
 
     meshRefs.current.forEach((m, i) => {
       if (!m || !m.visible) return;
-      const v = vels.current[i]!;
+      const v = vels[i]!;
       m.position.x += v.vx * dt;
       m.position.y += v.vy * dt;
       m.position.z += v.vz * dt;
@@ -287,7 +288,7 @@ function Confetti({ active }: { active: boolean }) {
           position={[0, 0.1, 0]}
         >
           <octahedronGeometry args={[0.04, 0]} />
-          <meshBasicMaterial color={vels.current[i]?.color ?? '#ff6b8a'} transparent opacity={0.9} />
+          <meshBasicMaterial color={vels[i]?.color ?? '#ff6b8a'} transparent opacity={0.9} />
         </mesh>
       ))}
     </group>
@@ -300,51 +301,55 @@ export default function Bear3D({ props }: { props: Companion3DProps }) {
   const headRef = useRef<any>(null);
   const { action, gazeX, reduced } = props;
 
-  const clock = useRef(0);
-  useFrame((state) => {
-    clock.current = state.clock.elapsedTime;
-  });
-
   const breathe = useRef(0);
   const walkBobPhase = useRef(0);
-  const actionStart = useRef(clock.current);
+  const actionStart = useRef(0);
   const prevActionKey = useRef<string | null>(null);
+  const leftArmRef = useRef<any>(null);
+  const rightArmRef = useRef<any>(null);
 
-  const actionKey = action ? `${action.kind}-${action.tick}` : null;
-  if (actionKey !== prevActionKey.current && action) {
-    actionStart.current = clock.current;
-    prevActionKey.current = actionKey;
-  }
-  const ae = action ? clock.current - actionStart.current : 99;
-
-  const jumpY = action?.kind === 'jump'
-    ? Math.abs(Math.sin((ae / 0.9) * Math.PI)) * 0.4 * Math.max(0, 1 - ae / 0.9)
-    : 0;
-  const danceRot = action?.kind === 'dance' ? Math.sin(ae * 8) * 0.3 : 0;
-  const waveRot = action?.kind === 'wave' ? Math.sin(ae * 6) * 0.6 * Math.max(0, 1 - ae / 2.3) : 0;
-  const headbuttRot = action?.kind === 'headbutt'
-    ? Math.sin((ae / 1.3) * Math.PI) * 0.4 * Math.max(0, 1 - ae / 1.3)
-    : 0;
-
-  const walking = props.walkDir !== 0;
-  if (walking) walkBobPhase.current += 0.16;
-  const walkBobY = walking ? Math.abs(Math.sin(walkBobPhase.current)) * 0.08 : 0;
-
-  const nodAngle = props.nod ? Math.sin(clock.current * 20) * 0.2 : 0;
-  const winBounce = props.winBounce ? Math.abs(Math.sin(clock.current * 12)) * 0.25 : 0;
-  const dozyScale = props.mood === 'drowsy' ? 0.94 + Math.sin(clock.current * 0.8) * 0.03 : 1;
-  const headTilt = props.tilt * (Math.PI / 180);
-
-  useFrame(() => {
+  useFrame((state) => {
     const group = groupRef.current;
     if (!group) return;
+    const now = state.clock.elapsedTime;
+
+    const actionKey = action ? `${action.kind}-${action.tick}` : null;
+    if (actionKey !== prevActionKey.current && action) {
+      actionStart.current = now;
+      prevActionKey.current = actionKey;
+    }
+    const ae = action ? now - actionStart.current : 99;
+
+    const jumpY = action?.kind === 'jump'
+      ? Math.abs(Math.sin((ae / 0.9) * Math.PI)) * 0.4 * Math.max(0, 1 - ae / 0.9)
+      : 0;
+    const danceRot = action?.kind === 'dance' ? Math.sin(ae * 8) * 0.3 : 0;
+    const waveRot = action?.kind === 'wave' ? Math.sin(ae * 6) * 0.6 * Math.max(0, 1 - ae / 2.3) : 0;
+    const headbuttRot = action?.kind === 'headbutt'
+      ? Math.sin((ae / 1.3) * Math.PI) * 0.4 * Math.max(0, 1 - ae / 1.3)
+      : 0;
+
+    const walking = props.walkDir !== 0;
+    if (walking) walkBobPhase.current += 0.16;
+    const walkBobY = walking ? Math.abs(Math.sin(walkBobPhase.current)) * 0.08 : 0;
+
+    const nodAngle = props.nod ? Math.sin(now * 20) * 0.2 : 0;
+    const winBounce = props.winBounce ? Math.abs(Math.sin(now * 12)) * 0.25 : 0;
+    const dozyScale = props.mood === 'drowsy' ? 0.94 + Math.sin(now * 0.8) * 0.03 : 1;
+    const headTilt = props.tilt * (Math.PI / 180);
+
     breathe.current += 0.02;
     const breathScale = 1 + Math.sin(breathe.current) * 0.018;
     group.scale.setScalar(dozyScale * breathScale);
     group.position.y = jumpY + walkBobY + winBounce;
     group.rotation.y = gazeX * 0.3 + danceRot;
     group.rotation.z = headbuttRot;
-    if (headRef.current) headRef.current.rotation.z = headTilt;
+    if (headRef.current) {
+      headRef.current.rotation.z = headTilt;
+      headRef.current.position.y = 0.45 + nodAngle;
+    }
+    if (leftArmRef.current) leftArmRef.current.rotation.z = waveRot > 0 ? -0.9 : -0.2;
+    if (rightArmRef.current) rightArmRef.current.rotation.z = waveRot > 0 ? 0.6 : 0.2;
   });
 
   const geoQ = reduced ? 8 : 16;
@@ -361,7 +366,7 @@ export default function Bear3D({ props }: { props: Companion3DProps }) {
         <meshToonMaterial color="#d9a878" />
       </mesh>
 
-      <group ref={headRef} position={[0, 0.45 + nodAngle, 0.1]}>
+      <group ref={headRef} position={[0, 0.45, 0.1]}>
         <mesh>
           <sphereGeometry args={[0.35, geoQ, geoQ]} />
           <meshToonMaterial color="#a16b45" />
@@ -399,14 +404,14 @@ export default function Bear3D({ props }: { props: Companion3DProps }) {
         <meshToonMaterial color="#3d2b1f" />
       </mesh>
 
-      <group position={[-0.48, 0.02, 0.1]}>
-        <mesh rotation={[0, 0, waveRot > 0 ? -0.9 : -0.2]}>
+      <group ref={leftArmRef} position={[-0.48, 0.02, 0.1]} rotation={[0, 0, -0.2]}>
+        <mesh>
           <capsuleGeometry args={[0.09, 0.22, 8, 12]} />
           <meshToonMaterial color="#a16b45" />
         </mesh>
       </group>
-      <group position={[0.48, 0.02, 0.1]}>
-        <mesh rotation={[0, 0, waveRot > 0 ? 0.6 : 0.2]}>
+      <group ref={rightArmRef} position={[0.48, 0.02, 0.1]} rotation={[0, 0, 0.2]}>
+        <mesh>
           <capsuleGeometry args={[0.09, 0.22, 8, 12]} />
           <meshToonMaterial color="#a16b45" />
         </mesh>

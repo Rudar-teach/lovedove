@@ -28,19 +28,22 @@ export default function DontFryPage() {
   const [justFried, setJustFried] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [shake, setShake] = useState(0);
+  const [landed, setLanded] = useState(false); // render mirror of landedRef
 
   const posRef = useRef(pos);
-  posRef.current = pos;
   const phaseRef = useRef(phase);
-  phaseRef.current = phase;
   const landedRef = useRef(false);
   const levelRef = useRef(levelIdx);
-  levelRef.current = levelIdx;
   const fryRef = useRef(0);
-  fryRef.current = fries;
   const doveRef = useRef(dove);
-  doveRef.current = dove;
   const burstTimer = useRef(0);
+
+  // Mirror state into refs for timers/handlers without writing refs in render.
+  useEffect(() => { posRef.current = pos; }, [pos]);
+  useEffect(() => { phaseRef.current = phase; }, [phase]);
+  useEffect(() => { levelRef.current = levelIdx; }, [levelIdx]);
+  useEffect(() => { fryRef.current = fries; }, [fries]);
+  useEffect(() => { doveRef.current = dove; }, [dove]);
   const fryTimer = useRef(0);
   const fryLock = useRef(false);
 
@@ -61,6 +64,7 @@ export default function DontFryPage() {
     setCountdown(null);
     setJustFried(false);
     landedRef.current = false;
+    setLanded(false);
     fryLock.current = false;
   };
 
@@ -128,6 +132,7 @@ export default function DontFryPage() {
   useEffect(() => {
     if (phase !== 'playing' || countdown !== null || !landedRef.current) return;
     landedRef.current = false;
+    setLanded(false);
     if (dove === 0) {
       newAttempt(1, levelIdx, false);
       toast(`${p2} is up! Both doves must cross. 🐣`, { icon: '🕊️' });
@@ -148,6 +153,7 @@ export default function DontFryPage() {
     setPos((p) => Math.min(p + 1, GOAL)); // the hop itself
     if (overSafe) {
       landedRef.current = true;
+      setLanded(true);
       showBurst({ text: pick(SAFE_COMICS), tone: 'safe' });
     } else {
       window.setTimeout(doFry, 420); // let the hop land visually before the sizzle
@@ -245,7 +251,7 @@ export default function DontFryPage() {
               <div className="flex justify-between items-center gap-1.5">
                 {Array.from({ length: PADS }, (_, i) => {
                   const atPos = i === pos;
-                  const isSafe = i === safePad && !countdown && !justFried && landedRef.current === false;
+                  const isSafe = i === safePad && !countdown && !justFried && !landed;
                   return (
                     <motion.div
                       key={i}
@@ -259,7 +265,7 @@ export default function DontFryPage() {
                             : 'border-pink-200 bg-white'
                       }`}
                     >
-                      {atPos ? (justFried ? '💀' : landedRef.current ? (countdown !== null ? '✨' : dove === 0 ? '🕊️' : '🐣') : dove === 0 ? '🕊️' : '🐣') : i === GOAL ? '🏁' : isSafe ? '💖' : '🔥'}
+                      {atPos ? (justFried ? '💀' : landed ? (countdown !== null ? '✨' : dove === 0 ? '🕊️' : '🐣') : dove === 0 ? '🕊️' : '🐣') : i === GOAL ? '🏁' : isSafe ? '💖' : '🔥'}
                     </motion.div>
                   );
                 })}
