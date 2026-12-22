@@ -116,29 +116,37 @@ export default function CreateBirthdaySite() {
         return;
       }
 
-      const newUrls: string[] = [];
-      for (const file of picked.slice(0, room)) {
+      // Upload the picked photos in parallel (at most 6) instead of one
+      // after another; Promise.all keeps the results in pick order, and a
+      // single failed file still only loses that file.
+      const eligible = picked.slice(0, room).filter((file) => {
         if (file.size > 10 * 1024 * 1024) {
           toast.error(`${file.name} is larger than 10 MB`);
-          continue;
+          return false;
         }
-
+        return true;
+      });
+      const uploaded = await Promise.all(eligible.map(async (file) => {
         const form = new FormData();
         form.append('file', file);
-
-        const res = await fetch('/api/upload', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${session.access_token}` },
-          body: form,
-        });
-
-        const body = await res.json().catch(() => null);
-        if (!res.ok || !body?.url) {
-          toast.error(body?.error || `Could not upload ${file.name}`);
-          continue;
+        try {
+          const res = await fetch('/api/upload', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${session.access_token}` },
+            body: form,
+          });
+          const body = await res.json().catch(() => null);
+          if (!res.ok || !body?.url) {
+            toast.error(body?.error || `Could not upload ${file.name}`);
+            return null;
+          }
+          return body.url as string;
+        } catch {
+          toast.error(`Could not upload ${file.name}`);
+          return null;
         }
-        newUrls.push(body.url as string);
-      }
+      }));
+      const newUrls = uploaded.filter((url): url is string => Boolean(url));
 
       if (newUrls.length) {
         setPhotos(prev => [...prev, ...newUrls]);

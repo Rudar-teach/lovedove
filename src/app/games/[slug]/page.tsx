@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import toast from 'react-hot-toast';
 import {
   Heart, ArrowLeft, Share2, Users, Trophy, Sparkles, Play,
   UserPlus, Check, X, Clock, Loader2, Bell, BellRing
@@ -229,7 +230,7 @@ export default function GamePage() {
     try {
       const res = await sendPlayInvite(user.id, selectedFriend, slug);
       if (!res.ok) {
-        alert(res.error || 'Could not send the invite');
+        toast.error(res.error || 'Could not send the invite');
         return;
       }
       const friend = friends.find(f => f.friend.id === selectedFriend);
@@ -237,7 +238,7 @@ export default function GamePage() {
       setInvitedFriendName(friend?.friend.full_name || 'your friend');
       setSessionCode(res.sessionCode || '');
     } catch {
-      alert('Could not send the invite');
+      toast.error('Could not send the invite');
     } finally {
       setSending(false);
     }

@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { getAdminStats, getAllUsers, getAllLogins, getActiveUsersList } from '@/lib/adminApi';
 import type { AdminStats } from '@/lib/types';
+import toast from 'react-hot-toast';
 
 const ADMIN_EMAIL = 'manithakur123450@gmail.com';
 
@@ -30,7 +31,7 @@ export default function AdminDashboard() {
   async function checkAdmin() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user || user.email !== ADMIN_EMAIL) {
-      alert('Access Denied! Admin only.');
+      toast.error('Access Denied! Admin only.');
       router.push('/');
       return;
     }

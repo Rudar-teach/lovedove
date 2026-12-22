@@ -14,6 +14,7 @@
 import { useEffect, useState } from 'react';
 import { Clapperboard } from 'lucide-react';
 import FriendPanel, { Friend } from './FriendPanel';
+import toast from 'react-hot-toast';
 
 const PICK_KEY = 'ld_friend_pick';
 
@@ -60,10 +61,11 @@ export default function PlayWithFriend({
         onPlayFriend={(f) => {
           saveFriendPick(f);
           onPlayFriend?.(f);
-          alert(
-            `You chose ${f.name} for ${gameName}!\n\n` +
+          toast.success(
+            `You chose ${f.name} for ${gameName}! ` +
             'Pass-and-play: Player 1 goes first, then Player 2. ' +
-            'For quiz games, both answers reveal only after both have finished.'
+            'For quiz games, both answers reveal only after both have finished.',
+            { duration: 6000 }
           );
           setOpen(false);
         }}

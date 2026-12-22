@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useRef, useState, Suspense } from 'react';
 import { motion } from 'framer-motion';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -50,6 +50,8 @@ function CreateProposalContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Profile[]>([]);
   const [searching, setSearching] = useState(false);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchSeq = useRef(0);
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
   const [category, setCategory] = useState('romantic_date');
@@ -77,10 +79,10 @@ function CreateProposalContent() {
   const loadReceiver = async (id: string) => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id, full_name, username, avatar_url')
       .eq('id', id)
       .single();
-    if (data && !error) setReceiver(data);
+    if (data && !error) setReceiver(data as unknown as Profile);
   };
 
   const handleCategoryChange = (catId: string) => {
@@ -99,6 +101,7 @@ function CreateProposalContent() {
 
   const searchFriends = async (query: string) => {
     if (!query.trim() || !user) return;
+    const seq = ++searchSeq.current;
     setSearching(true);
     try {
       const { data: requests } = await supabase
@@ -116,27 +119,48 @@ function CreateProposalContent() {
       if (user.partner_id) friendIds.push(user.partner_id);
 
       const uniqueIds = [...new Set(friendIds)];
+      if (uniqueIds.length === 0) {
+        if (seq === searchSeq.current) setSearchResults([]);
+        return;
+      }
+
+      // Strip PostgREST/ilike metacharacters so a typed comma, paren or %
+      // can't break (or widen) the .or() filter.
+      const safeQuery = query.trim().replace(/[%_,()\\]/g, ' ').trim();
+      if (!safeQuery) {
+        if (seq === searchSeq.current) setSearchResults([]);
+        return;
+      }
 
       const { data: profiles } = await supabase
         .from('profiles')
-        .select('*')
+        .select('id, full_name, username, avatar_url')
         .in('id', uniqueIds)
-        .or(`full_name.ilike.%${query}%,username.ilike.%${query}%`)
+        .or(`full_name.ilike.%${safeQuery}%,username.ilike.%${safeQuery}%`)
         .limit(10);
 
-      if (profiles) setSearchResults(profiles);
+      // Ignore stale responses: a slower earlier keystroke must not
+      // overwrite the results for what is currently typed.
+      if (profiles && seq === searchSeq.current) setSearchResults(profiles as unknown as Profile[]);
     } catch (e) {
       console.error('Search error:', e);
     } finally {
-      setSearching(false);
+      if (seq === searchSeq.current) setSearching(false);
     }
   };
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const query = e.target.value;
     setSearchQuery(query);
-    if (query.trim()) searchFriends(query);
-    else setSearchResults([]);
+    // Debounce: one search per pause in typing, not two queries per keystroke.
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    if (query.trim()) {
+      searchTimer.current = setTimeout(() => searchFriends(query), 250);
+    } else {
+      searchSeq.current += 1;
+      setSearching(false);
+      setSearchResults([]);
+    }
   };
 
   const selectReceiver = (profile: Profile) => {

@@ -9,10 +9,16 @@ import GameArtPro, { PRO_ART_SLUGS } from '@/components/games/GameArtPro';
 import FriendPanel from '@/components/games/FriendPanel';
 import { STATIC_GAMES } from '@/lib/staticGames';
 import { getGameCatalog } from '@/lib/gameCatalog';
+import toast from 'react-hot-toast';
 
 // Showcase Bollywood games on the main catalog page
 const BOLLYWOOD_GAMES_SHOWCASE = ALL_BOLLYWOOD_GAMES.slice(0, 24);
 const BOLLYWOOD_GAME_COUNT = ALL_BOLLYWOOD_GAMES.length;
+const FUNNY_GAME_COUNT = STATIC_GAMES.filter((g) => g.category === 'funny').length;
+// Keep in sync with SPICY_GAMES in src/lib/spicyGames.ts. A literal avoids
+// importing that module's full content bank into the /games bundle just to
+// render a count (the spicy hub itself shows SPICY_GAMES.length live).
+const SPICY_GAME_COUNT = 33;
 
 type GameCategory = 'all' | 'puzzle' | 'strategy' | 'action' | 'quiz' | 'romantic' | 'multiplayer' | 'creative' | 'funny';
 
@@ -144,7 +150,7 @@ export default function GamesCatalog() {
             <div>
               <div className="text-xs font-bold uppercase tracking-widest text-white/70 mb-1">18+</div>
               <h2 className="text-2xl sm:text-3xl font-black mb-1">Spicy Games</h2>
-              <p className="text-white/80 text-sm">25 adult-themed couple games — truths, dares, quizzes & challenges.</p>
+              <p className="text-white/80 text-sm">{SPICY_GAME_COUNT} adult-themed couple games — truths, dares, quizzes & challenges.</p>
             </div>
             <span className="inline-flex items-center gap-2 px-5 py-3 bg-white text-gray-900 font-bold rounded-2xl group-hover:scale-105 transition-all flex-shrink-0">
               Play now 🔥
@@ -164,7 +170,7 @@ export default function GamesCatalog() {
             <div>
               <div className="text-xs font-bold uppercase tracking-widest text-white/70 mb-1">New</div>
               <h2 className="text-2xl sm:text-3xl font-black mb-1">Funny Games</h2>
-              <p className="text-white/80 text-sm">15 laugh-out-loud two-player games for you two.</p>
+              <p className="text-white/80 text-sm">{FUNNY_GAME_COUNT} laugh-out-loud two-player games for you two.</p>
             </div>
             <span className="inline-flex items-center gap-2 px-5 py-3 bg-white text-gray-900 font-bold rounded-2xl group-hover:scale-105 transition-all flex-shrink-0">
               Play now 😂
@@ -185,7 +191,7 @@ export default function GamesCatalog() {
                 <Film className="w-4 h-4" /> New
               </div>
               <h2 className="text-2xl sm:text-3xl font-black mb-1">Bollywood Games</h2>
-              <p className="text-white/80 text-sm">41 games inspired by Indian cinema — movies, songs, dance & romance.</p>
+              <p className="text-white/80 text-sm">{BOLLYWOOD_GAME_COUNT} games inspired by Indian cinema — movies, songs, dance & romance.</p>
             </div>
             <span className="inline-flex items-center gap-2 px-5 py-3 bg-white text-gray-900 font-bold rounded-2xl group-hover:scale-105 transition-all flex-shrink-0">
               Play now <Clapperboard className="w-5 h-5" />
@@ -391,10 +397,11 @@ export default function GamesCatalog() {
         open={friendPanelOpen}
         onClose={() => setFriendPanelOpen(false)}
         onPlayFriend={(f) => {
-          alert(
-            `You chose ${f.name}! Now pick any game below to play together.\n\n` +
+          toast.success(
+            `You chose ${f.name}! Now pick any game below to play together. ` +
             'In pass-and-play mode: Player 1 picks, then Player 2 picks. ' +
-            'For quiz games, both answers reveal only after both finish.'
+            'For quiz games, both answers reveal only after both finish.',
+            { duration: 6000 }
           );
           setFriendPanelOpen(false);
         }}

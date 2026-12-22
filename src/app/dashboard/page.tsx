@@ -44,25 +44,27 @@ export default function DashboardPage() {
 
   const loadData = async () => {
     if (!user) return;
-    // Each query is independent and error-checked: a missing table or a
-    // schema drift must never take the whole dashboard down.
-    try {
-      const { data: stats, error: statsErr } = await supabase.from('game_stats').select('*').eq('user_id', user.id).order('last_played', { ascending: false });
-      if (stats && !statsErr) {
-        setGameStats(stats);
-        setTotalTime(stats.reduce((sum, s) => sum + (s.total_time_played || 0), 0));
-      }
-    } catch { /* degrade: no stats */ }
+    // The three queries are independent, so run them in parallel instead of
+    // serially. Each result is still error-checked on its own: a missing
+    // table or schema drift must never take the whole dashboard down, and
+    // each select names only the columns the dashboard actually renders.
+    const [statsRes, badgesRes, sessionsRes] = await Promise.allSettled([
+      supabase.from('game_stats').select('id, user_id, game_type, total_time_played, games_played, wins, losses, last_played').eq('user_id', user.id).order('last_played', { ascending: false }),
+      supabase.from('user_badges').select('id, earned_at, badges(name, icon)').eq('user_id', user.id).order('earned_at', { ascending: false }),
+      supabase.from('game_sessions').select('id, game_type, status, started_at').or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`).order('started_at', { ascending: false }).limit(5),
+    ]);
 
-    try {
-      const { data: userBadges, error: badgesErr } = await supabase.from('user_badges').select('*, badges(*)').eq('user_id', user.id).order('earned_at', { ascending: false });
-      if (userBadges && !badgesErr) setBadges(userBadges);
-    } catch { /* degrade: no badges */ }
-
-    try {
-      const { data: sessions, error: sessErr } = await supabase.from('game_sessions').select('*').or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`).order('started_at', { ascending: false }).limit(5);
-      if (sessions && !sessErr) setRecentGames(sessions);
-    } catch { /* degrade: no recent games */ }
+    if (statsRes.status === 'fulfilled' && statsRes.value.data && !statsRes.value.error) {
+      const stats = statsRes.value.data;
+      setGameStats(stats);
+      setTotalTime(stats.reduce((sum, s) => sum + (s.total_time_played || 0), 0));
+    }
+    if (badgesRes.status === 'fulfilled' && badgesRes.value.data && !badgesRes.value.error) {
+      setBadges(badgesRes.value.data as unknown as UserBadge[]);
+    }
+    if (sessionsRes.status === 'fulfilled' && sessionsRes.value.data && !sessionsRes.value.error) {
+      setRecentGames(sessionsRes.value.data);
+    }
   };
 
   const handleLogout = async () => {
