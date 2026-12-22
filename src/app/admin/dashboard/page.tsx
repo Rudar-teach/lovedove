@@ -46,6 +46,27 @@ interface OverviewData {
   peakUserCount: number;
 }
 
+const StatCard = ({ icon, label, value, sub, color, trend }: any) => (
+  <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-5 border border-white/10 hover:bg-white/15 transition-all">
+    <div className="flex items-start justify-between">
+      <div className={`p-3 rounded-xl ${color}`}>
+        {icon}
+      </div>
+      {trend && (
+        <div className={`flex items-center text-xs font-medium ${trend > 0 ? 'text-green-300' : 'text-red-300'}`}>
+          {trend > 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+          {Math.abs(trend)}%
+        </div>
+      )}
+    </div>
+    <div className="mt-3">
+      <p className="text-2xl font-bold text-white">{value}</p>
+      <p className="text-sm text-purple-200 mt-1">{label}</p>
+      {sub && <p className="text-xs text-purple-300 mt-0.5">{sub}</p>}
+    </div>
+  </div>
+);
+
 export default function AdminDashboard() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -55,17 +76,6 @@ export default function AdminDashboard() {
   const [topGames, setTopGames] = useState<TopGame[]>([]);
   const [recentUsers, setRecentUsers] = useState<RecentUser[]>([]);
   const [error, setError] = useState('');
-
-  const checkAuth = useCallback(async () => {
-    try {
-      const res = await fetch('/api/admin/auth');
-      if (!res.ok) { router.push('/admin/login'); return; }
-      const data = await res.json();
-      if (data.success) fetchStats();
-    } catch {
-      router.push('/admin/login');
-    }
-  }, [router]);
 
   const fetchStats = async () => {
     try {
@@ -86,6 +96,17 @@ export default function AdminDashboard() {
     }
   };
 
+  const checkAuth = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/auth');
+      if (!res.ok) { router.push('/admin/login'); return; }
+      const data = await res.json();
+      if (data.success) fetchStats();
+    } catch {
+      router.push('/admin/login');
+    }
+  }, [router]);
+
   useEffect(() => { checkAuth(); }, [checkAuth]);
 
   useEffect(() => {
@@ -104,27 +125,6 @@ export default function AdminDashboard() {
     if (h === 12) return '12 PM';
     return `${h - 12} PM`;
   };
-
-  const StatCard = ({ icon, label, value, sub, color, trend }: any) => (
-    <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-5 border border-white/10 hover:bg-white/15 transition-all">
-      <div className="flex items-start justify-between">
-        <div className={`p-3 rounded-xl ${color}`}>
-          {icon}
-        </div>
-        {trend && (
-          <div className={`flex items-center text-xs font-medium ${trend > 0 ? 'text-green-300' : 'text-red-300'}`}>
-            {trend > 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-            {Math.abs(trend)}%
-          </div>
-        )}
-      </div>
-      <div className="mt-3">
-        <p className="text-2xl font-bold text-white">{value}</p>
-        <p className="text-sm text-purple-200 mt-1">{label}</p>
-        {sub && <p className="text-xs text-purple-300 mt-0.5">{sub}</p>}
-      </div>
-    </div>
-  );
 
   if (loading) {
     return (
