@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import type { Companion3DProps } from './companion3d.types';
 
 // R3F refs are typed as `any` to avoid THREE namespace typing.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 type MutableRef<T> = React.MutableRefObject<T>;
 
 // ---- Eyes -------------------------------------------------------------------

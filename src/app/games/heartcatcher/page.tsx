@@ -30,7 +30,7 @@ export default function HeartCatcherPage() {
       { type: 'bomb', points: 0, emoji: '💣' },
     ];
     const weights = [0.5, 0.25, 0.15, 0.1];
-    let r = Math.random();
+    const r = Math.random();
     let typeIndex = 0;
     let sum = 0;
     for (let i = 0; i < weights.length; i++) { sum += weights[i]; if (r <= sum) { typeIndex = i; break; } }

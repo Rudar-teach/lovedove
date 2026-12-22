@@ -46,9 +46,6 @@ export default function Companion3DWidget() {
   const reduced = useReducedMotion() ?? false;
   const brain = useCompanionBrain3D();
 
-  // Hide on admin pages
-  if (pathname.startsWith('/admin')) return null;
-
   const [leftPx, setLeftPx] = useState(16);
   const [leftDur, setLeftDur] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
@@ -128,6 +125,10 @@ export default function Companion3DWidget() {
 
   const handleClick = useCallback(() => brain.click('bear'), [brain]);
   const handleMouseLeave = useCallback(() => setIsHovered(false), []);
+
+  // Hide on admin pages. Must come after every hook call above — an early
+  // return before them changes the hook order between routes.
+  if (pathname.startsWith('/admin')) return null;
 
   return (
     <motion.div

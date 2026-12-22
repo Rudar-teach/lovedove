@@ -179,7 +179,7 @@ export default function FriendsPage() {
       setLoading(false);
     };
     void init();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [loadFriends]);
 
   // ── Search: filter friends first; if none match, search ALL users ──

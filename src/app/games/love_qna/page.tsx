@@ -82,7 +82,7 @@ export default function LoveQnAPage() {
   }, [timeLeft, timerActive]);
 
   const startGame = () => {
-    let filtered = intensity === 'all' ? [...QUESTIONS] : QUESTIONS.filter(q => q.intensity === intensity);
+    const filtered = intensity === 'all' ? [...QUESTIONS] : QUESTIONS.filter(q => q.intensity === intensity);
     const shuffled = filtered.sort(() => Math.random() - 0.5);
     setQueue(shuffled);
     setScore(0);

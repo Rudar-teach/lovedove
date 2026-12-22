@@ -31,7 +31,7 @@ export default function LovePuzzlePage() {
   const startGame = () => {
     const s = Math.floor(Math.random() * SCENES.length);
     setSceneIdx(s);
-    let perm = Array.from({ length: GRID * GRID }, (_, i) => i);
+    const perm = Array.from({ length: GRID * GRID }, (_, i) => i);
     do {
       for (let i = perm.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));

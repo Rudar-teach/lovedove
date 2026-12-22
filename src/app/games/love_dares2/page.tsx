@@ -62,7 +62,7 @@ export default function LoveDares2Page() {
   const intervalRef = useRef<any>(null);
 
   const startGame = (f: string) => {
-    let p = f === 'all' ? [...DARES] : DARES.filter(d => d.category === f);
+    const p = f === 'all' ? [...DARES] : DARES.filter(d => d.category === f);
     const shuffled = p.sort(() => Math.random() - 0.5);
     setPool(shuffled);
     setCurrent(shuffled[0] || null);

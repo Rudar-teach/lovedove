@@ -209,7 +209,7 @@ export default function DuckDashPage() {
     return () => {
       timeouts.current.forEach((t) => window.clearTimeout(t));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [screen, levelIdx, playerIdx]);
 
   /* ---------- level break ---------- */
@@ -219,7 +219,7 @@ export default function DuckDashPage() {
     const t = window.setTimeout(() => startNextLevel(levelIdx + 1), 1500);
     timeouts.current.push(t);
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [screen, levelIdx]);
 
   /* ---------- keyboard + visibility ---------- */

@@ -77,7 +77,7 @@ export default function LoveDaresEnhanced() {
   const [skipCount, setSkipCount] = useState(0);
 
   const startGame = (f: Filter) => {
-    let p = f === 'all' ? [...DARES] : DARES.filter(d => d.difficulty === f || d.category === f);
+    const p = f === 'all' ? [...DARES] : DARES.filter(d => d.difficulty === f || d.category === f);
     const shuffled = p.sort(() => Math.random() - 0.5);
     setPool(shuffled);
     setCurrent(shuffled[0] || null);
