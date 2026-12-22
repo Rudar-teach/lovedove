@@ -1,21 +1,25 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { celebrateWin } from '@/lib/winCelebrate';
 import { logAutoMilestone } from '@/lib/relationship';
+import { generateGameCode } from '@/lib/gameShare';
 
 export type PlayerInfo = {
   id: string;
   username: string;
 };
 
+type SessionStatus = 'idle' | 'waiting' | 'active' | 'completed';
+type GameState = Record<string, unknown>;
+
 type GameSessionState = {
   sessionId: string | null;
   sessionCode: string | null;
   players: PlayerInfo[];
-  gameState: Record<string, any>;
-  status: 'idle' | 'waiting' | 'active' | 'completed';
+  gameState: GameState;
+  status: SessionStatus;
   currentTurn: string | null;
 };
 
@@ -24,20 +28,22 @@ type GameSessionContextValue = {
   createSession: (gameType: string) => Promise<string | null>;
   joinSession: (code: string) => Promise<boolean>;
   leaveSession: () => Promise<void>;
-  updateGameState: (state: Record<string, any>) => Promise<void>;
+  updateGameState: (state: GameState) => Promise<void>;
   setCurrentTurn: (playerId: string) => Promise<void>;
   completeSession: (winnerId?: string) => Promise<void>;
 };
 
+const IDLE_STATE: GameSessionState = {
+  sessionId: null,
+  sessionCode: null,
+  players: [],
+  gameState: {},
+  status: 'idle',
+  currentTurn: null,
+};
+
 const GameSessionContext = createContext<GameSessionContextValue>({
-  state: {
-    sessionId: null,
-    sessionCode: null,
-    players: [],
-    gameState: {},
-    status: 'idle',
-    currentTurn: null,
-  },
+  state: IDLE_STATE,
   createSession: async () => null,
   joinSession: async () => false,
   leaveSession: async () => {},
@@ -51,20 +57,31 @@ export function useGameSession() {
 }
 
 const POLL_INTERVAL = 2000;
+const STATUSES: SessionStatus[] = ['idle', 'waiting', 'active', 'completed'];
+
+function asGameState(value: unknown): GameState | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as GameState
+    : null;
+}
+
+function asPlayers(value: unknown): PlayerInfo[] | null {
+  if (!Array.isArray(value)) return null;
+  const players = value.flatMap((player) => {
+    if (!player || typeof player !== 'object') return [];
+    const record = player as Record<string, unknown>;
+    return typeof record.id === 'string'
+      ? [{ id: record.id, username: typeof record.username === 'string' ? record.username : '' }]
+      : [];
+  });
+  return players.length > 0 ? players : null;
+}
 
 export function GameSessionProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<GameSessionState>({
-    sessionId: null,
-    sessionCode: null,
-    players: [],
-    gameState: {},
-    status: 'idle',
-    currentTurn: null,
-  });
-
-  const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const [state, setState] = useState<GameSessionState>(IDLE_STATE);
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
-  const isHostRef = useRef(false);
+  const sessionIdRef = useRef<string | null>(null);
 
   const clearPolling = useCallback(() => {
     if (pollTimerRef.current) {
@@ -73,50 +90,103 @@ export function GameSessionProvider({ children }: { children: React.ReactNode })
     }
   }, []);
 
-  const subscribeRealtime = useCallback((sessionId: string) => {
-    clearPolling();
+  const applyRow = useCallback((data: Record<string, unknown>) => {
+    setState((prev) => {
+      const playerIds = [data.player1_id, data.player2_id].filter(
+        (id): id is string => typeof id === 'string',
+      );
+      return {
+        ...prev,
+        sessionId: typeof data.id === 'string' ? data.id : prev.sessionId,
+        sessionCode: typeof data.session_code === 'string' ? data.session_code : prev.sessionCode,
+        gameState: asGameState(data.game_state) ?? prev.gameState,
+        status: STATUSES.includes(data.status as SessionStatus)
+          ? data.status as SessionStatus
+          : prev.status,
+        currentTurn: typeof data.current_turn === 'string' ? data.current_turn : prev.currentTurn,
+        players: playerIds.length > 0
+          ? playerIds.map((id) => prev.players.find((player) => player.id === id) ?? { id, username: '' })
+          : prev.players,
+      };
+    });
+  }, []);
 
+  const fetchSession = useCallback(async (sessionId: string) => {
+    if (sessionIdRef.current !== sessionId) return;
     try {
-      const ch = supabase
-        .channel(`game-session-${sessionId}`)
-        .on('broadcast', { event: 'game-update' }, () => {
-          // Realtime signal — refetch state
-          void sessionId;
-        })
-        .subscribe();
-
-      channelRef.current = ch;
+      const { data, error } = await supabase
+        .from('game_sessions')
+        .select('*')
+        .eq('id', sessionId)
+        .maybeSingle();
+      if (data && !error && sessionIdRef.current === sessionId) {
+        applyRow(data as Record<string, unknown>);
+      }
     } catch {
-      // Realtime not available — fall back to polling
+      // Polling/realtime will retry; a transient fetch failure is not fatal.
     }
-  }, [clearPolling]);
+  }, [applyRow]);
 
   const startPolling = useCallback((sessionId: string) => {
+    if (sessionIdRef.current !== sessionId) return;
     clearPolling();
-    pollTimerRef.current = setInterval(async () => {
-      try {
-        const { data, error } = await supabase
-          .from('game_sessions')
-          .select('*')
-          .eq('id', sessionId)
-          .single();
-        if (data && !error) {
-          setState((prev) => ({
-            ...prev,
-            gameState: data.game_state || prev.gameState,
-            status: (data.status as GameSessionState['status']) || prev.status,
-            currentTurn: data.current_turn || prev.currentTurn,
-            players: [
-              data.player1_id ? { id: data.player1_id, username: '' } : null,
-              data.player2_id ? { id: data.player2_id, username: '' } : null,
-            ].filter(Boolean) as PlayerInfo[],
-          }));
-        }
-      } catch {
-        // ignore poll errors
-      }
+    void fetchSession(sessionId);
+    pollTimerRef.current = setInterval(() => {
+      void fetchSession(sessionId);
     }, POLL_INTERVAL);
-  }, [clearPolling]);
+  }, [clearPolling, fetchSession]);
+
+  const broadcastUpdate = useCallback((update: Record<string, unknown>) => {
+    const sessionId = sessionIdRef.current;
+    const channel = channelRef.current;
+    if (!sessionId || !channel) return;
+    void channel.send({
+      type: 'broadcast',
+      event: 'game-update',
+      payload: { sessionId, ...update },
+    }).catch(() => {
+      // The database write plus polling fallback reconcile a failed broadcast.
+    });
+  }, []);
+
+  const subscribeRealtime = useCallback((sessionId: string) => {
+    clearPolling();
+    if (channelRef.current) {
+      const previous = channelRef.current;
+      channelRef.current = null;
+      void supabase.removeChannel(previous);
+    }
+
+    const channel = supabase
+      .channel(`game-session-${sessionId}`, { config: { broadcast: { ack: true } } })
+      .on('broadcast', { event: 'game-update' }, (payload: { payload?: Record<string, unknown> }) => {
+        const body = payload.payload;
+        if (!body || body.sessionId !== sessionId || sessionIdRef.current !== sessionId) return;
+        const gameState = asGameState(body.gameState);
+        const players = asPlayers(body.players);
+        setState((prev) => ({
+          ...prev,
+          gameState: gameState ?? prev.gameState,
+          status: STATUSES.includes(body.status as SessionStatus)
+            ? body.status as SessionStatus
+            : prev.status,
+          currentTurn: typeof body.currentTurn === 'string' ? body.currentTurn : prev.currentTurn,
+          players: players ?? prev.players,
+        }));
+      })
+      .subscribe((status) => {
+        if (sessionIdRef.current !== sessionId) return;
+        if (status === 'SUBSCRIBED') {
+          clearPolling();
+          void fetchSession(sessionId);
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          startPolling(sessionId);
+        }
+      });
+    channelRef.current = channel;
+    // Poll until realtime proves it is subscribed; SUBSCRIBED clears this.
+    startPolling(sessionId);
+  }, [clearPolling, fetchSession, startPolling]);
 
   const createSession = useCallback(async (gameType: string): Promise<string | null> => {
     try {
@@ -143,7 +213,7 @@ export function GameSessionProvider({ children }: { children: React.ReactNode })
         return null;
       }
 
-      isHostRef.current = true;
+      sessionIdRef.current = data.id;
       setState({
         sessionId: data.id,
         sessionCode: data.session_code,
@@ -152,7 +222,6 @@ export function GameSessionProvider({ children }: { children: React.ReactNode })
         status: 'waiting',
         currentTurn: authSession.user.id,
       });
-
       subscribeRealtime(data.id);
       return data.session_code;
     } catch (err) {
@@ -172,31 +241,33 @@ export function GameSessionProvider({ children }: { children: React.ReactNode })
         .eq('session_code', code)
         .eq('status', 'waiting')
         .is('player2_id', null)
-        .single();
-
+        .maybeSingle();
       if (!existing) return false;
 
-      const { error } = await supabase
+      // Atomic claim: only one joiner can move this exact waiting row to active.
+      const { data: claimed, error } = await supabase
         .from('game_sessions')
         .update({ player2_id: authSession.user.id, status: 'active' })
-        .eq('id', existing.id);
+        .eq('id', existing.id)
+        .eq('status', 'waiting')
+        .is('player2_id', null)
+        .select('*')
+        .maybeSingle();
+      if (error || !claimed) return false;
 
-      if (error) return false;
-
-      isHostRef.current = false;
+      sessionIdRef.current = claimed.id;
       setState({
-        sessionId: existing.id,
-        sessionCode: existing.session_code,
+        sessionId: claimed.id,
+        sessionCode: claimed.session_code,
         players: [
-          { id: existing.player1_id, username: '' },
+          { id: claimed.player1_id, username: '' },
           { id: authSession.user.id, username: authSession.user.email || '' },
         ],
-        gameState: existing.game_state || {},
+        gameState: asGameState(claimed.game_state) ?? {},
         status: 'active',
-        currentTurn: existing.player1_id,
+        currentTurn: claimed.player1_id,
       });
-
-      subscribeRealtime(existing.id);
+      subscribeRealtime(claimed.id);
       return true;
     } catch (err) {
       console.error('joinSession error:', err);
@@ -205,62 +276,50 @@ export function GameSessionProvider({ children }: { children: React.ReactNode })
   }, [subscribeRealtime]);
 
   const leaveSession = useCallback(async () => {
+    sessionIdRef.current = null;
     clearPolling();
     if (channelRef.current) {
-      try {
-        await supabase.removeChannel(channelRef.current);
-      } catch { /* ignore */ }
+      const channel = channelRef.current;
       channelRef.current = null;
+      try { await supabase.removeChannel(channel); } catch { /* already closed */ }
     }
-    setState({
-      sessionId: null,
-      sessionCode: null,
-      players: [],
-      gameState: {},
-      status: 'idle',
-      currentTurn: null,
-    });
+    setState(IDLE_STATE);
   }, [clearPolling]);
 
-  const updateGameState = useCallback(async (newState: Record<string, any>) => {
-    if (!state.sessionId) return;
-    try {
-      const { error } = await supabase
-        .from('game_sessions')
-        .update({ game_state: newState })
-        .eq('id', state.sessionId);
-
-      if (error) {
-        console.error('updateGameState error:', error);
-        return;
-      }
-
-      setState((prev) => ({ ...prev, gameState: newState }));
-
-      // Broadcast to other player
-      if (channelRef.current) {
-        channelRef.current.send({ type: 'broadcast', event: 'game-update', payload: newState }).catch(() => {});
-      }
-    } catch (err) {
-      console.error('updateGameState error:', err);
+  const updateGameState = useCallback(async (newState: GameState) => {
+    const sessionId = sessionIdRef.current;
+    if (!sessionId) return;
+    // Optimistic locally and over broadcast first; persistence follows.
+    setState((prev) => ({ ...prev, gameState: newState }));
+    broadcastUpdate({ gameState: newState });
+    const { error } = await supabase
+      .from('game_sessions')
+      .update({ game_state: newState })
+      .eq('id', sessionId);
+    if (error) {
+      console.error('updateGameState error:', error);
+      void fetchSession(sessionId);
     }
-  }, [state.sessionId]);
+  }, [broadcastUpdate, fetchSession]);
 
   const setCurrentTurn = useCallback(async (playerId: string) => {
-    if (!state.sessionId) return;
-    try {
-      await supabase
-        .from('game_sessions')
-        .update({ current_turn: playerId })
-        .eq('id', state.sessionId);
-      setState((prev) => ({ ...prev, currentTurn: playerId }));
-    } catch (err) {
-      console.error('setCurrentTurn error:', err);
-    }
-  }, [state.sessionId]);
+    const sessionId = sessionIdRef.current;
+    if (!sessionId) return;
+    setState((prev) => ({ ...prev, currentTurn: playerId }));
+    broadcastUpdate({ currentTurn: playerId });
+    const { error } = await supabase
+      .from('game_sessions')
+      .update({ current_turn: playerId })
+      .eq('id', sessionId);
+    if (error) void fetchSession(sessionId);
+  }, [broadcastUpdate, fetchSession]);
 
   const completeSession = useCallback(async (winnerId?: string) => {
-    if (!state.sessionId) return;
+    const sessionId = sessionIdRef.current;
+    if (!sessionId) return;
+    setState((prev) => ({ ...prev, status: 'completed' }));
+    broadcastUpdate({ status: 'completed' });
+    clearPolling();
     try {
       const { data: { session: authSession } } = await supabase.auth.getSession();
       await supabase
@@ -270,31 +329,19 @@ export function GameSessionProvider({ children }: { children: React.ReactNode })
           winner_id: winnerId || null,
           ended_at: new Date().toISOString(),
         })
-        .eq('id', state.sessionId);
-      setState((prev) => ({ ...prev, status: 'completed' }));
-      clearPolling();
-
-      // Celebrate when *this device's* user won (or the game has no winner
-      // concept — e.g. co-op finishes) so both sides of a co-op game confetti.
+        .eq('id', sessionId);
       const me = authSession?.user.id;
-      if (me && (!winnerId || winnerId === me)) {
-        celebrateWin();
-      }
-      // Auto-log the one-shot "first game together" milestone on the story.
+      if (me && (!winnerId || winnerId === me)) celebrateWin();
       if (me) void logAutoMilestone(me, 'first_game', 'We finished our first game together', '🎮');
     } catch (err) {
       console.error('completeSession error:', err);
     }
-  }, [state.sessionId, clearPolling]);
+  }, [broadcastUpdate, clearPolling]);
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      clearPolling();
-      if (channelRef.current) {
-        supabase.removeChannel(channelRef.current).catch(() => {});
-      }
-    };
+  useEffect(() => () => {
+    sessionIdRef.current = null;
+    clearPolling();
+    if (channelRef.current) void supabase.removeChannel(channelRef.current);
   }, [clearPolling]);
 
   const value: GameSessionContextValue = {
@@ -307,12 +354,5 @@ export function GameSessionProvider({ children }: { children: React.ReactNode })
     completeSession,
   };
 
-  return (
-    <GameSessionContext.Provider value={value}>
-      {children}
-    </GameSessionContext.Provider>
-  );
+  return <GameSessionContext.Provider value={value}>{children}</GameSessionContext.Provider>;
 }
-
-// Import the code generator so the provider can use it
-import { generateGameCode } from '@/lib/gameShare';
