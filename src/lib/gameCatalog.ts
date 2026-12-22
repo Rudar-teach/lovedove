@@ -16,13 +16,19 @@ export async function getGameCatalog(): Promise<any[]> {
   if (cached && Date.now() - cached.t < CATALOG_TTL_MS) return cached.rows;
   const { data, error } = await supabase
     .from('games_catalog')
-    .select('*')
+    .select('id, slug, name, description, category, emoji, difficulty, min_players, max_players, is_featured, route_path')
     .order('is_featured', { ascending: false })
-    .order('play_count', { ascending: false });
+    .order('name', { ascending: true });
+  const rows = (data || []).map((row: any) => ({
+    ...row,
+    is_featured: Boolean(row.is_featured),
+    // The live catalog table has no play_count column; the UI type expects one.
+    play_count: 0,
+  }));
   if (!error) {
-    cached = { t: Date.now(), rows: data || [] };
+    cached = { t: Date.now(), rows };
   }
-  return cached?.rows ?? (data || []);
+  return cached?.rows ?? rows;
 }
 
 /** Force the next read to hit the DB (after an admin edit, e.g.). */

@@ -208,18 +208,20 @@ export default function WordDuelPage() {
 
   // Physical keyboard support (latest-state pattern; paused when tab hidden).
   const keyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
-  keyHandlerRef.current = (e: KeyboardEvent) => {
-    if (document.hidden) return;
-    if (/^[a-zA-Z]$/.test(e.key)) {
-      addLetter(e.key.toUpperCase());
-    } else if (e.key === 'Backspace') {
-      e.preventDefault();
-      removeLetter();
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      submitGuess();
-    }
-  };
+  useEffect(() => {
+    keyHandlerRef.current = (e: KeyboardEvent) => {
+      if (document.hidden) return;
+      if (/^[a-zA-Z]$/.test(e.key)) {
+        addLetter(e.key.toUpperCase());
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        removeLetter();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        submitGuess();
+      }
+    };
+  });
   useEffect(() => {
     if (phase !== 'playing') return;
     const h = (e: KeyboardEvent) => keyHandlerRef.current(e);

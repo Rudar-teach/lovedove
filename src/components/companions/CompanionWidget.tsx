@@ -24,9 +24,6 @@ export default function CompanionWidget() {
   const brain = useCompanionBrain();
   const pathname = usePathname() || '';
 
-  // Admin pages: no companions (and their password field never reacts).
-  if (pathname.startsWith('/admin')) return null;
-
   const {
     mood, blink, nod, tilt, hop, pawShift, snuggle, gaze, earTwitch,
     heartDropTick, bubble, wigglingId, clickTicks, reduced, isGame,
@@ -80,6 +77,8 @@ export default function CompanionWidget() {
   );
 
   const heartVisible = snuggle && !reduced;
+
+  if (pathname.startsWith('/admin')) return null;
 
   return (
     <motion.div

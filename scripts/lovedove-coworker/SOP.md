@@ -37,7 +37,7 @@ Edit the code. Keep each change minimal and tied to a specific item from your sc
 ### 5. Verify
 - `npx tsc --noEmit` → exit 0
 - `npx next build` → passes (note: Next.js 16.4.3 may halt once with a security nudge; retrying completes — not a code failure)
-- `npx next lint` → clean
+- `npm run lint` → clean (Next 16 removed `next lint`)
 - If a dev server is reachable, reload the affected pages and confirm visually.
 
 ### 6. Report (wait for approval)
