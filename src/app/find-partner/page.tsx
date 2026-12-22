@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
 import { Heart, Sparkles, Check, X, ChevronRight, UserPlus, MessageCircle, Bell, Loader2, Search } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 
 type Step = 'preferences' | 'about' | 'searching' | 'matches' | 'waiting';
@@ -34,6 +35,7 @@ type MatchCandidate = {
 };
 
 export default function FindPartner() {
+  const router = useRouter();
   const [step, setStep] = useState<Step>('preferences');
   const [userId, setUserId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -70,7 +72,7 @@ export default function FindPartner() {
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (cancelled) return;
-      if (!user) { window.location.href = '/auth/login'; return; }
+      if (!user) { router.replace('/auth/login'); return; }
       setUserId(user.id);
 
       const { data: profile } = await supabase.rpc('get_my_lovedove_profile');
@@ -92,13 +94,13 @@ export default function FindPartner() {
       if (prefs) {
         setLookingFor(prefs.gender_preference || '');
         setPartnerInterests(prefs.interests || []);
-        setRelationshipType(prefs.relationship_goals || relationshipType || '');
+        setRelationshipType((prev) => prefs.relationship_goals || prev || '');
         setPartnerTraits(prefs.traits_looking_for || []);
       }
     };
     getUser();
     return () => { cancelled = true; };
-  }, []);
+  }, [router]);
 
   const toggle = (arr: string[], setArr: (v: string[]) => void, v: string) =>
     setArr(arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v]);
@@ -279,7 +281,7 @@ export default function FindPartner() {
       .eq('user1_id', userId).eq('user2_id', matchUserId);
 
     toast.success('Friend request sent! Opening chat... 💬');
-    setTimeout(() => { window.location.href = `/chat/${convId}`; }, 600);
+    setTimeout(() => { router.push(`/chat/${convId}`); }, 600);
   };
 
   const justAddFriend = async (matchUserId: string) => {

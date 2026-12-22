@@ -20,12 +20,8 @@ import { useCompanionBrain } from './useCompanionBrain';
  *
  * Hidden on /admin*. Scales down on phones.
  */
-export default function CompanionWidget() {
+function CompanionWidgetInner() {
   const brain = useCompanionBrain();
-  const pathname = usePathname() || '';
-
-  // Admin pages: no companions (and their password field never reacts).
-  if (pathname.startsWith('/admin')) return null;
 
   const {
     mood, blink, nod, tilt, hop, pawShift, snuggle, gaze, earTwitch,
@@ -129,4 +125,15 @@ export default function CompanionWidget() {
       </button>
     </motion.div>
   );
+}
+
+export default function CompanionWidget() {
+  const pathname = usePathname() || '';
+
+  // Admin pages: no companions (and their password field never reacts).
+  // Gating here, before the inner component mounts, keeps every hook in
+  // CompanionWidgetInner unconditional.
+  if (pathname.startsWith('/admin')) return null;
+
+  return <CompanionWidgetInner />;
 }

@@ -41,13 +41,9 @@ function Scene({
 }
 
 // ---- exported Companion3DWidget ---------------------------------------------
-export default function Companion3DWidget() {
-  const pathname = usePathname() || '';
+function Companion3DWidgetInner() {
   const reduced = useReducedMotion() ?? false;
   const brain = useCompanionBrain3D();
-
-  // Hide on admin pages
-  if (pathname.startsWith('/admin')) return null;
 
   const [leftPx, setLeftPx] = useState(16);
   const [leftDur, setLeftDur] = useState(0);
@@ -57,7 +53,9 @@ export default function Companion3DWidget() {
   const wanderChain = useRef<ReturnType<typeof setTimeout> | null>(null);
   const walkTO = useRef<ReturnType<typeof setTimeout> | null>(null);
   const leftRef = useRef(leftPx);
-  leftRef.current = leftPx;
+  useEffect(() => {
+    leftRef.current = leftPx;
+  }, [leftPx]);
 
   useEffect(() => {
     if (reduced) return;
@@ -152,4 +150,15 @@ export default function Companion3DWidget() {
       </div>
     </motion.div>
   );
+}
+
+export default function Companion3DWidget() {
+  const pathname = usePathname() || '';
+
+  // Hide on admin pages. Gating here, before the inner component mounts,
+  // keeps every hook in Companion3DWidgetInner unconditional and avoids
+  // mounting the 3D canvas on admin routes.
+  if (pathname.startsWith('/admin')) return null;
+
+  return <Companion3DWidgetInner />;
 }
