@@ -25,7 +25,10 @@ export default function CompanionWidget() {
   const pathname = usePathname() || '';
 
   // Admin pages: no companions (and their password field never reacts).
-  if (pathname.startsWith('/admin')) return null;
+  // The return itself sits after the hooks below — returning here would
+  // make the useMemo calls conditional and crash on navigation between
+  // /admin and the rest of the site.
+  const isAdmin = pathname.startsWith('/admin');
 
   const {
     mood, blink, nod, tilt, hop, pawShift, snuggle, gaze, earTwitch,
@@ -78,6 +81,8 @@ export default function CompanionWidget() {
       reduced, wigglingId, pandaTilt, clickTicks.panda, charClass,
       action, walkingDir, crying]
   );
+
+  if (isAdmin) return null;
 
   const heartVisible = snuggle && !reduced;
 

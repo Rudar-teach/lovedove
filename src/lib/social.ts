@@ -61,7 +61,6 @@ function isColumnMissing(error: { code?: string; message?: string } | null): boo
 }
 
 /** Fill presence fields with safe defaults; tolerant of partial / migrated rows. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function withPresenceDefaults(p: any): FriendProfile {
   return {
     id: p.id as string,

@@ -46,6 +46,39 @@ interface OverviewData {
   peakUserCount: number;
 }
 
+// Defined at module scope so it keeps a stable identity across renders —
+// a component created inside AdminDashboard would remount on every stats
+// refresh, dropping any state/focus inside the cards.
+function StatCard({ icon, label, value, sub, color, trend }: {
+  icon: React.ReactNode;
+  label: string;
+  value: number | string;
+  sub?: string;
+  color: string;
+  trend?: number;
+}) {
+  return (
+    <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-5 border border-white/10 hover:bg-white/15 transition-all">
+      <div className="flex items-start justify-between">
+        <div className={`p-3 rounded-xl ${color}`}>
+          {icon}
+        </div>
+        {trend && (
+          <div className={`flex items-center text-xs font-medium ${trend > 0 ? 'text-green-300' : 'text-red-300'}`}>
+            {trend > 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+            {Math.abs(trend)}%
+          </div>
+        )}
+      </div>
+      <div className="mt-3">
+        <p className="text-2xl font-bold text-white">{value}</p>
+        <p className="text-sm text-purple-200 mt-1">{label}</p>
+        {sub && <p className="text-xs text-purple-300 mt-0.5">{sub}</p>}
+      </div>
+    </div>
+  );
+}
+
 export default function AdminDashboard() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -103,27 +136,6 @@ export default function AdminDashboard() {
     if (h === 12) return '12 PM';
     return `${h - 12} PM`;
   };
-
-  const StatCard = ({ icon, label, value, sub, color, trend }: any) => (
-    <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-5 border border-white/10 hover:bg-white/15 transition-all">
-      <div className="flex items-start justify-between">
-        <div className={`p-3 rounded-xl ${color}`}>
-          {icon}
-        </div>
-        {trend && (
-          <div className={`flex items-center text-xs font-medium ${trend > 0 ? 'text-green-300' : 'text-red-300'}`}>
-            {trend > 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-            {Math.abs(trend)}%
-          </div>
-        )}
-      </div>
-      <div className="mt-3">
-        <p className="text-2xl font-bold text-white">{value}</p>
-        <p className="text-sm text-purple-200 mt-1">{label}</p>
-        {sub && <p className="text-xs text-purple-300 mt-0.5">{sub}</p>}
-      </div>
-    </div>
-  );
 
   if (loading) {
     return (

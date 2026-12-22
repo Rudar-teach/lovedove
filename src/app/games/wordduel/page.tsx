@@ -208,7 +208,8 @@ export default function WordDuelPage() {
 
   // Physical keyboard support (latest-state pattern; paused when tab hidden).
   const keyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
-  keyHandlerRef.current = (e: KeyboardEvent) => {
+  useEffect(() => {
+    keyHandlerRef.current = (e: KeyboardEvent) => {
     if (document.hidden) return;
     if (/^[a-zA-Z]$/.test(e.key)) {
       addLetter(e.key.toUpperCase());
@@ -219,7 +220,8 @@ export default function WordDuelPage() {
       e.preventDefault();
       submitGuess();
     }
-  };
+    };
+  });
   useEffect(() => {
     if (phase !== 'playing') return;
     const h = (e: KeyboardEvent) => keyHandlerRef.current(e);
