@@ -236,7 +236,6 @@ function PlayTogetherRoom() {
       roomChannelRef.current = null;
       void supabase.removeChannel(channel);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myId, otherId, channelName, slug]);
 
   /** Broadcast on the long-lived room channel (no new socket per send). */

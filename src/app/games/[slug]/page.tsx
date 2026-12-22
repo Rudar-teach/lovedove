@@ -1,6 +1,6 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
@@ -142,6 +142,7 @@ export default function GamePage() {
   const [selectedFriend, setSelectedFriend] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [invitedFriendId, setInvitedFriendId] = useState<string | null>(null);
+  const [invitedInviteId, setInvitedInviteId] = useState<string | null>(null);
   const [invitedFriendName, setInvitedFriendName] = useState('');
   const [sessionCode, setSessionCode] = useState('');
   const [gameStarted, setGameStarted] = useState(false);
@@ -216,6 +217,7 @@ export default function GamePage() {
             setGameStarted(true);
           } else if (row.status === 'declined') {
             setInvitedFriendId(null);
+            setInvitedInviteId(null);
           }
         }
       )
@@ -235,6 +237,7 @@ export default function GamePage() {
       }
       const friend = friends.find(f => f.friend.id === selectedFriend);
       setInvitedFriendId(selectedFriend);
+      setInvitedInviteId(res.inviteId || null);
       setInvitedFriendName(friend?.friend.full_name || 'your friend');
       setSessionCode(res.sessionCode || '');
     } catch {
@@ -245,9 +248,11 @@ export default function GamePage() {
   };
 
   const cancelInvite = async () => {
-    if (!invitedFriendId || !user) return;
-    await respondToPlayInvite(invitedFriendId, false);
+    if (!invitedFriendId) return;
+    // respondToPlayInvite keys on the invite row id, not the friend's user id.
+    if (invitedInviteId) await respondToPlayInvite(invitedInviteId, false);
     setInvitedFriendId(null);
+    setInvitedInviteId(null);
     setInvitedFriendName('');
     setSessionCode('');
   };

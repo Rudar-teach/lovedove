@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import {
   searchProfiles, sendFriendRequestByUsername,
@@ -47,6 +48,7 @@ interface Friend {
 }
 
 export default function FriendsPage() {
+  const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
   const [friends, setFriends] = useState<Friend[]>([]);
   const [loading, setLoading] = useState(true);
@@ -173,14 +175,13 @@ export default function FriendsPage() {
   useEffect(() => {
     const init = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { window.location.href = '/auth/login'; return; }
+      if (!user) { router.push('/auth/login'); return; }
       setUserId(user.id);
       void loadFriends(user.id);
       setLoading(false);
     };
     void init();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadFriends]);
+  }, [loadFriends, router]);
 
   // ── Search: filter friends first; if none match, search ALL users ──
   const query = searchQuery.trim().replace(/^@/, '');
@@ -387,6 +388,7 @@ export default function FriendsPage() {
                   <Link href={`/profile/${friend.other_user.id}`} className="relative flex-shrink-0">
                     <div className="w-14 h-14 rounded-full bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-white text-xl font-bold shadow-lg hover:scale-105 transition-transform">
                       {friend.other_user.avatar_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
                         <img src={friend.other_user.avatar_url} alt={friend.other_user.username || 'avatar'} loading="lazy" decoding="async" width={56} height={56} className="w-14 h-14 rounded-full object-cover" />
                       ) : (
                         (friend.other_user.full_name || friend.other_user.username || '?').charAt(0).toUpperCase()

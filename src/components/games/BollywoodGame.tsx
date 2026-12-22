@@ -357,7 +357,6 @@ export default function BollywoodGame({ game }: { game: BollywoodGameDef }) {
     return () => cancelAnimationFrame(raf);
     // chaseLane is read through a ref so lane switches never go stale
     // inside the animation loop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chasePhase, isChase, game.type]);
 
   const startChase = () => {
