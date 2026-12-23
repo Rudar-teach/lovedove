@@ -315,9 +315,9 @@ export default function SignupPage() {
                   />
                   <span>
                     I&rsquo;m at least 16 years old and I agree to the{' '}
-                    <Link href="/terms" className="text-pink-600 font-semibold hover:underline" target="_blank">Terms of Service</Link>{' '}
+                    <Link href="/terms" className="text-pink-600 font-semibold hover:underline" target="_blank" rel="noreferrer">Terms of Service</Link>{' '}
                     and{' '}
-                    <Link href="/privacy" className="text-pink-600 font-semibold hover:underline" target="_blank">Privacy Policy</Link>.
+                    <Link href="/privacy" className="text-pink-600 font-semibold hover:underline" target="_blank" rel="noreferrer">Privacy Policy</Link>.
                   </span>
                 </label>
               </CinematicReveal>

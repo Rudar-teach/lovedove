@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { Heart, Bell, Check, X, Sparkles, MessageCircle, Trophy, Gift, Users } from 'lucide-react';
 
@@ -32,6 +33,7 @@ const typeIcons: Record<string, any> = {
 };
 
 export default function NotificationsPage() {
+  const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,12 +42,12 @@ export default function NotificationsPage() {
   useEffect(() => {
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { window.location.href = '/auth/login'; return; }
+      if (!user) { router.replace('/auth/login'); return; }
       setUserId(user.id);
       fetchNotifications();
     };
     getUser();
-  }, [supabase.auth]);
+  }, [router, supabase.auth]);
 
   useEffect(() => {
     if (!userId) return;
