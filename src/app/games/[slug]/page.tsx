@@ -272,7 +272,7 @@ export default function GamePage() {
           <div className="text-6xl mb-4">😢</div>
           <h1 className="text-3xl font-display font-black text-gray-900 mb-2">Game Not Found</h1>
           <p className="text-gray-600 mb-6">This game doesn&apos;t exist yet.</p>
-          <Link href="/#games" className="text-pink-600 font-bold hover:text-rose-600">← Back to Games</Link>
+          <Link href="/games" className="text-pink-600 font-bold hover:text-rose-600">← Back to Games</Link>
         </div>
       </div>
     );
@@ -306,7 +306,7 @@ export default function GamePage() {
                 </div>
                 <span className="font-display font-black text-xl sm:text-2xl text-gray-900">Love Dove</span>
               </Link>
-              <Link href="/#games" className="flex items-center gap-1.5 text-gray-700 hover:text-rose-600 font-semibold text-sm">
+              <Link href="/games" className="flex items-center gap-1.5 text-gray-700 hover:text-rose-600 font-semibold text-sm">
                 <ArrowLeft className="w-4 h-4" />
                 All Games
               </Link>
