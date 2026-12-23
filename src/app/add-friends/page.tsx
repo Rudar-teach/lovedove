@@ -639,7 +639,7 @@ function AddFriendsContent() {
 
                       <div className="flex gap-1.5">
                         <Link
-                          href={`/chat/${rel.friend.id}`}
+                          href={`/chat/friend/${rel.friend.id}`}
                           className="p-2.5 rounded-xl bg-blue-50 text-blue-500 hover:bg-blue-100 transition-colors"
                           title="Chat"
                         >
