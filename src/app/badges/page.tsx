@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { Trophy, Lock, Flame, Clock, Heart, Crown, Star, Target, Zap, Award } from 'lucide-react';
 
@@ -26,6 +27,7 @@ interface UserBadge {
 }
 
 export default function BadgesPage() {
+  const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
   const [userBadges, setUserBadges] = useState<UserBadge[]>([]);
   const [allBadges, setAllBadges] = useState<Badge[]>([]);
@@ -35,12 +37,13 @@ export default function BadgesPage() {
   useEffect(() => {
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { window.location.href = '/auth/login'; return; }
+      if (!user) { router.replace('/auth/login'); return; }
       setUserId(user.id);
-      fetchBadges();
+      // Initial load comes from the [filter] effect below — fetching here
+      // too fired the same queries twice on mount.
     };
     getUser();
-  }, [supabase.auth]);
+  }, [router]);
 
   useEffect(() => {
     fetchBadges();
