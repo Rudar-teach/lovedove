@@ -42,7 +42,7 @@ export default function NotificationsPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { window.location.href = '/auth/login'; return; }
       setUserId(user.id);
-      fetchNotifications();
+      void fetchNotifications(user.id);
     };
     getUser();
   }, [supabase.auth]);
@@ -66,15 +66,34 @@ export default function NotificationsPage() {
     return () => { supabase.removeChannel(channel); };
   }, [userId, supabase]);
 
-  const fetchNotifications = async () => {
-    const { data, error } = await supabase
-      .from('notifications')
-      .select('*')
-      .order('created_at', { ascending: false });
+  const fetchNotifications = async (uid: string) => {
+    // Scope explicitly instead of relying on RLS alone, and bound the
+    // payload to the newest 100 (matches idx_notifications_user).
+    // The unread badge gets its own exact head-count so bounding the
+    // list never makes the badge undercount.
+    const [listRes, unreadRes] = await Promise.all([
+      supabase
+        .from('notifications')
+        .select('*')
+        .eq('user_id', uid)
+        .order('created_at', { ascending: false })
+        .limit(100),
+      supabase
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', uid)
+        .eq('read', false),
+    ]);
 
-    if (!error && data) {
-      setNotifications(data as Notification[]);
-      setUnreadCount((data as Notification[]).filter(n => !isRead(n)).length);
+    if (!listRes.error && listRes.data) {
+      setNotifications(listRes.data as Notification[]);
+      if (!unreadRes.error && unreadRes.count !== null) {
+        setUnreadCount(unreadRes.count);
+      } else {
+        // Older local schemas name the flag is_read, so the count query
+        // can fail there — fall back to counting the fetched page.
+        setUnreadCount((listRes.data as Notification[]).filter(n => !isRead(n)).length);
+      }
     }
     setLoading(false);
   };
@@ -84,7 +103,7 @@ export default function NotificationsPage() {
    * local schemas named it `is_read`. Try production first, fall back on
    * "column does not exist".
    */
-  const markRead = async (scope: { id?: string; userId?: string }) => {
+  const markRead = async (scope: { id?: string; userId?: string }): Promise<boolean> => {
     const build = (col: 'read' | 'is_read') => {
       let q = supabase
         .from('notifications')
@@ -94,27 +113,50 @@ export default function NotificationsPage() {
       return q;
     };
     const { error } = await build('read');
-    if (error && (error.code === '42703' || /does not exist/i.test(error.message))) {
-      await build('is_read');
+    if (!error) return true;
+    if (error.code === '42703' || /does not exist/i.test(error.message)) {
+      const { error: fallbackError } = await build('is_read');
+      return !fallbackError;
     }
+    return false;
   };
 
+  // Optimistic UI (standing perf rule 5): update local state first,
+  // roll back to the snapshot if the write fails.
   const markAsRead = async (id: string) => {
-    await markRead({ id });
+    const prevNotifications = notifications;
+    const prevUnread = unreadCount;
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true, is_read: true } : n));
     setUnreadCount(prev => Math.max(0, prev - 1));
+    if (!(await markRead({ id }))) {
+      setNotifications(prevNotifications);
+      setUnreadCount(prevUnread);
+    }
   };
 
   const markAllAsRead = async () => {
     if (!userId) return;
-    await markRead({ userId });
+    const prevNotifications = notifications;
+    const prevUnread = unreadCount;
     setNotifications(prev => prev.map(n => ({ ...n, read: true, is_read: true })));
     setUnreadCount(0);
+    if (!(await markRead({ userId }))) {
+      setNotifications(prevNotifications);
+      setUnreadCount(prevUnread);
+    }
   };
 
   const deleteNotification = async (id: string) => {
-    await supabase.from('notifications').delete().eq('id', id);
+    const prevNotifications = notifications;
+    const prevUnread = unreadCount;
+    const target = notifications.find(n => n.id === id);
     setNotifications(prev => prev.filter(n => n.id !== id));
+    if (target && !isRead(target)) setUnreadCount(prev => Math.max(0, prev - 1));
+    const { error } = await supabase.from('notifications').delete().eq('id', id);
+    if (error) {
+      setNotifications(prevNotifications);
+      setUnreadCount(prevUnread);
+    }
   };
 
   const formatTime = (timestamp: string) => {

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
 import { Heart, Sparkles, Check, X, ChevronRight, UserPlus, MessageCircle, Bell, Loader2, Search } from 'lucide-react';
 import Link from 'next/link';
@@ -552,7 +551,10 @@ export default function FindPartner() {
                     <div className="flex items-start gap-4">
                       <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-white text-2xl font-bold shadow-lg flex-shrink-0 overflow-hidden">
                         {match.user.avatar_url
-                          ? <Image src={match.user.avatar_url} alt={`${match.user.full_name || match.user.username}'s avatar`} fill sizes="64px" className="object-cover" loading="lazy" />
+                          // avatar_url is user-supplied (any host) — next/image
+                          // would throw for hosts outside remotePatterns.
+                          // eslint-disable-next-line @next/next/no-img-element
+                          ? <img src={match.user.avatar_url} alt={`${match.user.full_name || match.user.username}'s avatar`} width={64} height={64} className="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                           : (match.user.full_name || match.user.username || '?')[0].toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">

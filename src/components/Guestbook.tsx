@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Heart, Send, BookHeart } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -170,24 +169,28 @@ export default function Guestbook({ siteId, siteSlug, accentColor, textColor, mu
     setTotals(t => ({ ...t, total_hearts: Math.max(0, t.total_hearts + (already ? -1 : 1)) }));
     emitUpdate();
 
+    // Revert every optimistic change, totals included: a heart that
+    // failed shouldn't show as a heart anywhere on the card.
+    const revert = () => {
+      setMyHearts(prev => {
+        const next = new Set(prev);
+        if (already) next.add(entryId); else next.delete(entryId);
+        return next;
+      });
+      setEntries(prev => prev.map(en =>
+        en.id === entryId ? { ...en, hearts: Math.max(0, en.hearts + (already ? 1 : -1)) } : en
+      ));
+      setTotals(t => ({ ...t, total_hearts: Math.max(0, t.total_hearts + (already ? 1 : -1)) }));
+    };
+
     try {
       const res = await fetch('/api/guestbook/heart', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ entry_id: entryId, heart_token: token }),
       });
-      if (!res.ok) {
-        // Revert: a heart that failed shouldn't show as a heart.
-        setMyHearts(prev => {
-          const next = new Set(prev);
-          if (already) next.add(entryId); else next.delete(entryId);
-          return next;
-        });
-        setEntries(prev => prev.map(en =>
-          en.id === entryId ? { ...en, hearts: Math.max(0, en.hearts + (already ? 1 : -1)) } : en
-        ));
-      }
-    } catch { /* keep optimistic state; corrected on next load */ }
+      if (!res.ok) revert();
+    } catch { revert(); }
   };
 
   const inputClasses =
@@ -318,13 +321,20 @@ export default function Guestbook({ siteId, siteSlug, accentColor, textColor, mu
                 </p>
                 {entry.photo_url && (
                   <a href={entry.photo_url} target="_blank" rel="noreferrer" className="mt-2 block">
-                    <Image
+                    {/* Guest-supplied URL: any host is allowed by the API, so
+                        next/image (remotePatterns allowlist) would throw.
+                        Plain lazy img matches the avatar pattern elsewhere. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
                       src={entry.photo_url}
                       alt={`Photo from ${entry.guest_name || 'a guest'}`}
                       width={352}
                       height={176}
                       className="max-h-44 w-auto rounded-xl object-cover"
                       loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
                     />
                   </a>
                 )}

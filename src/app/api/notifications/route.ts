@@ -20,6 +20,10 @@ export async function GET(request: Request) {
       query = query.eq('read', false);
     }
 
+    // Bound the inbox payload to the newest 100, matching the
+    // notifications page; the query already rides idx_notifications_user.
+    query = query.limit(100);
+
     const { data, error } = await query;
 
     if (error) {
