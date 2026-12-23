@@ -16,9 +16,10 @@ export async function getGameCatalog(): Promise<any[]> {
   if (cached && Date.now() - cached.t < CATALOG_TTL_MS) return cached.rows;
   const { data, error } = await supabase
     .from('games_catalog')
-    .select('*')
-    .order('is_featured', { ascending: false })
-    .order('play_count', { ascending: false });
+    .select('id, slug, name, description, category, emoji, difficulty, min_players, max_players, is_multiplayer, route_path, is_active, created_at')
+    .eq('is_active', true)
+    .order('category', { ascending: true })
+    .order('route_path', { ascending: true });
   if (!error) {
     cached = { t: Date.now(), rows: data || [] };
   }

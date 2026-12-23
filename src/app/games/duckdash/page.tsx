@@ -78,7 +78,7 @@ export default function DuckDashPage() {
   const [bursts, setBursts] = useState<Burst[]>([]);
   const [paused, setPaused] = useState(false);
   const [results, setResults] = useState<[PlayerResult | null, PlayerResult | null]>([null, null]);
-  const [, setFrame] = useState(0);
+  const [run, setRun] = useState<RunState>(() => newRun(0));
 
   const g = useRef<RunState>(newRun(0));
   const carryCombo = useRef(0);
@@ -86,6 +86,16 @@ export default function DuckDashPage() {
   const timeTotal = useRef(0);
   const burstId = useRef(0);
   const timeouts = useRef<number[]>([]);
+
+  // The mutable run stays in a ref for the RAF loop; React renders a snapshot.
+  const snapshotRun = useCallback(
+    (gg: RunState): RunState => ({
+      ...gg,
+      hit: new Set(gg.hit),
+      passed: new Set(gg.passed),
+    }),
+    [],
+  );
 
   const names: [string, string] = [p1.trim() || 'Player 1', p2.trim() || 'Player 2'];
   const playerName = names[playerIdx];
@@ -121,9 +131,9 @@ export default function DuckDashPage() {
       if (next === gg.lane) return;
       gg.lane = next;
       gg.wiggleKey++;
-      setFrame((f) => f + 1);
+      setRun(snapshotRun(gg));
     },
-    [],
+    [snapshotRun],
   );
 
   const togglePause = useCallback(() => {
@@ -141,7 +151,9 @@ export default function DuckDashPage() {
     carryCombo.current = 0;
     missTotal.current = 0;
     timeTotal.current = 0;
-    g.current = newRun(0);
+    const fresh = newRun(0);
+    g.current = fresh;
+    setRun(snapshotRun(fresh));
     setPlayerIdx(who);
     setLevelIdx(0);
     setBursts([]);
@@ -150,7 +162,9 @@ export default function DuckDashPage() {
   };
 
   const startNextLevel = (idx: number) => {
-    g.current = newRun(carryCombo.current);
+    const fresh = newRun(carryCombo.current);
+    g.current = fresh;
+    setRun(snapshotRun(fresh));
     setLevelIdx(idx);
     setPaused(false);
     setBursts([]);
@@ -298,11 +312,12 @@ export default function DuckDashPage() {
           }
         }
         if (gg.progress >= 100) {
+          setRun(snapshotRun(gg));
           finishLevel();
           return;
         }
       }
-      setFrame((f) => f + 1);
+      setRun(snapshotRun(gg));
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
@@ -418,26 +433,26 @@ export default function DuckDashPage() {
             <div className="flex-1 h-3 rounded-full bg-sky-100 border border-sky-200 overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-pink-400 to-rose-400 rounded-full transition-[width] duration-100"
-                style={{ width: `${g.current.progress}%` }}
+                style={{ width: `${run.progress}%` }}
               />
             </div>
             <span className="bg-white border border-pink-200 px-3 py-1 rounded-full text-pink-700 shadow-sm tabular-nums">
-              ⏱ {(g.current.timeMs / 1000).toFixed(1)}s
+              ⏱ {(run.timeMs / 1000).toFixed(1)}s
             </span>
             <span className="bg-white border border-pink-200 px-3 py-1 rounded-full text-pink-700 shadow-sm">
-              💦 {g.current.misses}
+              💦 {run.misses}
             </span>
             <AnimatePresence>
-              {g.current.combo >= 2 && (
+              {run.combo >= 2 && (
                 <motion.span
-                  key={g.current.combo}
+                  key={run.combo}
                   initial={{ scale: 0.5, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1, rotate: [0, -8, 8, 0] }}
                   exit={{ scale: 0, opacity: 0 }}
                   transition={{ type: 'spring', stiffness: 400 }}
                   className="bg-gradient-to-r from-amber-400 to-orange-400 text-white px-3 py-1 rounded-full font-bold shadow-md flex items-center gap-1"
                 >
-                  <Zap size={12} /> x{g.current.combo}
+                  <Zap size={12} /> x{run.combo}
                 </motion.span>
               )}
             </AnimatePresence>
@@ -466,15 +481,15 @@ export default function DuckDashPage() {
             <div
               className="absolute z-[5] pointer-events-none text-4xl"
               style={{
-                left: `${DUCK_X + (100 - g.current.progress) * K}%`,
+                left: `${DUCK_X + (100 - run.progress) * K}%`,
                 top: '50%',
                 transform: 'translate(-50%,-50%)',
               }}
             >
               <motion.span
                 initial={false}
-                animate={{ scale: g.current.progress > 85 ? [1, 1.25, 1] : 1 }}
-                transition={{ duration: 0.6, repeat: g.current.progress > 85 ? Infinity : 0 }}
+                animate={{ scale: run.progress > 85 ? [1, 1.25, 1] : 1 }}
+                transition={{ duration: 0.6, repeat: run.progress > 85 ? Infinity : 0 }}
                 className="inline-block"
               >
                 🪺
@@ -483,8 +498,8 @@ export default function DuckDashPage() {
 
             {/* obstacles scrolling past */}
             {level.obstacles.map((o, i) => {
-              const rel = o.dist - g.current.progress;
-              if (isOffscreen(rel) || g.current.hit.has(i)) return null;
+              const rel = o.dist - run.progress;
+              if (isOffscreen(rel) || run.hit.has(i)) return null;
               return (
                 <div
                   key={`${playerIdx}-${levelIdx}-${i}`}
@@ -493,7 +508,7 @@ export default function DuckDashPage() {
                     left: `${DUCK_X + rel * K}%`,
                     top: laneTop(o.lane),
                     transform: 'translate(-50%,-50%)',
-                    filter: g.current.passed.has(i) ? 'opacity(0.4)' : undefined,
+                    filter: run.passed.has(i) ? 'opacity(0.4)' : undefined,
                   }}
                 >
                   <motion.span
@@ -536,13 +551,13 @@ export default function DuckDashPage() {
               className="absolute z-10"
               style={{
                 left: `${DUCK_X}%`,
-                top: laneTop(g.current.lane),
+                top: laneTop(run.lane),
                 transform: 'translate(-50%,-50%)',
-                opacity: g.current.timeMs < g.current.graceUntil ? 0.55 : 1,
+                opacity: run.timeMs < run.graceUntil ? 0.55 : 1,
               }}
             >
               <motion.div
-                key={`${playerIdx}-${levelIdx}-${g.current.wiggleKey}`}
+                key={`${playerIdx}-${levelIdx}-${run.wiggleKey}`}
                 initial={{ scale: 1, rotate: -14 }}
                 animate={{ scale: [1, 0.8, 1.1, 1], rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 12 }}

@@ -55,14 +55,34 @@ export default function GamesCatalog() {
         // the whole table + re-run the 150-row merge on every mount.
         const data = await getGameCatalog();
         if (cancelled) return;
-        // The static catalog is the source of truth for the 150+ shipped
-        // games; the live table is a thin overlay (admin-added entries).
-        // Merge live-unique slugs onto the static list so a sparse live
-        // table can never shrink the grid.
+        // The static catalog is the source of truth for shipped games;
+        // the live table is only a metadata overlay. Ignore live rows for
+        // slugs that are not shipped yet so catalog suggestions cannot
+        // surface placeholder pages. Static category, route, featured,
+        // and play-count data wins because the live schema has no
+        // featured/play-count columns and some legacy routes are stale.
         if (data && data.length > 0) {
-          const merged = STATIC_GAMES.filter((sg) => !data.some((lg: any) => lg.slug === sg.slug));
-          const all = [...data, ...merged] as Game[];
-          setGames(all);
+          const liveBySlug = new Map(
+            data
+              .filter((row: any) => row?.slug && row.is_active !== false)
+              .map((row: any) => [row.slug, row]),
+          );
+          const merged = STATIC_GAMES.map((game) => {
+            const live = liveBySlug.get(game.slug);
+            if (!live) return game;
+            return {
+              ...game,
+              name: live.name || game.name,
+              description: live.description || game.description,
+              emoji: live.emoji || game.emoji,
+              difficulty: ['easy', 'medium', 'hard'].includes(live.difficulty)
+                ? live.difficulty
+                : game.difficulty,
+              min_players: typeof live.min_players === 'number' ? live.min_players : game.min_players,
+              max_players: typeof live.max_players === 'number' ? live.max_players : game.max_players,
+            };
+          });
+          setGames(merged);
         }
       } catch (err) {
         console.error('Failed to load games:', err);
