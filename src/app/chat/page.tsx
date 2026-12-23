@@ -4,11 +4,16 @@ import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import type { Message, Match } from '@/lib/types';
 
+type ChatMatch = Pick<Match, 'id' | 'user1_id' | 'user2_id' | 'match_percentage' | 'status' | 'created_at'>;
+
+const MATCH_LIMIT = 100;
+const MESSAGE_LIMIT = 200;
+
 export default function ChatPage() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
-  const [matches, setMatches] = useState<Match[]>([]);
-  const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
+  const [matches, setMatches] = useState<ChatMatch[]>([]);
+  const [selectedMatch, setSelectedMatch] = useState<ChatMatch | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [profiles, setProfiles] = useState<Record<string, any>>({});
@@ -68,10 +73,11 @@ export default function ChatPage() {
 
     const { data } = await supabase
       .from('matches')
-      .select('*')
+      .select('id, user1_id, user2_id, match_percentage, status, created_at')
       .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`)
       .eq('status', 'connected')
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(MATCH_LIMIT);
 
     if (data) {
       setMatches(data);
@@ -96,48 +102,74 @@ export default function ChatPage() {
 
     const { data } = await supabase
       .from('messages')
-      .select('*')
+      .select('id, match_id, sender_id, receiver_id, message_text, message_type, read, read_at, created_at')
       .eq('match_id', matchId)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: false })
+      .limit(MESSAGE_LIMIT);
 
     if (data) {
-      setMessages(data);
-      // Mark as read
+      // Newest-first from the query (so the limit keeps recent history),
+      // reversed back to chronological order for display.
+      setMessages([...data].reverse() as Message[]);
+      // Mark only still-unread incoming messages as read.
       await supabase.from('messages')
         .update({ read: true, read_at: new Date().toISOString() })
         .eq('match_id', matchId)
+        .eq('read', false)
         .neq('sender_id', user.id);
     }
   }
 
   async function sendMessage() {
-    if (!newMessage.trim() || !selectedMatch || !user) return;
+    const text = newMessage.trim();
+    if (!text || !selectedMatch || !user) return;
     const receiverId = selectedMatch.user1_id === user.id ? selectedMatch.user2_id : selectedMatch.user1_id;
+
+    // Optimistic UI: show the bubble and clear the draft immediately,
+    // then swap in the server row (or roll back + restore the draft).
+    const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const optimistic: Message = {
+      id: tempId,
+      match_id: selectedMatch.id,
+      sender_id: user.id,
+      receiver_id: receiverId,
+      message_text: text,
+      message_type: 'text',
+      read: false,
+      read_at: null,
+      created_at: new Date().toISOString(),
+    };
+    setMessages(prev => [...prev, optimistic]);
+    setNewMessage('');
 
     const { data, error } = await supabase.from('messages').insert({
       match_id: selectedMatch.id,
       sender_id: user.id,
       receiver_id: receiverId,
-      message_text: newMessage.trim(),
+      message_text: text,
       message_type: 'text',
-    }).select().single();
+    }).select('id, match_id, sender_id, receiver_id, message_text, message_type, read, read_at, created_at').single();
 
-    if (!error && data) {
-      setMessages(prev => [...prev, data]);
-      setNewMessage('');
-
-      // Send push notification (simulated via notifications table)
-      await supabase.from('notifications').insert({
-        user_id: receiverId,
-        type: 'game_invite',
-        title: '💬 New Message',
-        message: newMessage.trim().substring(0, 100),
-        data: { match_id: selectedMatch.id, sender_id: user.id },
-      });
+    if (error || !data) {
+      setMessages(prev => prev.filter(m => m.id !== tempId));
+      // Restore the draft unless the user has already typed something new.
+      setNewMessage(current => current || text);
+      return;
     }
+
+    setMessages(prev => prev.map(m => (m.id === tempId ? (data as Message) : m)));
+
+    // Send push notification (simulated via notifications table)
+    await supabase.from('notifications').insert({
+      user_id: receiverId,
+      type: 'game_invite',
+      title: '💬 New Message',
+      message: text.substring(0, 100),
+      data: { match_id: selectedMatch.id, sender_id: user.id },
+    });
   }
 
-  function getOtherUser(match: Match) {
+  function getOtherUser(match: ChatMatch) {
     if (!user) return null;
     const otherId = match.user1_id === user.id ? match.user2_id : match.user1_id;
     return profiles[otherId] || null;
@@ -192,8 +224,8 @@ export default function ChatPage() {
               matches.map(match => {
                 const other = getOtherUser(match);
                 return (
-                  <div key={match.id} onClick={() => setSelectedMatch(match)}
-                    className="p-4 border-b hover:bg-pink-50 cursor-pointer transition-colors">
+                  <button key={match.id} type="button" onClick={() => setSelectedMatch(match)}
+                    className="block w-full p-4 border-b text-left hover:bg-pink-50 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pink-500">
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 bg-gradient-to-br from-pink-400 to-purple-500 rounded-full flex items-center justify-center text-white text-xl font-bold flex-shrink-0">
                         {other?.full_name?.charAt(0)?.toUpperCase() || '💑'}
@@ -203,7 +235,7 @@ export default function ChatPage() {
                         <p className="text-xs text-green-600">Connected • {match.match_percentage}% match</p>
                       </div>
                     </div>
-                  </div>
+                  </button>
                 );
               })
             )}
@@ -248,13 +280,14 @@ export default function ChatPage() {
               <div className="flex items-center gap-2">
                 <input
                   type="text"
+                  aria-label="Type a message"
                   value={newMessage}
                   onChange={e => setNewMessage(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && sendMessage()}
                   placeholder="Type a message... 💕"
                   className="flex-1 p-3 bg-gray-100 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-pink-500"
                 />
-                <button onClick={sendMessage} disabled={!newMessage.trim()}
+                <button type="button" aria-label="Send message" onClick={sendMessage} disabled={!newMessage.trim()}
                   className="w-10 h-10 bg-gradient-to-r from-pink-500 to-purple-600 text-white rounded-full flex items-center justify-center hover:opacity-80 disabled:opacity-50">
                   ➤
                 </button>
