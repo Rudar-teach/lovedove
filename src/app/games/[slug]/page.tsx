@@ -15,6 +15,7 @@ import CinematicReveal from '@/components/premium/CinematicReveal';
 import { supabase } from '@/lib/supabase';
 import {
   fetchFriendRelations,
+  fetchPairInvite,
   sendPlayInvite,
   respondToPlayInvite,
   FriendRelation,
@@ -142,6 +143,7 @@ export default function GamePage() {
   const [selectedFriend, setSelectedFriend] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [invitedFriendId, setInvitedFriendId] = useState<string | null>(null);
+  const [invitedInviteId, setInvitedInviteId] = useState<string | null>(null);
   const [invitedFriendName, setInvitedFriendName] = useState('');
   const [sessionCode, setSessionCode] = useState('');
   const [gameStarted, setGameStarted] = useState(false);
@@ -213,9 +215,13 @@ export default function GamePage() {
           const row = payload.new;
           if (row?.game_slug !== slug || row?.to_user_id !== invitedFriendId) return;
           if (row.status === 'accepted') {
+            setInvitedInviteId(null);
             setGameStarted(true);
           } else if (row.status === 'declined') {
             setInvitedFriendId(null);
+            setInvitedInviteId(null);
+            setInvitedFriendName('');
+            setSessionCode('');
           }
         }
       )
@@ -235,6 +241,7 @@ export default function GamePage() {
       }
       const friend = friends.find(f => f.friend.id === selectedFriend);
       setInvitedFriendId(selectedFriend);
+      setInvitedInviteId(res.inviteId ?? null);
       setInvitedFriendName(friend?.friend.full_name || 'your friend');
       setSessionCode(res.sessionCode || '');
     } catch {
@@ -246,10 +253,30 @@ export default function GamePage() {
 
   const cancelInvite = async () => {
     if (!invitedFriendId || !user) return;
-    await respondToPlayInvite(invitedFriendId, false);
+    const friendId = invitedFriendId;
+    const friendName = invitedFriendName;
+    const code = sessionCode;
+    const knownInviteId = invitedInviteId;
+
+    // Optimistic UI: leave the waiting state immediately, then restore it
+    // if the invite row could not be marked declined.
     setInvitedFriendId(null);
+    setInvitedInviteId(null);
     setInvitedFriendName('');
     setSessionCode('');
+
+    try {
+      const inviteId = knownInviteId ?? (await fetchPairInvite(user.id, friendId, slug))?.id;
+      if (!inviteId) throw new Error('Invite not found');
+      const res = await respondToPlayInvite(inviteId, false);
+      if (!res.ok) throw new Error(res.error || 'Could not cancel the invite');
+    } catch {
+      setInvitedFriendId(friendId);
+      setInvitedInviteId(knownInviteId);
+      setInvitedFriendName(friendName);
+      setSessionCode(code);
+      toast.error('Could not cancel the invite');
+    }
   };
 
   const game = gameData[slug];
@@ -272,7 +299,7 @@ export default function GamePage() {
           <div className="text-6xl mb-4">😢</div>
           <h1 className="text-3xl font-display font-black text-gray-900 mb-2">Game Not Found</h1>
           <p className="text-gray-600 mb-6">This game doesn&apos;t exist yet.</p>
-          <Link href="/#games" className="text-pink-600 font-bold hover:text-rose-600">← Back to Games</Link>
+          <Link href="/games" className="text-pink-600 font-bold hover:text-rose-600">← Back to Games</Link>
         </div>
       </div>
     );
@@ -306,7 +333,7 @@ export default function GamePage() {
                 </div>
                 <span className="font-display font-black text-xl sm:text-2xl text-gray-900">Love Dove</span>
               </Link>
-              <Link href="/#games" className="flex items-center gap-1.5 text-gray-700 hover:text-rose-600 font-semibold text-sm">
+              <Link href="/games" className="flex items-center gap-1.5 text-gray-700 hover:text-rose-600 font-semibold text-sm">
                 <ArrowLeft className="w-4 h-4" />
                 All Games
               </Link>
@@ -323,7 +350,7 @@ export default function GamePage() {
                   <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-black text-gray-900 mb-3 sm:mb-4">{game.name}</h1>
                   <p className="text-base sm:text-lg text-gray-600 mb-2">{game.desc}</p>
                   <div className="flex flex-wrap justify-center gap-3 sm:gap-4 mb-6 sm:mb-8">
-                    <span className={`px-4 py-1.5 rounded-full bg-gradient-to-r ${game.gradient} text-pink-700 text-xs sm:text-sm font-semibold`}>
+                    <span className={`px-4 py-1.5 rounded-full bg-gradient-to-r ${game.gradient} text-white text-xs sm:text-sm font-semibold`}>
                       {game.category}
                     </span>
                     <span className="px-4 py-1.5 rounded-full bg-gray-100 text-gray-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
@@ -378,7 +405,7 @@ export default function GamePage() {
                             </p>
                             <Link
                               href="/add-friends"
-                              className="inline-block bg-rose-500 text-pink-700 px-5 py-2 rounded-xl text-sm font-bold hover:bg-rose-600 transition-colors"
+                              className="inline-block bg-rose-500 text-white px-5 py-2 rounded-xl text-sm font-bold hover:bg-rose-600 transition-colors"
                             >
                               Add a friend
                             </Link>
@@ -396,7 +423,7 @@ export default function GamePage() {
                                 }`}
                               >
                                 <div className="relative shrink-0">
-                                  <div className="relative w-10 h-10 rounded-full bg-gradient-to-br from-rose-400 to-pink-500 flex items-center justify-center text-pink-700 font-bold overflow-hidden">
+                                  <div className="relative w-10 h-10 rounded-full bg-gradient-to-br from-rose-400 to-pink-500 flex items-center justify-center text-white font-bold overflow-hidden">
                                     {f.friend.avatar_url
                                       ? <Image src={f.friend.avatar_url} alt={`${f.friend.full_name || 'Friend'}'s avatar`} fill sizes="40px" className="rounded-full object-cover" loading="lazy" />
                                       : (f.friend.full_name?.charAt(0)?.toUpperCase() || '?')}
@@ -421,7 +448,7 @@ export default function GamePage() {
                                 className="w-full flex items-center gap-3 p-3 rounded-xl bg-white/40 opacity-60"
                               >
                                 <div className="relative shrink-0">
-                                  <div className="relative w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-pink-700 font-bold overflow-hidden">
+                                  <div className="relative w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-gray-600 font-bold overflow-hidden">
                                     {f.friend.avatar_url
                                       ? <Image src={f.friend.avatar_url} alt={`${f.friend.full_name || 'Friend'}'s avatar`} fill sizes="40px" className="rounded-full object-cover" loading="lazy" />
                                       : (f.friend.full_name?.charAt(0)?.toUpperCase() || '?')}
@@ -497,7 +524,7 @@ export default function GamePage() {
                       : 'Pass & play on this device — share the code with your partner.'}
                   </p>
 
-                  <div className="bg-gradient-to-r from-pink-500 to-rose-500 text-pink-700 text-3xl sm:text-5xl font-black tracking-widest px-6 sm:px-10 py-4 sm:py-6 rounded-2xl mb-4 sm:mb-6 inline-block shadow-2xl">
+                  <div className="bg-gradient-to-r from-pink-500 to-rose-500 text-white text-3xl sm:text-5xl font-black tracking-widest px-6 sm:px-10 py-4 sm:py-6 rounded-2xl mb-4 sm:mb-6 inline-block shadow-2xl">
                     {sessionCode}
                   </div>
 
