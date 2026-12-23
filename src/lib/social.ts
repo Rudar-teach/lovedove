@@ -146,16 +146,26 @@ export async function searchProfiles(query: string, excludeId: string): Promise<
   const q = query.trim().replace(/^@/, '');
   if (q.length < 2) return [];
 
-  const run = (cols: string) =>
-    supabase
-      .from('profiles')
-      .select(cols)
-      .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`)
-      .neq('id', excludeId)
-      .limit(20);
+  // Match the term literally: escape LIKE wildcards, and query each column
+  // separately instead of interpolating into a PostgREST or(...) filter,
+  // where commas/parentheses in the term would corrupt the filter syntax.
+  const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+  const run = async (cols: string) => {
+    const [byUsername, byName] = await Promise.all([
+      supabase.from('profiles').select(cols).ilike('username', pattern).neq('id', excludeId).limit(20),
+      supabase.from('profiles').select(cols).ilike('full_name', pattern).neq('id', excludeId).limit(20),
+    ]);
+    const error = byUsername.error || byName.error;
+    if (error) return { data: null, error };
+    const merged = new Map<string, unknown>();
+    for (const row of [...(byUsername.data ?? []), ...(byName.data ?? [])] as unknown as Array<{ id: string }>) {
+      if (!merged.has(row.id)) merged.set(row.id, row);
+    }
+    return { data: [...merged.values()].slice(0, 20), error: null };
+  };
 
   let { data, error } = await run(PROFILE_COLS);
-  if ((isColumnMissing(error) || isTableMissing(error)) && data === undefined) {
+  if (error && (isColumnMissing(error) || isTableMissing(error))) {
     // Presence columns may not exist yet — retry with the minimal set.
     ({ data, error } = await run(PROFILE_COLS_MIN));
   }
@@ -173,7 +183,7 @@ export async function getProfileByUsername(username: string): Promise<FriendProf
     supabase.from('profiles').select(cols).eq('username', clean).maybeSingle();
 
   let { data, error } = await run(PROFILE_COLS);
-  if (isColumnMissing(error) && !data) ({ data, error } = await run(PROFILE_COLS_MIN));
+  if (error && isColumnMissing(error)) ({ data, error } = await run(PROFILE_COLS_MIN));
 
   if (error || !data) return null;
   return withPresenceDefaults(data as unknown as Record<string, unknown>);

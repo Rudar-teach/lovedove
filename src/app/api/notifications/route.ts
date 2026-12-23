@@ -20,7 +20,9 @@ export async function GET(request: Request) {
       query = query.eq('read', false);
     }
 
-    const { data, error } = await query;
+    // Bound the payload: callers only ever render recent notifications,
+    // and an unbounded history grows with every account's age.
+    const { data, error } = await query.limit(100);
 
     if (error) {
       return Response.json({ error: error.message }, { status: 400 });

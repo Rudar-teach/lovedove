@@ -11,7 +11,8 @@ export async function GET(request: Request) {
       .from('game_sessions')
       .select('*')
       .or(`player1_id.eq.${authUser.user.id},player2_id.eq.${authUser.user.id}`)
-      .order('started_at', { ascending: false });
+      .order('started_at', { ascending: false })
+      .limit(100);
 
     if (error) {
       return Response.json({ error: error.message }, { status: 400 });

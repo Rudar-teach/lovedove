@@ -30,8 +30,13 @@ export type ProposalEmailData = {
 };
 
 export async function sendEmail({ to, subject, html, text }: EmailPayload) {
-  // If no API key is set, log to console (dev mode) and return success
+  // Without an API key, only pretend to send outside production. In
+  // production, report failure instead of logging proposal contents and
+  // telling the caller the email was delivered.
   if (!RESEND_API_KEY) {
+    if (process.env.NODE_ENV === 'production') {
+      return { success: false, error: 'Email delivery is unavailable' };
+    }
     console.log('📧 [DEV MODE] Email would be sent to:', to);
     console.log('Subject:', subject);
     console.log('---');
@@ -69,6 +74,30 @@ export async function sendEmail({ to, subject, html, text }: EmailPayload) {
   }
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeHttpUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:'
+      ? escapeHtml(url.href)
+      : '#';
+  } catch {
+    return '#';
+  }
+}
+
+function singleLineSubject(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').trim();
+}
+
 // Shared email footer. Marketing/notification emails must include an
 // unsubscribe mechanism (CAN-SPAM / GDPR expectation). We link to the
 // account settings page where notification email can be turned off.
@@ -78,8 +107,8 @@ function unsubscribeLine(color: string): string {
   return `
   <p style="margin:8px 0 0 0; color:${color}; font-size:11px;">
     Not wanting these emails?
-    <a href="${UNSUB_URL}" style="color:#ec4899; text-decoration:underline;">Unsubscribe or manage preferences</a>
-    &nbsp;·&nbsp; <a href="${APP_URL ? APP_URL + '/privacy' : '#'}" style="color:#9ca3af; text-decoration:underline;">Privacy</a>
+    <a href="${escapeHtml(UNSUB_URL)}" style="color:#ec4899; text-decoration:underline;">Unsubscribe or manage preferences</a>
+    &nbsp;·&nbsp; <a href="${escapeHtml(APP_URL ? APP_URL + '/privacy' : '#')}" style="color:#9ca3af; text-decoration:underline;">Privacy</a>
   </p>`;
 }
 function unsubscribeText(): string {
@@ -90,35 +119,44 @@ function unsubscribeText(): string {
 export function buildProposalEmail(data: ProposalEmailData): { subject: string; html: string; text: string } {
   const {
     proposalId,
-    senderName,
-    receiverName,
-    title,
-    message,
-    categoryEmoji,
-    responseUrl,
+    senderName: rawSenderName,
+    receiverName: rawReceiverName,
+    title: rawTitle,
+    message: rawMessage,
+    categoryEmoji: rawCategoryEmoji,
+    responseUrl: rawResponseUrl,
     isResponse,
     response,
   } = data;
+
+  // HTML templates below use escaped values by default. The raw aliases are
+  // only for subjects and plain-text alternatives, where entities would show.
+  const senderName = escapeHtml(rawSenderName);
+  const receiverName = escapeHtml(rawReceiverName);
+  const title = escapeHtml(rawTitle);
+  const message = escapeHtml(rawMessage);
+  const categoryEmoji = escapeHtml(rawCategoryEmoji);
+  const responseUrl = safeHttpUrl(rawResponseUrl);
 
   if (isResponse && response) {
     const isYes = response === 'yes';
     const emoji = isYes ? '💕' : response === 'no' ? '💔' : '🤔';
     const headline = isYes
-      ? `${receiverName} said YES!`
+      ? `${rawReceiverName} said YES!`
       : response === 'no'
-      ? `${receiverName} respectfully declined`
-      : `${receiverName} needs more time`;
+      ? `${rawReceiverName} respectfully declined`
+      : `${rawReceiverName} needs more time`;
     const headlineGradient = isYes
       ? 'linear-gradient(135deg, #ec4899 0%, #f43f5e 100%)'
       : response === 'no'
       ? 'linear-gradient(135deg, #64748b 0%, #475569 100%)'
       : 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)';
 
-    const subject = isYes
-      ? `💕 ${receiverName} accepted your proposal!`
+    const subject = singleLineSubject(isYes
+      ? `💕 ${rawReceiverName} accepted your proposal!`
       : response === 'no'
-      ? `💔 ${receiverName} responded to your proposal`
-      : `🤔 ${receiverName} responded to your proposal`;
+      ? `💔 ${rawReceiverName} responded to your proposal`
+      : `🤔 ${rawReceiverName} responded to your proposal`);
 
     const htmlResponse = `
 <!DOCTYPE html>
@@ -135,7 +173,7 @@ export function buildProposalEmail(data: ProposalEmailData): { subject: string; 
           <tr>
             <td style="background: ${headlineGradient}; padding: 40px 30px; text-align: center;">
               <div style="font-size: 64px; margin-bottom: 16px;">${emoji}</div>
-              <h1 style="margin: 0; color: #ffffff; font-family: Georgia, serif; font-size: 32px; font-weight: 900; text-shadow: 0 2px 8px rgba(0,0,0,0.1);">${headline}</h1>
+              <h1 style="margin: 0; color: #ffffff; font-family: Georgia, serif; font-size: 32px; font-weight: 900; text-shadow: 0 2px 8px rgba(0,0,0,0.1);">${escapeHtml(headline)}</h1>
             </td>
           </tr>
           <tr>
@@ -172,13 +210,13 @@ export function buildProposalEmail(data: ProposalEmailData): { subject: string; 
 </body>
 </html>`.trim();
 
-    const textResponse = `${headline}\n\nHi ${senderName},\n\n${receiverName} just responded to your proposal "${title}": ${response.toUpperCase()}\n\nView on Love Dove: ${responseUrl}\n\nMade with 💕 by Love Dove${unsubscribeText()}`;
+    const textResponse = `${headline}\n\nHi ${rawSenderName},\n\n${rawReceiverName} just responded to your proposal "${rawTitle}": ${response.toUpperCase()}\n\nView on Love Dove: ${rawResponseUrl}\n\nMade with 💕 by Love Dove${unsubscribeText()}`;
 
     return { subject, html: htmlResponse, text: textResponse };
   }
 
   // Initial proposal email to receiver
-  const subject = `${categoryEmoji} ${senderName} sent you a proposal on Love Dove`;
+  const subject = singleLineSubject(`${rawCategoryEmoji} ${rawSenderName} sent you a proposal on Love Dove`);
   const htmlProposal = `
 <!DOCTYPE html>
 <html>
@@ -229,7 +267,7 @@ export function buildProposalEmail(data: ProposalEmailData): { subject: string; 
 </body>
 </html>`.trim();
 
-  const textProposal = `You have a proposal!\n\nfrom ${senderName}\n\n${title}\n\n"${message}"\n\nView & Respond: ${responseUrl}\n\nMade with 💕 by Love Dove`;
+  const textProposal = `You have a proposal!\n\nfrom ${rawSenderName}\n\n${rawTitle}\n\n"${rawMessage}"\n\nView & Respond: ${rawResponseUrl}\n\nMade with 💕 by Love Dove`;
 
   return { subject, html: htmlProposal, text: textProposal };
 }

@@ -1,10 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
-import { type Badge, type UserBadge } from '@/lib/supabase';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+import { authenticateRequest, createAuthClient } from '@/lib/supabase/request';
+import { type UserBadge } from '@/lib/supabase';
 
 export async function GET(request: Request) {
   try {
@@ -13,10 +8,12 @@ export async function GET(request: Request) {
 
     // If ?all=true, return all available badges without auth
     if (getAll === 'true') {
+      const supabase = createAuthClient();
       const { data, error } = await supabase
         .from('badges')
         .select('*')
-        .order('name');
+        .order('name')
+        .limit(200);
 
       if (error) {
         return Response.json({ error: error.message }, { status: 400 });
@@ -25,20 +22,15 @@ export async function GET(request: Request) {
       return Response.json(data ?? [], { status: 200 });
     }
 
-    // Otherwise, require auth and return user's badges
-    const authHeader = request.headers.get('authorization') ?? '';
-    const token = authHeader.replace('Bearer ', '');
-
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser(token);
-
-    if (authError || !user) {
+    // Otherwise, require auth and return the user's badges. Query with the
+    // authenticated client so row-level security sees the caller's identity
+    // instead of treating the read as anonymous.
+    const auth = await authenticateRequest(request);
+    if (!auth) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await auth.client
       .from('user_badges')
       .select(
         `
@@ -46,8 +38,9 @@ export async function GET(request: Request) {
         badge:badges(*)
       `
       )
-      .eq('user_id', user.id)
-      .order('earned_at', { ascending: false });
+      .eq('user_id', auth.user.id)
+      .order('earned_at', { ascending: false })
+      .limit(200);
 
     if (error) {
       return Response.json({ error: error.message }, { status: 400 });
