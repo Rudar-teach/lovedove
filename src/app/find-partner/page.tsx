@@ -175,9 +175,6 @@ export default function FindPartner() {
       }, { onConflict: 'user_id' });
       if (prefError) throw prefError;
 
-      // Small delay so the "searching" animation is visible
-      await new Promise(r => setTimeout(r, 1400));
-
       const { data, error: candidatesError } = await supabase.rpc('get_lovedove_match_candidates');
       if (candidatesError) throw candidatesError;
       const candidates = data as MatchCandidate[] | null;
@@ -187,13 +184,15 @@ export default function FindPartner() {
         return;
       }
 
-      const { data: myProfile } = await supabase.rpc('get_my_lovedove_profile');
-
-      const { data: myPrefs } = await supabase
-        .from('partner_preferences')
-        .select('gender_preference, interests, relationship_goals, traits_looking_for')
-        .eq('user_id', userId)
-        .single();
+      // Load my profile + prefs in parallel (both needed for scoring)
+      const [{ data: myProfile }, { data: myPrefs }] = await Promise.all([
+        supabase.rpc('get_my_lovedove_profile'),
+        supabase
+          .from('partner_preferences')
+          .select('gender_preference, interests, relationship_goals, traits_looking_for')
+          .eq('user_id', userId)
+          .single(),
+      ]);
 
       // Batch-fetch other people's prefs
       const { data: allPrefs } = await supabase

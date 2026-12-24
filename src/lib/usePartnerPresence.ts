@@ -12,6 +12,67 @@ import { resolvePartner, type PartnerInfo } from '@/lib/couple';
  * Returns { partner, isOnline, lastSeen }. All null/false until resolved.
  */
 
+type PresenceRow = {
+  id?: string;
+  is_online?: boolean | null;
+  last_seen?: string | null;
+};
+
+type PresenceListener = (row: PresenceRow) => void;
+
+/**
+ * One realtime channel per userId, shared by every component that mounts
+ * this hook (navbar PartnerPill + dashboard PartnerActivityFeed).
+ *
+ * Two things matter here:
+ * 1. The single `postgres_changes` callback is registered BEFORE
+ *    `subscribe()` and dispatches to a listener set. Adding a callback to
+ *    an already-subscribed channel throws "cannot add `postgres_changes`
+ *    callbacks ... after `subscribe()`", which crashed /dashboard when
+ *    both components mounted.
+ * 2. The topic carries a unique suffix. `supabase.channel(name)` returns
+ *    the existing channel for a name already in use, so reusing the plain
+ *    `partner-presence-${userId}` name after a previous mount (or while
+ *    `removeChannel` is still in flight) hands back a subscribed channel
+ *    and hits the same throw. The map above still guarantees only one
+ *    live channel per user.
+ */
+const presenceChannels = new Map<
+  string,
+  { channel: ReturnType<typeof supabase.channel>; listeners: Set<PresenceListener> }
+>();
+
+function subscribeToPartnerPresence(userId: string, listener: PresenceListener) {
+  let entry = presenceChannels.get(userId);
+  if (!entry) {
+    const listeners = new Set<PresenceListener>();
+    const channel = supabase
+      .channel(`partner-presence-${userId}-${crypto.randomUUID()}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'profiles' },
+        (payload) => {
+          const row = payload.new as PresenceRow;
+          listeners.forEach((l) => l(row));
+        }
+      );
+    entry = { channel, listeners };
+    presenceChannels.set(userId, entry);
+    void channel.subscribe();
+  }
+  entry.listeners.add(listener);
+
+  return () => {
+    entry.listeners.delete(listener);
+    if (entry.listeners.size === 0) {
+      if (presenceChannels.get(userId) === entry) {
+        presenceChannels.delete(userId);
+      }
+      void supabase.removeChannel(entry.channel);
+    }
+  };
+}
+
 export function usePartnerPresence(userId: string | null | undefined) {
   const [partner, setPartner] = useState<PartnerInfo | null>(null);
   const [isOnline, setIsOnline] = useState(false);
@@ -63,22 +124,19 @@ export function usePartnerPresence(userId: string | null | undefined) {
     const iv = setInterval(() => { void poll(); }, 15_000);
 
     // Refresh instantly when a presence change lands via realtime.
-    const ch = supabase
-      .channel(`partner-presence-${userId}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' },
-        (payload) => {
-          const p = partnerRef.current;
-          if (p && (payload.new as any)?.id === p.id) {
-            setIsOnline(Boolean((payload.new as any).is_online));
-            setLastSeen(((payload.new as any).last_seen as string) || null);
-          }
-        })
-      .subscribe();
+    const unsubscribe = subscribeToPartnerPresence(userId, (row) => {
+      if (!mounted) return;
+      const p = partnerRef.current;
+      if (p && row.id === p.id) {
+        setIsOnline(Boolean(row.is_online));
+        setLastSeen(row.last_seen || null);
+      }
+    });
 
     return () => {
       mounted = false;
       clearInterval(iv);
-      void supabase.removeChannel(ch);
+      unsubscribe();
     };
   }, [userId]);
 

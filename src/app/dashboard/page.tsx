@@ -13,6 +13,20 @@ import PremiumBackground from '@/components/PremiumBackground';
 import PartnerActivityFeed from '@/components/PartnerActivityFeed';
 import FriendListCard from '@/components/FriendListCard';
 import ErrorBoundary from '@/components/ErrorBoundary';
+
+/** 5-minute TTL cache for dashboard stats so revisits don't refetch. Keyed by user id. */
+const DASH_TTL_MS = 5 * 60 * 1000;
+const dashCache = new Map<string, { stats: GameStats[]; badges: UserBadge[]; sessions: any[]; ts: number }>();
+
+const getCachedDashboard = (userId: string): { stats: GameStats[]; badges: UserBadge[]; sessions: any[] } | null => {
+  const entry = dashCache.get(userId);
+  if (entry && Date.now() - entry.ts < DASH_TTL_MS) return { stats: entry.stats, badges: entry.badges, sessions: entry.sessions };
+  return null;
+};
+
+const setCachedDashboard = (userId: string, stats: GameStats[], badges: UserBadge[], sessions: any[]) => {
+  dashCache.set(userId, { stats, badges, sessions, ts: Date.now() });
+};
 import Link from 'next/link';
 
 const GAME_INFO: Record<string, { name: string; icon: string; color: string }> = {
@@ -47,29 +61,48 @@ export default function DashboardPage() {
     // Each query is independent and error-checked: a missing table or a
     // schema drift must never take the whole dashboard down. They run in
     // parallel so the dashboard waits on the slowest one, not all three.
+    const cached = getCachedDashboard(user.id);
+    if (cached) {
+      setGameStats(cached.stats);
+      setBadges(cached.badges);
+      setRecentGames(cached.sessions);
+      setTotalTime(cached.stats.reduce((sum, s) => sum + (s.total_time_played || 0), 0));
+      return;
+    }
+    let stats: GameStats[] = [];
+    let badges: UserBadge[] = [];
+    let sessions: any[] = [];
     await Promise.all([
       (async () => {
         try {
-          const { data: stats, error: statsErr } = await supabase.from('game_stats').select('*').eq('user_id', user.id).order('last_played', { ascending: false });
-          if (stats && !statsErr) {
-            setGameStats(stats);
-            setTotalTime(stats.reduce((sum, s) => sum + (s.total_time_played || 0), 0));
+          const { data: s, error: statsErr } = await supabase.from('game_stats').select('id, user_id, total_time_played, wins, last_played').eq('user_id', user.id).order('last_played', { ascending: false });
+          if (s && !statsErr) {
+            stats = s as GameStats[];
+            setGameStats(s as GameStats[]);
+            setTotalTime(s.reduce((sum, s) => sum + (s.total_time_played || 0), 0));
           }
         } catch { /* degrade: no stats */ }
       })(),
       (async () => {
         try {
-          const { data: userBadges, error: badgesErr } = await supabase.from('user_badges').select('*, badges(*)').eq('user_id', user.id).order('earned_at', { ascending: false });
-          if (userBadges && !badgesErr) setBadges(userBadges);
+          const { data: userBadges, error: badgesErr } = await supabase.from('user_badges').select('id, user_id, earned_at, badges(name, icon)').eq('user_id', user.id).order('earned_at', { ascending: false });
+          if (userBadges && !badgesErr) {
+            badges = userBadges as unknown as UserBadge[];
+            setBadges(userBadges as unknown as UserBadge[]);
+          }
         } catch { /* degrade: no badges */ }
       })(),
       (async () => {
         try {
-          const { data: sessions, error: sessErr } = await supabase.from('game_sessions').select('*').or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`).order('started_at', { ascending: false }).limit(5);
-          if (sessions && !sessErr) setRecentGames(sessions);
+          const { data: sess, error: sessErr } = await supabase.from('game_sessions').select('id, user1_id, user2_id, game_type, status, started_at').or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`).order('started_at', { ascending: false }).limit(5);
+          if (sess && !sessErr) {
+            sessions = sess;
+            setRecentGames(sess);
+          }
         } catch { /* degrade: no recent games */ }
       })(),
     ]);
+    setCachedDashboard(user.id, stats, badges, sessions);
   };
 
   const handleLogout = async () => {
