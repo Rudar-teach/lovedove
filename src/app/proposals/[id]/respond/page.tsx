@@ -73,7 +73,7 @@ export default function RespondProposalPage() {
     try {
       const { data, error } = await supabase
         .from('proposals')
-        .select('*')
+        .select('id, sender_id, receiver_id, category, title, message, response, created_at')
         .eq('id', id)
         .single();
 

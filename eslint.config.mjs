@@ -1,5 +1,7 @@
 import { defineConfig, globalIgnores } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
+import reactHooks from 'eslint-plugin-react-hooks';
+import react from 'eslint-plugin-react';
 
 // Next 16 removed `next lint`; this flat config is the supported replacement
 // (see node_modules/next/dist/docs/app/api-reference/config/eslint.md).
@@ -12,6 +14,10 @@ import nextVitals from 'eslint-config-next/core-web-vitals';
 const eslintConfig = defineConfig([
   ...nextVitals,
   {
+    plugins: {
+      'react-hooks': reactHooks,
+      react,
+    },
     rules: {
       'react-hooks/set-state-in-effect': 'warn',
       'react-hooks/purity': 'warn',

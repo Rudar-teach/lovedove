@@ -3,6 +3,20 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+
+/** Short TTL cache for notifications so revisits don't refetch. Keyed by user id. */
+const NOTIF_TTL_MS = 5 * 60 * 1000;
+const notifCache = new Map<string, { data: Notification[]; ts: number }>();
+
+const getCachedNotifications = (userId: string): Notification[] | null => {
+  const entry = notifCache.get(userId);
+  if (entry && Date.now() - entry.ts < NOTIF_TTL_MS) return entry.data;
+  return null;
+};
+
+const setCachedNotifications = (userId: string, data: Notification[]) => {
+  notifCache.set(userId, { data, ts: Date.now() });
+};
 import { Heart, Bell, Check, X, Sparkles, MessageCircle, Trophy, Gift, Users } from 'lucide-react';
 
 interface Notification {
@@ -67,12 +81,23 @@ export default function NotificationsPage() {
   }, [userId, supabase]);
 
   const fetchNotifications = async () => {
+    if (!userId) { setLoading(false); return; }
+    const cached = getCachedNotifications(userId);
+    if (cached) {
+      setNotifications(cached);
+      setUnreadCount(cached.filter(n => !isRead(n)).length);
+      setLoading(false);
+      return;
+    }
+
     const { data, error } = await supabase
       .from('notifications')
-      .select('*')
-      .order('created_at', { ascending: false });
+      .select('id, type, title, message, read, is_read, created_at, data')
+      .order('created_at', { ascending: false })
+      .limit(50);
 
     if (!error && data) {
+      setCachedNotifications(userId, data);
       setNotifications(data as Notification[]);
       setUnreadCount((data as Notification[]).filter(n => !isRead(n)).length);
     }

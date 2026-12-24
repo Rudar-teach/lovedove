@@ -191,7 +191,9 @@ export default function GamePage() {
     };
 
     beat();
-    const timer = setInterval(beat, 25000);
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') void beat();
+    }, 25000);
     return () => { cancelled = true; clearInterval(timer); };
   }, [user]);
 

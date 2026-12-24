@@ -58,20 +58,18 @@ export default function ProposalsPage() {
       ));
       if (user.partner_id) friendIds.add(user.partner_id);
 
-      if (friendIds.size) {
-        const { data } = await supabase.from('profiles')
-          .select('id, full_name, username, avatar_url')
-          .in('id', [...friendIds]);
-        setFriends(data ?? []);
-      } else {
-        setFriends([]);
-      }
-
-      const { data: existingProposals } = await supabase
-        .from('proposals')
-        .select('id, receiver_id')
-        .eq('sender_id', user.id)
-        .is('response', null);
+      const [{ data }, { data: existingProposals }] = await Promise.all([
+        friendIds.size
+          ? supabase.from('profiles')
+              .select('id, full_name, username, avatar_url')
+              .in('id', [...friendIds])
+          : Promise.resolve({ data: [] }),
+        supabase.from('proposals')
+          .select('id, receiver_id')
+          .eq('sender_id', user.id)
+          .is('response', null),
+      ]);
+      setFriends(data ?? []);
 
       if (existingProposals) {
         setSentProposals(existingProposals.map(p => p.receiver_id));

@@ -68,13 +68,13 @@ export default function ChatPage() {
 
     const { data } = await supabase
       .from('matches')
-      .select('*')
+      .select('id, user1_id, user2_id, match_percentage, status, created_at')
       .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`)
       .eq('status', 'connected')
       .order('created_at', { ascending: false });
 
     if (data) {
-      setMatches(data);
+      setMatches(data as Match[]);
       const otherIds = data.map(m => m.user1_id === user.id ? m.user2_id : m.user1_id);
       if (otherIds.length > 0) {
         const { data: profilesData } = await supabase
@@ -96,12 +96,12 @@ export default function ChatPage() {
 
     const { data } = await supabase
       .from('messages')
-      .select('*')
+      .select('id, match_id, sender_id, message_text, message_type, created_at')
       .eq('match_id', matchId)
       .order('created_at', { ascending: true });
 
     if (data) {
-      setMessages(data);
+      setMessages(data as Message[]);
       // Mark as read
       await supabase.from('messages')
         .update({ read: true, read_at: new Date().toISOString() })

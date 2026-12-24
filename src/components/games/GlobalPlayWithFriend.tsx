@@ -275,47 +275,108 @@ export default function GlobalPlayWithFriend() {
   const [waiting, setWaiting] = useState<WaitingInvite | null>(null);
   // The realtime channel that watches our sent invite for the friend's reply.
   const watchChannelRef = useRef<RealtimeChannel | null>(null);
+  const invitePollRef = useRef<number | null>(null);
+  const inviteTimeoutRef = useRef<number | null>(null);
+  const inviteSettledRef = useRef(false);
   // True once we cancel our own wait, so a racing "declined" event from our
   // own decline update doesn't toast "your friend declined".
   const cancelingRef = useRef(false);
 
   const stopWatching = () => {
+    if (invitePollRef.current !== null) {
+      window.clearInterval(invitePollRef.current);
+      invitePollRef.current = null;
+    }
+    if (inviteTimeoutRef.current !== null) {
+      window.clearTimeout(inviteTimeoutRef.current);
+      inviteTimeoutRef.current = null;
+    }
     if (watchChannelRef.current) {
       void supabase.removeChannel(watchChannelRef.current);
       watchChannelRef.current = null;
     }
   };
 
+  const handleInviteStatus = (
+    status: string | undefined,
+    matchId: string,
+    slug: string,
+    friendName: string,
+  ) => {
+    if (inviteSettledRef.current) return;
+    if (status === 'accepted') {
+      inviteSettledRef.current = true;
+      stopWatching();
+      setWaiting(null);
+      toast.success(`Let's go! Playing with ${friendName} 💕`);
+      router.push(inviteGameDestination(matchId, slug));
+    } else if (status === 'declined' || status === 'expired') {
+      if (cancelingRef.current) return; // we declined it ourselves — stay quiet
+      inviteSettledRef.current = true;
+      stopWatching();
+      setWaiting(null);
+      toast(status === 'expired' ? 'That invite expired.' : `${friendName} declined the invite.`);
+    }
+  };
+
+  // Durable fallback for the subscribe-after-insert race and for realtime
+  // delivery failures: read the invite row directly. The settled guard makes
+  // concurrent realtime/poll results idempotent.
+  const checkInviteStatus = async (
+    inviteId: string,
+    matchId: string,
+    slug: string,
+    friendName: string,
+  ) => {
+    if (inviteSettledRef.current) return;
+    try {
+      const { data } = await supabase
+        .from('play_invites')
+        .select('status')
+        .eq('id', inviteId)
+        .maybeSingle();
+      handleInviteStatus(data?.status, matchId, slug, friendName);
+    } catch {
+      // Realtime and the next bounded poll remain available.
+    }
+  };
+
   // Watch for our own invite being accepted/declined, then enter the shared
-  // room. One long-lived channel per invite; cleaned up on reply or unmount.
+  // room. Realtime is the fast path; immediate + 2.5s status checks cover an
+  // acceptance that lands before the subscription is established.
   const startWatching = (inviteId: string, matchId: string, slug: string, friendName: string) => {
     stopWatching();
     cancelingRef.current = false;
+    inviteSettledRef.current = false;
     const channel = supabase.channel(`play-invite-watch-${inviteId}`);
     channel
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'play_invites', filter: `id=eq.${inviteId}` },
         (payload: { new?: { status?: string } }) => {
-          const status = payload.new?.status;
-          if (status === 'accepted') {
-            stopWatching();
-            setWaiting(null);
-            toast.success(`Let's go! Playing with ${friendName} 💕`);
-            router.push(inviteGameDestination(matchId, slug));
-          } else if (status === 'declined' || status === 'expired') {
-            if (cancelingRef.current) return; // we declined it ourselves — stay quiet
-            stopWatching();
-            setWaiting(null);
-            toast(`${friendName} declined the invite.`);
-          }
+          handleInviteStatus(payload.new?.status, matchId, slug, friendName);
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          void checkInviteStatus(inviteId, matchId, slug, friendName);
+        }
+      });
     watchChannelRef.current = channel;
+    void checkInviteStatus(inviteId, matchId, slug, friendName);
+    invitePollRef.current = window.setInterval(() => {
+      void checkInviteStatus(inviteId, matchId, slug, friendName);
+    }, 2500);
+    inviteTimeoutRef.current = window.setTimeout(() => {
+      if (inviteSettledRef.current || cancelingRef.current) return;
+      inviteSettledRef.current = true;
+      stopWatching();
+      setWaiting(null);
+      toast(`${friendName} didn't respond yet — you can invite them again.`);
+    }, 180000);
   };
 
-  // Unmount cleanup so a stale channel never lingers.
+  // Unmount cleanup so a stale channel or timer never lingers.
   useEffect(() => () => stopWatching(), []);
 
   const inviteToRoom = async (f: Friend, slug: string, gameLabel: string) => {
@@ -346,9 +407,11 @@ export default function GlobalPlayWithFriend() {
 
   const cancelWaiting = () => {
     cancelingRef.current = true;
-    if (waiting) void respondToPlayInvite(waiting.inviteId, false);
+    inviteSettledRef.current = true;
+    const inviteId = waiting?.inviteId;
     stopWatching();
     setWaiting(null);
+    if (inviteId) void respondToPlayInvite(inviteId, false);
   };
 
   useEffect(() => {

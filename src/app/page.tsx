@@ -10,6 +10,7 @@ import {
   Globe, Shield, Clock, Users2, HeartPulse, Smile, Timer, Send
 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import CanvasBackground from '@/components/premium/CanvasBackground';
 import CinematicReveal from '@/components/premium/CinematicReveal';
 import MagneticButton from '@/components/premium/MagneticButton';
@@ -213,6 +214,7 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
   const [clickedHearts, setClickedHearts] = useState<{ id: number; x: number; y: number }[]>([]);
+  const router = useRouter();
 
   const { scrollY } = useScroll();
   const heroY = useTransform(scrollY, [0, 500], [0, -100]);
@@ -662,9 +664,9 @@ export default function HomePage() {
                 transition={{ delay: (i % 10) * 0.05 }}
                 whileHover={{ y: -8, scale: 1.03 }}
                 onClick={() =>
-                  window.location.href = game.slug.startsWith('bolly:')
+                  router.push(game.slug.startsWith('bolly:')
                     ? `/games/bollywood/${game.slug.slice(6)}`
-                    : `/games/${game.slug}`
+                    : `/games/${game.slug}`)
                 }
                 className="game-card bg-white rounded-2xl p-4 sm:p-5 shadow-md border border-gray-100 hover:border-pink-200 group cursor-pointer relative overflow-hidden"
               >
