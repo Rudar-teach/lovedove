@@ -7,7 +7,8 @@
 //     statement batch (they are all idempotent: IF NOT EXISTS / to_regclass
 //     guards, so re-running is safe).
 //   - Verifies the result: the missed_you_entries table exists, its RLS
-//     policies are in place, and the performance indexes exist.
+//     policies are in place, performance indexes exist, and the animated
+//     gift columns are present.
 //
 // CREDENTIALS (never printed, never committed)
 //   Option 1 (easiest): set a full connection string in .env.local:
@@ -38,6 +39,7 @@ const TO_APPLY = [
   '20261102_performance_indexes.sql',
   '20261102_performance_indexes_extra.sql',
   '20261105_missed_you_entries.sql',
+  'migrations/20261227_animated_gifts.sql',
 ];
 
 // ---------------------------------------------------------------- env files
@@ -169,8 +171,29 @@ async function main() {
   );
   console.log(`  [ok] performance indexes present: ${perfIdx.rows[0].n}`);
 
+  const giftColumns = await client.query(
+    "SELECT table_name, column_name FROM information_schema.columns " +
+      "WHERE table_schema = 'public' AND (" +
+      "(table_name = 'missed_you_entries' AND column_name = 'animation_style') OR " +
+      "(table_name = 'birthday_sites' AND column_name IN ('gift_animation', 'gift_palette'))" +
+      ") ORDER BY table_name, column_name",
+  );
+  for (const column of giftColumns.rows) {
+    console.log(`  [ok] animated gift column: ${column.table_name}.${column.column_name}`);
+  }
+  if (giftColumns.rows.length < 3) {
+    console.error(`  WARNING: expected 3 animated gift columns, found ${giftColumns.rows.length}`);
+  }
+
+  const realtime = await client.query(
+    "SELECT 1 FROM pg_publication_tables " +
+      "WHERE pubname = 'supabase_realtime' AND schemaname = 'public' " +
+      "AND tablename = 'missed_you_entries'",
+  );
+  console.log(`  [ok] Miss Meter Realtime publication: ${realtime.rows.length > 0}`);
+
   await client.end();
-  console.log('\nAll migrations applied and verified. Love Wall notes now persist.');
+  console.log('\nAll migrations applied and verified. Love Wall notes and animated gifts now persist.');
 }
 
 main().catch(async (err) => {

@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Heart, Send, Loader2, Users, Sparkles, X,
+  Heart, Send, Loader2, Users, Sparkles, X, Gift,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import {
@@ -16,6 +16,14 @@ import {
 import type { CoupleState, UnreadEntry } from '@/lib/couple';
 import { fetchFriendRelations } from '@/lib/social';
 import MessengerPick, { type MessengerPickFriend } from '@/components/MessengerPick';
+import GiftAnimation from '@/components/gifts/GiftAnimation';
+import {
+  DEFAULT_GIFT_ANIMATION,
+  MISS_METER_GIFT_ANIMATIONS,
+  getGiftAnimation,
+  normalizeGiftAnimationStyle,
+  type GiftAnimationStyle,
+} from '@/lib/giftAnimations';
 import toast from 'react-hot-toast';
 
 type Tab = 'meter' | 'wall' | 'live';
@@ -29,6 +37,37 @@ const QUICK_PHRASES = [
   'Wish you were here',
 ];
 
+const seenGiftStorageKey = (userId: string) =>
+  `lovedove:miss-meter:seen-gifts:${userId}`;
+
+function readSeenGiftIds(userId: string): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(seenGiftStorageKey(userId));
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    return new Set(
+      Array.isArray(parsed)
+        ? parsed.filter((id): id is string => typeof id === 'string')
+        : [],
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+function rememberSeenGiftId(userId: string, id: string) {
+  try {
+    const ids = readSeenGiftIds(userId);
+    ids.add(id);
+    window.localStorage.setItem(
+      seenGiftStorageKey(userId),
+      JSON.stringify([...ids].slice(-100)),
+    );
+  } catch {
+    // revealed_at in the database remains the durable fallback.
+  }
+}
+
 export default function MissMeterPage() {
   const [tab, setTab] = useState<Tab>('meter');
   const [state, setState] = useState<CoupleState | null>(null);
@@ -40,28 +79,63 @@ export default function MissMeterPage() {
   const [wallOpen, setWallOpen] = useState(false);
   const [pickFriends, setPickFriends] = useState<MessengerPickFriend[]>([]);
   const [pickLoaded, setPickLoaded] = useState(false);
+  const [animationStyle, setAnimationStyle] = useState<GiftAnimationStyle>(DEFAULT_GIFT_ANIMATION);
+  const [showGiftPreview, setShowGiftPreview] = useState(false);
+  const [giftQueue, setGiftQueue] = useState<UnreadEntry[]>([]);
+  const queuedGiftIdsRef = useRef<Set<string>>(new Set());
+  const seenGiftIdsRef = useRef<Set<string>>(new Set());
+  const seenLoadedForRef = useRef<string | null>(null);
+  const closingGiftIdsRef = useRef<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();
     const userId = session?.user?.id ?? null;
     setMe(userId ? { id: userId } : null);
     if (!userId) { setLoading(false); return; }
-    const s = await getCoupleState(userId);
-    setState(s);
-    if (s.partner && s.unread.length > 0) {
-      // Reveal what the partner sent the first time I see it
-      markEntriesRevealed(userId, s.unread.map((e) => e.id)).then(() => {
-        setState((prev) => (prev ? { ...prev, unread: [], unreadCount: 0 } : prev));
-      });
+
+    if (seenLoadedForRef.current !== userId) {
+      seenGiftIdsRef.current = readSeenGiftIds(userId);
+      seenLoadedForRef.current = userId;
     }
-    // My own past "missed you" notes (last 10)
-    const { data } = await supabase
+
+    const s = await getCoupleState(userId);
+    const alreadySeen = s.unread.filter((entry) => seenGiftIdsRef.current.has(entry.id));
+    const fresh = s.unread.filter(
+      (entry) => !seenGiftIdsRef.current.has(entry.id) && !queuedGiftIdsRef.current.has(entry.id),
+    );
+
+    if (fresh.length > 0) {
+      fresh.forEach((entry) => queuedGiftIdsRef.current.add(entry.id));
+      setGiftQueue((prev) => [...prev, ...fresh]);
+    }
+    if (alreadySeen.length > 0) {
+      void markEntriesRevealed(userId, alreadySeen.map((entry) => entry.id));
+    }
+
+    const visibleUnread = s.unread.filter((entry) => !seenGiftIdsRef.current.has(entry.id));
+    setState({ ...s, unread: visibleUnread, unreadCount: visibleUnread.length });
+
+    // My own past "missed you" notes (last 10), including their gift style.
+    const historyResult = await supabase
       .from('missed_you_entries')
-      .select('id, message, photo_url, created_at')
+      .select('id, sender_id, partner_id, message, photo_url, animation_style, created_at')
       .eq('sender_id', userId)
       .order('created_at', { ascending: false })
       .limit(10);
-    setHistory(data || []);
+    const historyRows = historyResult.error
+      ? (await supabase
+          .from('missed_you_entries')
+          .select('id, sender_id, partner_id, message, photo_url, created_at')
+          .eq('sender_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(10)).data
+      : historyResult.data;
+    setHistory(
+      (historyRows || []).map((row: any) => ({
+        ...row,
+        animation_style: row.animation_style ?? DEFAULT_GIFT_ANIMATION,
+      })),
+    );
     setLoading(false);
   }, []);
 
@@ -70,6 +144,52 @@ export default function MissMeterPage() {
     const t = setInterval(load, 30000); // presence + meter stay fresh
     return () => clearInterval(t);
   }, [load]);
+
+  // Realtime makes a new gift appear immediately; the 30-second poll above
+  // remains the fallback after reconnects or a sleeping tab.
+  useEffect(() => {
+    if (!me?.id) return;
+    const userId = me.id;
+    const channel = supabase
+      .channel(`miss-meter-gifts-${userId}-${crypto.randomUUID()}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'missed_you_entries',
+          filter: `partner_id=eq.${userId}`,
+        },
+        (payload: any) => {
+          const row = payload.new as Record<string, unknown>;
+          if (typeof row.id !== 'string') return;
+          const entry: UnreadEntry = {
+            id: row.id,
+            sender_id: typeof row.sender_id === 'string' ? row.sender_id : undefined,
+            partner_id: typeof row.partner_id === 'string' ? row.partner_id : undefined,
+            message: typeof row.message === 'string' ? row.message : '',
+            photo_url: typeof row.photo_url === 'string' ? row.photo_url : null,
+            animation_style: normalizeGiftAnimationStyle(
+              typeof row.animation_style === 'string' ? row.animation_style : null,
+            ),
+            created_at: typeof row.created_at === 'string' ? row.created_at : new Date().toISOString(),
+            revealed_at: typeof row.revealed_at === 'string' ? row.revealed_at : null,
+          };
+          if (seenGiftIdsRef.current.has(entry.id) || queuedGiftIdsRef.current.has(entry.id)) return;
+          queuedGiftIdsRef.current.add(entry.id);
+          setGiftQueue((prev) => [...prev, entry]);
+          setState((prev) => {
+            if (!prev) return prev;
+            const unread = [entry, ...prev.unread.filter((item) => item.id !== entry.id)];
+            return { ...prev, unread, unreadCount: unread.length };
+          });
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [me?.id]);
 
   // One extra query for the "no partner" empty state: if the user HAS
   // accepted friends, offer the Messenger picker instead of the links.
@@ -107,13 +227,22 @@ export default function MissMeterPage() {
     if (!me || !state?.partner || !message.trim()) return;
     const text = message.trim();
     // Optimistic: the note appears in "your past notes" the instant you send.
-    const temp = { id: `local-${crypto.randomUUID()}`, message: text, photo_url: null, created_at: new Date().toISOString() };
+    const temp = {
+      id: `local-${crypto.randomUUID()}`,
+      sender_id: me.id,
+      partner_id: state.partner.id,
+      message: text,
+      photo_url: null,
+      animation_style: animationStyle,
+      created_at: new Date().toISOString(),
+    };
     setHistory((prev) => [temp as unknown as UnreadEntry, ...prev].slice(0, 10));
     setMessage('');
     setSending(true);
-    const res = await addMissedYouEntry(me.id, state.partner.id, text);
+    const res = await addMissedYouEntry(me.id, state.partner.id, text, animationStyle);
     setSending(false);
     if (res.ok) {
+      toast.success(`${getGiftAnimation(animationStyle).label} sent to ${state.partner.full_name || state.partner.username} 💕`);
       // Reconcile in the background; the temp row gets replaced by the real one.
       void load();
     } else {
@@ -122,6 +251,32 @@ export default function MissMeterPage() {
       toast.error(res.error || 'Could not send your note');
     }
   };
+
+  const closeActiveGift = useCallback(async () => {
+    const gift = giftQueue[0];
+    if (!gift || !me || closingGiftIdsRef.current.has(gift.id)) return;
+    closingGiftIdsRef.current.add(gift.id);
+    seenGiftIdsRef.current.add(gift.id);
+    rememberSeenGiftId(me.id, gift.id);
+    queuedGiftIdsRef.current.delete(gift.id);
+    setGiftQueue((prev) => prev.slice(1));
+    setState((prev) => {
+      if (!prev) return prev;
+      const unread = prev.unread.filter((entry) => entry.id !== gift.id);
+      return { ...prev, unread, unreadCount: unread.length };
+    });
+    try {
+      await markEntriesRevealed(me.id, [gift.id]);
+    } finally {
+      closingGiftIdsRef.current.delete(gift.id);
+    }
+  }, [giftQueue, me]);
+
+  const replayGift = useCallback((entry: UnreadEntry) => {
+    if (queuedGiftIdsRef.current.has(entry.id)) return;
+    queuedGiftIdsRef.current.add(entry.id);
+    setGiftQueue((prev) => [entry, ...prev]);
+  }, []);
 
   if (loading) {
     return (
@@ -135,6 +290,7 @@ export default function MissMeterPage() {
   const meterPct = state?.meterPct ?? 0;
   const daysApart = state?.daysApart ?? 0;
   const bothOnline = state?.bothOnlineNow ?? false;
+  const activeGift = giftQueue[0] ?? null;
 
   const fillLabel =
     meterPct >= 100 ? 'Overflowing — I miss you more than words' :
@@ -270,7 +426,14 @@ export default function MissMeterPage() {
                             <img src={e.photo_url} alt="shared memory" loading="lazy" decoding="async" width={800} height={600} className="max-h-40 max-w-full w-full rounded-lg object-cover mb-2" />
                           )}
                           <p className="text-sm text-gray-700">{e.message}</p>
-                          <p className="text-[10px] text-gray-400 mt-1">{new Date(e.created_at).toLocaleString()}</p>
+                          <div className="mt-2 flex items-center justify-between gap-3">
+                            <span className="text-[10px] text-gray-400">
+                              {new Date(e.created_at).toLocaleString()} · {getGiftAnimation(e.animation_style).label}
+                            </span>
+                            <button type="button" onClick={() => replayGift(e)} className="rounded-full bg-pink-50 px-3 py-1.5 text-[11px] font-bold text-pink-600 hover:bg-pink-100">
+                              Open gift
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -294,6 +457,56 @@ export default function MissMeterPage() {
                       </button>
                     ))}
                   </div>
+
+                  {/* Gift animation picker */}
+                  <div className="mb-4 text-left">
+                    <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-gray-400">
+                      <Gift className="h-3.5 w-3.5 text-pink-500" /> Choose their gift animation
+                    </p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Gift animation">
+                      {MISS_METER_GIFT_ANIMATIONS.map((animation) => {
+                        const selected = animationStyle === animation.id;
+                        return (
+                          <button
+                            key={animation.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => { setAnimationStyle(animation.id); setShowGiftPreview(true); }}
+                            className={`rounded-2xl border-2 p-3 text-left transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-200 ${selected ? 'border-pink-500 bg-pink-50 shadow-md' : 'border-pink-100 bg-white hover:border-pink-300'}`}
+                          >
+                            <span className="block text-2xl">{animation.id === 'digital-rose' ? '🌹' : animation.id === 'heart-constellation' ? '✨' : '🌸'}</span>
+                            <span className="mt-1 block text-sm font-black text-gray-800">{animation.label}</span>
+                            <span className="mt-0.5 block text-[11px] leading-snug text-gray-500">{animation.description}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <button type="button" onClick={() => setShowGiftPreview((value) => !value)} className="mt-3 text-sm font-bold text-pink-600 hover:underline">
+                      {showGiftPreview ? 'Hide preview' : 'Preview animation'}
+                    </button>
+                    <AnimatePresence>
+                      {showGiftPreview && (
+                        <motion.div
+                          key={animationStyle}
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="pt-4">
+                            <GiftAnimation
+                              style={animationStyle}
+                              message={message.trim() || 'I miss you.'}
+                              recipientName={partner.full_name || partner.username}
+                              senderName="You"
+                            />
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
                   <button
                     onClick={sendNote}
                     disabled={sending || !message.trim()}
@@ -303,7 +516,7 @@ export default function MissMeterPage() {
                     Send to {partner.full_name || partner.username}
                   </button>
                   <p className="text-[11px] text-gray-400 mt-2">
-                    Notes are private to the two of you. They appear here when your partner comes online.
+                    Notes are private to the two of you. Your partner sees the animation you picked when they open Miss Meter.
                   </p>
                 </div>
 
@@ -312,9 +525,17 @@ export default function MissMeterPage() {
                     <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">Your past notes</p>
                     <div className="space-y-1.5">
                       {history.map((e) => (
-                        <div key={e.id} className="flex items-center justify-between text-xs text-gray-500">
-                          <span className="truncate max-w-[80%]">{e.message}</span>
-                          <span className="flex-shrink-0 text-gray-300">{new Date(e.created_at).toLocaleDateString()}</span>
+                        <div key={e.id} className="flex items-center justify-between gap-3 text-xs text-gray-500">
+                          <span className="min-w-0">
+                            <span className="block truncate">{e.message}</span>
+                            <span className="text-[10px] font-bold text-pink-500">{getGiftAnimation(e.animation_style).label}</span>
+                          </span>
+                          <span className="flex flex-shrink-0 items-center gap-2">
+                            <span className="text-gray-300">{new Date(e.created_at).toLocaleDateString()}</span>
+                            <button type="button" onClick={() => replayGift(e)} className="rounded-full bg-pink-50 px-2.5 py-1 font-bold text-pink-600 hover:bg-pink-100">
+                              Replay
+                            </button>
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -396,6 +617,51 @@ export default function MissMeterPage() {
           </div>
         )}
       </div>
+
+      <AnimatePresence>
+        {activeGift && (
+          <motion.div
+            key="miss-meter-gift"
+            className="fixed inset-0 z-50 overflow-y-auto bg-black/70 px-4 py-6 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={getGiftAnimation(activeGift.animation_style).label}
+          >
+            <motion.div
+              className="relative mx-auto w-full max-w-md"
+              initial={{ opacity: 0, y: 24, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 16, scale: 0.98 }}
+            >
+              <div className="mb-3 flex items-center justify-between gap-3 text-white">
+                <p className="font-black">
+                  {activeGift.sender_id === me?.id
+                    ? 'Your gift preview'
+                    : partner
+                      ? `A gift from ${partner.full_name || partner.username}`
+                      : 'A gift for you'}
+                </p>
+                <button type="button" onClick={() => void closeActiveGift()} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 hover:bg-white/25 focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-300" aria-label="Close gift">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <GiftAnimation
+                key={activeGift.id}
+                style={activeGift.animation_style}
+                message={activeGift.message}
+                recipientName={activeGift.sender_id === me?.id ? partner?.full_name || partner?.username : undefined}
+                senderName={activeGift.sender_id === me?.id ? 'You' : partner?.full_name || partner?.username}
+              />
+              <button type="button" onClick={() => void closeActiveGift()} className="mt-4 w-full rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 px-5 py-3 font-black text-white shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-300">
+                {giftQueue.length > 1 ? `Next gift (${giftQueue.length - 1} more)` : 'Close gift'}
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

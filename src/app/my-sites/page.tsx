@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
+import { getGiftPalette } from '@/lib/giftAnimations';
 import toast from 'react-hot-toast';
 
 interface Site {
@@ -25,6 +26,8 @@ interface Site {
   created_at: string;
   from_name: string | null;
   age: number | null;
+  gift_animation?: string | null;
+  gift_palette?: string | null;
 }
 
 const THEME_COLORS: Record<string, string> = {
@@ -50,12 +53,25 @@ export default function MySitesPage() {
   const loadSites = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    const { data } = await supabase
+    const fetchSites = (columns: string) => supabase
       .from('birthday_sites')
-      .select('id, name, message, photos, theme, slug, is_public, view_count, created_at, from_name, age')
+      .select(columns)
       .eq('user_id', user.id)
       .order('created_at', { ascending: false });
-    setSites(data || []);
+    let { data, error } = await fetchSites(
+      'id, name, message, photos, theme, slug, is_public, view_count, created_at, from_name, age, gift_animation, gift_palette',
+    );
+    if (
+      error &&
+      (error.message.includes('gift_animation') || error.message.includes('gift_palette'))
+    ) {
+      // Pre-migration fallback: saved sites still load without gift fields.
+      ({ data, error } = await fetchSites(
+        'id, name, message, photos, theme, slug, is_public, view_count, created_at, from_name, age',
+      ));
+    }
+    if (error) toast.error('Could not load your birthday sites');
+    setSites((data || []) as unknown as Site[]);
     setLoading(false);
   }, [user]);
 
@@ -178,7 +194,7 @@ export default function MySitesPage() {
                       {site.photos && site.photos.length > 0 ? (
                         <Image src={site.photos[0]} alt={`Cover photo for ${site.name} birthday site`} fill sizes="(max-width: 640px) 96px, 128px" className="object-cover" loading="lazy" />
                       ) : (
-                        <span className="text-4xl">🎂</span>
+                        <span className="text-4xl">{site.gift_animation === 'forever-bouquet' ? '💐' : '🎂'}</span>
                       )}
                     </div>
 
@@ -201,6 +217,11 @@ export default function MySitesPage() {
 
                       {site.message && (
                         <p className="text-xs text-gray-500 line-clamp-1 mb-2">{site.message}</p>
+                      )}
+                      {site.gift_animation === 'forever-bouquet' && (
+                        <p className="mb-2 w-fit rounded-full bg-pink-50 px-2.5 py-1 text-[11px] font-bold text-pink-600">
+                          💐 Forever Bouquet · {getGiftPalette(site.gift_palette).label}
+                        </p>
                       )}
 
                       <div className="flex items-center gap-3 text-[11px] text-gray-400 mb-3">

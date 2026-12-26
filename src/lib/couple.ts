@@ -1,4 +1,9 @@
 import { supabase } from './supabase';
+import {
+  DEFAULT_GIFT_ANIMATION,
+  normalizeGiftAnimationStyle,
+  type GiftAnimationStyle,
+} from './giftAnimations';
 
 // ── Shared "togetherness" brain ──────────────────────────────────────
 //
@@ -20,9 +25,13 @@ export interface PartnerInfo {
 
 export interface UnreadEntry {
   id: string;
+  sender_id?: string;
+  partner_id?: string;
   message: string;
   photo_url: string | null;
+  animation_style: GiftAnimationStyle;
   created_at: string;
+  revealed_at?: string | null;
 }
 
 export interface CoupleState {
@@ -120,6 +129,59 @@ export function invalidatePartnerCache(userId: string): void {
   partnerTtlCache.delete(userId);
 }
 
+function normalizeUnreadEntries(
+  rows: Array<Record<string, unknown>> | null | undefined,
+): UnreadEntry[] {
+  return (rows ?? []).map((row) => ({
+    id: String(row.id),
+    sender_id: typeof row.sender_id === 'string' ? row.sender_id : undefined,
+    partner_id: typeof row.partner_id === 'string' ? row.partner_id : undefined,
+    message: typeof row.message === 'string' ? row.message : '',
+    photo_url: typeof row.photo_url === 'string' ? row.photo_url : null,
+    animation_style: normalizeGiftAnimationStyle(
+      typeof row.animation_style === 'string' ? row.animation_style : null,
+    ),
+    created_at:
+      typeof row.created_at === 'string'
+        ? row.created_at
+        : new Date(0).toISOString(),
+    revealed_at:
+      typeof row.revealed_at === 'string' ? row.revealed_at : null,
+  }));
+}
+
+async function fetchUnreadEntries(userId: string): Promise<UnreadEntry[]> {
+  const { data, error } = await supabase
+    .from('missed_you_entries')
+    .select(
+      'id, sender_id, partner_id, message, photo_url, animation_style, created_at, revealed_at',
+    )
+    .eq('partner_id', userId)
+    .is('revealed_at', null)
+    .order('created_at', { ascending: false })
+    .limit(20);
+
+  if (!error) {
+    return normalizeUnreadEntries(
+      data as Array<Record<string, unknown>> | null,
+    );
+  }
+
+  // Rollout fallback: before the animated-gifts migration is applied, old
+  // entries still load and reveal with the default Digital Rose.
+  const legacy = await supabase
+    .from('missed_you_entries')
+    .select('id, sender_id, partner_id, message, photo_url, created_at, revealed_at')
+    .eq('partner_id', userId)
+    .is('revealed_at', null)
+    .order('created_at', { ascending: false })
+    .limit(20);
+
+  return normalizeUnreadEntries(
+    legacy.data as Array<Record<string, unknown>> | null,
+  );
+}
+
 /**
  * The whole couple state in one call. Pass the signed-in user's id;
  * partner/presence/meter/entries are all derived here so screens stay thin.
@@ -139,18 +201,12 @@ export async function getCoupleState(userId: string | null): Promise<CoupleState
     resolvePartner(userId),
     supabase.from('profiles').select(PROFILE_COLS).eq('id', userId).maybeSingle(),
     // Unread "missed you" entries waiting for ME.
-    supabase
-      .from('missed_you_entries')
-      .select('id, message, photo_url, created_at')
-      .eq('partner_id', userId)
-      .is('revealed_at', null)
-      .order('created_at', { ascending: false })
-      .limit(20),
+    fetchUnreadEntries(userId),
   ]);
 
   if (!partner) {
     // Still load my unread count in case a partner got resolved elsewhere.
-    const entries = unread.data || [];
+    const entries = unread;
     return { ...empty, unreadCount: entries.length, unread: entries };
   }
 
@@ -178,7 +234,7 @@ export async function getCoupleState(userId: string | null): Promise<CoupleState
 
   const meterPct = Math.min(100, Math.round((daysApart / METER_CAP_DAYS) * 100));
 
-  const entries = unread.data || [];
+  const entries = unread;
 
   return {
     partner,
@@ -190,19 +246,44 @@ export async function getCoupleState(userId: string | null): Promise<CoupleState
   };
 }
 
-/** Create a "missed you" entry for your partner. */
+/** Create one "missed you" entry, including its gift animation style. */
 export async function addMissedYouEntry(
   senderId: string,
   partnerId: string,
-  message: string
-): Promise<{ ok: boolean; error?: string }> {
-  const { error } = await supabase.from('missed_you_entries').insert({
-    sender_id: senderId,
-    partner_id: partnerId,
-    message,
-  });
-  if (error) return { ok: false, error: error.message };
-  return { ok: true };
+  message: string,
+  animationStyle: GiftAnimationStyle = DEFAULT_GIFT_ANIMATION,
+): Promise<{ ok: boolean; error?: string; id?: string }> {
+  const safeStyle =
+    animationStyle === 'forever-bouquet'
+      ? DEFAULT_GIFT_ANIMATION
+      : normalizeGiftAnimationStyle(animationStyle);
+
+  const insert = (withStyle: boolean) =>
+    supabase
+      .from('missed_you_entries')
+      .insert({
+        sender_id: senderId,
+        partner_id: partnerId,
+        message,
+        ...(withStyle ? { animation_style: safeStyle } : {}),
+      })
+      .select('id')
+      .single();
+
+  let result = await insert(true);
+
+  if (
+    result.error &&
+    result.error.message.toLowerCase().includes('animation_style')
+  ) {
+    // The database has not received the animated-gifts migration yet. The
+    // first insert created no row, so this preserves the existing send
+    // exactly once and the recipient gets the default reveal.
+    result = await insert(false);
+  }
+
+  if (result.error) return { ok: false, error: result.error.message };
+  return { ok: true, id: result.data?.id };
 }
 
 /** Mark the entries I just read as revealed. */

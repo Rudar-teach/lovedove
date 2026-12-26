@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 import Guestbook from '@/components/Guestbook';
 import SurprisePool from '@/components/SurprisePool';
+import GiftAnimation from '@/components/gifts/GiftAnimation';
 
 interface SiteData {
   id: string;
@@ -30,6 +31,8 @@ interface SiteData {
   font_family: string;
   confetti: boolean;
   music_autoplay: boolean;
+  gift_animation: string | null;
+  gift_palette: string | null;
   created_at: string;
 }
 
@@ -414,6 +417,24 @@ export default function BirthdaySitePage() {
             </span>
           </div>
         </motion.div>
+
+        {/* Forever Bouquet animated gift template */}
+        {site.gift_animation === 'forever-bouquet' && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="mb-8"
+          >
+            <GiftAnimation
+              style="forever-bouquet"
+              palette={site.gift_palette}
+              message={site.message || `Happy Birthday, ${site.name}!`}
+              recipientName={site.name}
+              senderName={site.from_name || undefined}
+            />
+          </motion.div>
+        )}
 
         {/* Spotify */}
         {music && (

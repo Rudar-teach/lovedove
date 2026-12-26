@@ -10,10 +10,16 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Cake, ChevronLeft, ChevronRight, Sparkles, ImageIcon,
   MessageCircle, Check, Upload, X, Eye, Link2, Copy,
-  Music, Calendar, User, Palette, Loader2, ArrowLeft
+  Music, Calendar, User, Palette, Loader2, ArrowLeft, Gift
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
+import GiftAnimation from '@/components/gifts/GiftAnimation';
+import {
+  DEFAULT_GIFT_PALETTE,
+  GIFT_PALETTES,
+  type GiftPaletteId,
+} from '@/lib/giftAnimations';
 import toast from 'react-hot-toast';
 
 type Step = 1 | 2 | 3 | 4;
@@ -78,6 +84,8 @@ export default function CreateBirthdaySite() {
   const [spotifyUrl, setSpotifyUrl] = useState('');
   const [confetti, setConfetti] = useState(true);
   const [musicAutoplay, setMusicAutoplay] = useState(false);
+  const [foreverBouquet, setForeverBouquet] = useState(false);
+  const [giftPalette, setGiftPalette] = useState<GiftPaletteId>(DEFAULT_GIFT_PALETTE);
 
   // Auth gate
   useEffect(() => {
@@ -192,6 +200,9 @@ export default function CreateBirthdaySite() {
         spotify_url: music,
         confetti,
         music_autoplay: musicAutoplay,
+        ...(foreverBouquet
+          ? { gift_animation: 'forever-bouquet', gift_palette: giftPalette }
+          : {}),
         view_count: 0,
       });
       if (error) {
@@ -209,6 +220,9 @@ export default function CreateBirthdaySite() {
             photos, theme, accent_color: accent, font_family: font,
             birthday_date: birthdayDate || null, age, relationship,
             spotify_url: music, confetti, music_autoplay: musicAutoplay,
+            ...(foreverBouquet
+              ? { gift_animation: 'forever-bouquet', gift_palette: giftPalette }
+              : {}),
             view_count: 0,
           });
           if (e2) throw e2;
@@ -222,7 +236,12 @@ export default function CreateBirthdaySite() {
       setStep(4);
       toast.success('🎂 Your birthday site is live!');
     } catch (e: any) {
-      toast.error(e?.message || 'Could not publish. Please try again.');
+      const errorMessage = e?.message || 'Could not publish. Please try again.';
+      toast.error(
+        errorMessage.includes('gift_animation') || errorMessage.includes('gift_palette')
+          ? 'Forever Bouquet needs the latest database update before it can be published.'
+          : errorMessage,
+      );
     } finally {
       setSaving(false);
     }
@@ -534,6 +553,74 @@ export default function CreateBirthdaySite() {
                 ))}
               </div>
 
+              {/* Forever Bouquet animated gift template */}
+              <div className="mb-6 rounded-3xl border-2 border-pink-100 bg-gradient-to-br from-pink-50 to-rose-50 p-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="flex items-center gap-2 font-black text-gray-900">
+                      <Gift className="h-5 w-5 text-pink-500" /> Forever Bouquet
+                    </p>
+                    <p className="mt-1 text-sm text-gray-500">
+                      Add an animated bouquet that blooms on their birthday page.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={foreverBouquet}
+                    aria-label="Add Forever Bouquet"
+                    onClick={() => setForeverBouquet(value => !value)}
+                    className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-200 ${foreverBouquet ? 'bg-pink-500' : 'bg-gray-300'}`}
+                  >
+                    <span className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${foreverBouquet ? 'translate-x-5' : ''}`} />
+                  </button>
+                </div>
+
+                {foreverBouquet && (
+                  <div className="mt-4 space-y-4">
+                    <div>
+                      <p id="gift-palette-label" className="mb-2 text-xs font-bold uppercase tracking-widest text-gray-400">
+                        Bouquet colours
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-labelledby="gift-palette-label">
+                        {GIFT_PALETTES.map(palette => {
+                          const selected = giftPalette === palette.id;
+                          return (
+                            <button
+                              key={palette.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={selected}
+                              onClick={() => setGiftPalette(palette.id)}
+                              className={`rounded-2xl border-2 p-3 text-left transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-200 ${selected ? 'scale-[1.02] shadow-md' : 'hover:scale-[1.01]'}`}
+                              style={{
+                                background: `linear-gradient(135deg, ${palette.background}, ${palette.accent})`,
+                                borderColor: selected ? palette.primary : 'transparent',
+                              }}
+                            >
+                              <span className="mb-2 flex gap-1" aria-hidden="true">
+                                <span className="h-4 w-4 rounded-full border border-white/70" style={{ background: palette.primary }} />
+                                <span className="h-4 w-4 rounded-full border border-white/70" style={{ background: palette.secondary }} />
+                                <span className="h-4 w-4 rounded-full border border-white/70" style={{ background: palette.leaf }} />
+                              </span>
+                              <span className="text-sm font-black text-gray-800">{palette.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <GiftAnimation
+                      key={giftPalette}
+                      style="forever-bouquet"
+                      palette={giftPalette}
+                      message={message.trim() || `Happy Birthday, ${recipientName.trim() || 'friend'}!`}
+                      recipientName={recipientName.trim() || undefined}
+                      senderName={fromName.trim() || undefined}
+                    />
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1.5 flex items-center gap-2">
@@ -589,6 +676,11 @@ export default function CreateBirthdaySite() {
                 Your site is live!
               </h2>
               <p className="text-gray-600 mb-6">Share this link with {recipientName} to reveal the surprise.</p>
+              {foreverBouquet && (
+                <p className="mx-auto mb-6 w-fit rounded-full bg-pink-50 px-4 py-2 text-sm font-bold text-pink-600">
+                  💐 Forever Bouquet included
+                </p>
+              )}
 
               <div className="bg-gradient-to-r from-pink-50 to-purple-50 rounded-2xl p-4 mb-6 border border-pink-100">
                 <div className="flex items-center gap-2">
@@ -630,7 +722,7 @@ export default function CreateBirthdaySite() {
               </div>
 
               <button
-                onClick={() => { setStep(1); setRecipientName(''); setPhotos([]); setMessage(''); setBirthdayDate(''); setCreatedSlug(null); }}
+                onClick={() => { setStep(1); setRecipientName(''); setPhotos([]); setMessage(''); setBirthdayDate(''); setCreatedSlug(null); setForeverBouquet(false); setGiftPalette(DEFAULT_GIFT_PALETTE); }}
                 className="mt-6 text-sm text-gray-500 hover:text-pink-600 font-semibold"
               >
                 + Make another birthday site
