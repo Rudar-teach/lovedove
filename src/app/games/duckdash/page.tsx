@@ -217,7 +217,6 @@ export default function DuckDashPage() {
     return () => {
       timeouts.current.forEach((t) => window.clearTimeout(t));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, levelIdx, playerIdx]);
 
   /* ---------- level break ---------- */

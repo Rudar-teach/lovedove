@@ -111,7 +111,7 @@ export default function LoveStory2Page() {
               ))}
             </div>
             <div className="flex gap-4 justify-center">
-              <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-rose-500 to-purple-500 text-pink-700 rounded-2xl flex items-center gap-2">
+              <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-rose-500 to-purple-500 text-white rounded-2xl flex items-center gap-2">
                 <RotateCcw size={18} /> Write New Story
               </button>
               <Link href="/games" className="px-6 py-3 bg-white border border-pink-200 text-pink-700 rounded-2xl shadow">More Games</Link>

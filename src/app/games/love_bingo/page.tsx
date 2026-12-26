@@ -151,7 +151,7 @@ export default function LoveBingoPage() {
                   <li>First to 4 patterns wins!</li>
                 </ul>
               </div>
-              <button onClick={startGame} className="px-10 py-4 bg-gradient-to-r from-pink-500 to-rose-500 rounded-2xl text-pink-700 font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition"><Play className="w-5 h-5 inline mr-2" /> Start</button>
+              <button onClick={startGame} className="px-10 py-4 bg-gradient-to-r from-pink-500 to-rose-500 rounded-2xl text-white font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition"><Play className="w-5 h-5 inline mr-2" /> Start</button>
             </motion.div>
           )}
 
@@ -193,7 +193,7 @@ export default function LoveBingoPage() {
               </div>
 
               {wins.length > 0 && (
-                <motion.div initial={{ scale: 0.8 }} animate={{ scale: 1 }} className="bg-gradient-to-r from-green-500 to-emerald-500 rounded-[2rem] p-4 text-pink-700 text-center mb-4">
+                <motion.div initial={{ scale: 0.8 }} animate={{ scale: 1 }} className="bg-gradient-to-r from-green-500 to-emerald-500 rounded-[2rem] p-4 text-white text-center mb-4">
                   <Trophy className="w-8 h-8 mx-auto mb-2" />
                   <p className="font-bold">
                     BINGO! Pattern: {wins[wins.length - 1]} +{(() => {
@@ -218,7 +218,7 @@ export default function LoveBingoPage() {
               <p className="text-5xl font-black bg-gradient-to-r from-pink-500 to-rose-500 bg-clip-text text-transparent mb-6">{score} pts</p>
               <div className="flex gap-4 justify-center">
                 <button onClick={startGame} className="px-8 py-3 bg-white/70 rounded-2xl font-bold hover:bg-white transition"><RotateCcw className="w-5 h-5 inline mr-2" /> Play Again</button>
-                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-pink-500 to-rose-500 rounded-2xl text-pink-700 font-bold">More Games</Link>
+                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-pink-500 to-rose-500 rounded-2xl text-white font-bold">More Games</Link>
               </div>
             </motion.div>
           )}

@@ -98,7 +98,7 @@ export default function CouplePatternsPage() {
                     <li>• Build your streak!</li>
                   </ul>
                 </div>
-                <button onClick={startGame} className="bg-gradient-to-r from-rose-500 to-pink-500 text-pink-700 px-8 py-4 rounded-full font-semibold shadow-lg hover:scale-105 transition inline-flex items-center gap-2">
+                <button onClick={startGame} className="bg-gradient-to-r from-rose-500 to-pink-500 text-white px-8 py-4 rounded-full font-semibold shadow-lg hover:scale-105 transition inline-flex items-center gap-2">
                   <Play className="w-5 h-5" /> Start Pattern
                 </button>
               </motion.div>
@@ -149,7 +149,7 @@ export default function CouplePatternsPage() {
                 <div className="text-6xl font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent my-4">{score}</div>
                 <p className="text-xl text-pink-600 mb-6">Reached level {currentLevel + 1}!</p>
                 <div className="flex gap-3 justify-center">
-                  <button onClick={startGame} className="bg-rose-500 text-pink-700 px-6 py-3 rounded-full font-semibold hover:scale-105 transition inline-flex items-center gap-2">
+                  <button onClick={startGame} className="bg-rose-500 text-white px-6 py-3 rounded-full font-semibold hover:scale-105 transition inline-flex items-center gap-2">
                     <RotateCcw className="w-4 h-4" /> Play Again
                   </button>
                   <Link href="/games" className="bg-pink-100 text-rose-700 px-6 py-3 rounded-full font-semibold hover:bg-pink-200 transition">More Games</Link>

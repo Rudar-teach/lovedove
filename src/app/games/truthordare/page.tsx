@@ -173,7 +173,7 @@ export default function TruthOrDarePage() {
                 </div>
                 <TiltCard intensity={4} glowColor="rgba(236, 72, 153, 0.08)">
                   <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] shadow-xl border border-pink-100/60 p-8 text-center">
-                    <div className="inline-block px-3 py-1 rounded-full text-xs font-bold text-pink-700 mb-4 bg-gradient-to-r from-rose-500 to-red-500">
+                    <div className="inline-block px-3 py-1 rounded-full text-xs font-bold text-white mb-4 bg-gradient-to-r from-rose-500 to-red-500">
                       DARE #{idx + 1}
                     </div>
                     <p className="text-xl font-bold text-gray-800 leading-relaxed">{current}</p>

@@ -168,7 +168,7 @@ export default function LoveScramble2Page() {
                 </div>
                 <p className="text-sm text-gray-500 mt-3">Rounds: {maxRounds} | Time: {timeLimit}s</p>
               </div>
-              <button onClick={startGame} className="px-10 py-4 bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl text-pink-700 font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition"><Play className="w-5 h-5 inline mr-2" /> Start</button>
+              <button onClick={startGame} className="px-10 py-4 bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl text-white font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition"><Play className="w-5 h-5 inline mr-2" /> Start</button>
             </motion.div>
           )}
 
@@ -190,7 +190,7 @@ export default function LoveScramble2Page() {
               </motion.div>
 
               <div className="flex gap-3">
-                <button onClick={handleSubmit} className="flex-1 px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-pink-700 font-bold rounded-2xl hover:shadow-xl transition">Submit</button>
+                <button onClick={handleSubmit} className="flex-1 px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold rounded-2xl hover:shadow-xl transition">Submit</button>
                 <button onClick={handleHint} disabled={hintsLeft <= 0} className="px-4 py-3 bg-amber-100 rounded-2xl font-bold text-amber-700 hover:bg-amber-200 disabled:opacity-50"><Lightbulb className="w-5 h-5" /></button>
                 <button onClick={handleSkip} className="px-4 py-3 bg-white/70 rounded-2xl font-bold hover:bg-white transition">Skip</button>
               </div>
@@ -204,7 +204,7 @@ export default function LoveScramble2Page() {
               <p className="text-5xl font-black bg-gradient-to-r from-amber-500 to-orange-500 bg-clip-text text-transparent mb-6">{score} pts</p>
               <div className="flex gap-4 justify-center">
                 <button onClick={startGame} className="px-8 py-3 bg-white/70 rounded-2xl font-bold hover:bg-white transition"><RotateCcw className="w-5 h-5 inline mr-2" /> Play Again</button>
-                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl text-pink-700 font-bold">More Games</Link>
+                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl text-white font-bold">More Games</Link>
               </div>
             </motion.div>
           )}

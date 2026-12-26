@@ -78,7 +78,7 @@ export default function RelationshipGoalsPage() {
               <div className="text-7xl mb-6">🗺️</div>
               <h1 className="text-4xl font-display font-black text-gray-900 mb-4">Relationship Goals</h1>
               <p className="text-gray-600 mb-8 text-lg">Track relationship milestones from month 1 to year 1!</p>
-              <button onClick={startGame} className="px-10 py-4 bg-gradient-to-r from-purple-500 to-indigo-500 rounded-2xl text-pink-700 font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition"><Play className="w-5 h-5 inline mr-2" /> Start</button>
+              <button onClick={startGame} className="px-10 py-4 bg-gradient-to-r from-purple-500 to-indigo-500 rounded-2xl text-white font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition"><Play className="w-5 h-5 inline mr-2" /> Start</button>
             </motion.div>
           )}
 
@@ -89,7 +89,7 @@ export default function RelationshipGoalsPage() {
               <p className="text-gray-600 mb-6">You earned <span className="font-bold text-purple-600">{score} points</span> — a full year of goals!</p>
               <div className="flex gap-4 justify-center">
                 <button onClick={startGame} className="px-8 py-3 bg-white/70 rounded-2xl font-bold hover:bg-white transition"><RotateCcw className="w-5 h-5 inline mr-2" /> Play Again</button>
-                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-purple-500 to-indigo-500 rounded-2xl text-pink-700 font-bold">More Games</Link>
+                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-purple-500 to-indigo-500 rounded-2xl text-white font-bold">More Games</Link>
               </div>
             </motion.div>
           )}

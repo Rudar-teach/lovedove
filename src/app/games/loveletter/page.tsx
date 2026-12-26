@@ -104,7 +104,7 @@ export default function LoveLetterPage() {
               <p className="mt-6 text-pink-700/80 italic">"Words are the voice of the heart. You wrote beautifully."</p>
             </div>
             <div className="flex gap-4 justify-center">
-              <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-rose-500 to-pink-500 text-pink-700 rounded-2xl flex items-center gap-2">
+              <button onClick={start} className="px-6 py-3 bg-gradient-to-r from-rose-500 to-pink-500 text-white rounded-2xl flex items-center gap-2">
                 <RotateCcw size={18} /> Write More
               </button>
               <Link href="/games" className="px-6 py-3 bg-white/20 text-pink-700 rounded-2xl">More Games</Link>

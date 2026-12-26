@@ -111,7 +111,7 @@ export default function LoveTruthsPage() {
                   <li>Answer honestly and openly</li>
                 </ul>
               </div>
-              <button onClick={() => { reset(); setPhase('playing'); }} className="px-10 py-4 bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl text-pink-700 font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition"><Play className="w-5 h-5 inline mr-2" /> Start</button>
+              <button onClick={() => { reset(); setPhase('playing'); }} className="px-10 py-4 bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl text-white font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition"><Play className="w-5 h-5 inline mr-2" /> Start</button>
             </motion.div>
           )}
 
@@ -145,7 +145,7 @@ export default function LoveTruthsPage() {
                 </AnimatePresence>
               </div>
 
-              <button onClick={spinWheel} disabled={isSpinning} className="px-10 py-4 bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl text-pink-700 font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition disabled:opacity-50">
+              <button onClick={spinWheel} disabled={isSpinning} className="px-10 py-4 bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl text-white font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition disabled:opacity-50">
                 <Sparkles className="w-5 h-5 inline mr-2" /> {isSpinning ? 'Spinning...' : 'Spin Wheel'}
               </button>
 

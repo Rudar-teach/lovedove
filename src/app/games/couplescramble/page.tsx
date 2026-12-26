@@ -124,7 +124,7 @@ export default function CoupleScramblePage() {
                   <li>Race through 8 rounds total!</li>
                 </ul>
               </div>
-              <button onClick={startGame} className="px-10 py-4 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl text-pink-700 font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition"><Play className="w-5 h-5 inline mr-2" /> Start Race</button>
+              <button onClick={startGame} className="px-10 py-4 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl text-white font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition"><Play className="w-5 h-5 inline mr-2" /> Start Race</button>
             </motion.div>
           )}
 
@@ -183,7 +183,7 @@ export default function CoupleScramblePage() {
               <p className="text-2xl font-display font-black gradient-text mb-6">{p1Score > p2Score ? 'Partner 1 Wins!' : p2Score > p1Score ? 'Partner 2 Wins!' : "It's a Tie!"}</p>
               <div className="flex gap-4 justify-center">
                 <button onClick={startGame} className="px-8 py-3 bg-white/70 rounded-2xl font-bold hover:bg-white transition"><RotateCcw className="w-5 h-5 inline mr-2" /> Race Again</button>
-                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl text-pink-700 font-bold">More Games</Link>
+                <Link href="/games" className="px-8 py-3 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl text-white font-bold">More Games</Link>
               </div>
             </motion.div>
           )}
