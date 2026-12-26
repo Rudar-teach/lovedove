@@ -36,7 +36,7 @@ const PETALS = Array.from({ length: 28 }, (_, index) => ({
 
 function DigitalRose({ finished, reduced }: { finished: boolean; reduced: boolean }) {
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[#07130d]">
+    <div className='absolute inset-0 overflow-hidden' style={{ background: 'radial-gradient(circle at 50% 34%, #173d28 0%, #07130d 52%, #020604 100%)' }}>
       {!reduced && CODE_CHARS.map((char, index) => (
         <motion.span
           key={`${char}-${index}`}
@@ -49,16 +49,84 @@ function DigitalRose({ finished, reduced }: { finished: boolean; reduced: boolea
           {char}
         </motion.span>
       ))}
-      <svg viewBox="0 0 320 360" className="absolute inset-0 mx-auto h-full" role="img" aria-label="A glowing digital rose">
-        <motion.path d="M160 338 C154 285 166 238 160 190" fill="none" stroke="#22c55e" strokeWidth="7" strokeLinecap="round" initial={{ pathLength: reduced ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduced ? 0 : 1.5, delay: reduced ? 0 : 0.7 }} />
-        <motion.path d="M160 275 C118 250 96 258 82 286 C112 302 142 298 160 275Z" fill="#16a34a" initial={{ scale: reduced ? 1 : 0, opacity: reduced ? 1 : 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: reduced ? 0 : 1.6 }} style={{ transformOrigin: '160px 275px' }} />
-        <motion.path d="M162 245 C202 218 226 228 238 256 C208 274 178 268 162 245Z" fill="#15803d" initial={{ scale: reduced ? 1 : 0, opacity: reduced ? 1 : 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: reduced ? 0 : 1.85 }} style={{ transformOrigin: '162px 245px' }} />
-        {[0, 60, 120, 180, 240, 300].map((rotate, index) => (
-          <motion.path key={rotate} d="M160 178 C126 142 132 92 160 62 C188 92 194 142 160 178Z" fill={index % 2 ? '#fb7185' : '#e11d48'} opacity="0.92" initial={{ scale: reduced ? 1 : 0, rotate }} animate={{ scale: 1, rotate }} transition={{ delay: reduced ? 0 : 2.05 + index * 0.13, type: 'spring', stiffness: 90, damping: 13 }} style={{ transformOrigin: '160px 178px', filter: 'drop-shadow(0 0 14px rgba(244,63,94,.75))' }} />
+      <motion.svg viewBox='0 0 320 360' className='absolute inset-0 mx-auto h-full' role='img' aria-label='A glowing digital rose' animate={{ rotate: reduced ? 0 : [0, 0.8, 0, -0.8, 0] }} transition={{ duration: 7, repeat: reduced ? 0 : Infinity, ease: 'easeInOut' }} style={{ transformOrigin: '50% 94%' }}>
+        <defs>
+          <radialGradient id='rosePetalOuter' cx='50%' cy='8%' r='92%'>
+            <stop offset='0%' stopColor='#ffe4e6' />
+            <stop offset='28%' stopColor='#fb7185' />
+            <stop offset='64%' stopColor='#e11d48' />
+            <stop offset='100%' stopColor='#881337' />
+          </radialGradient>
+          <radialGradient id='rosePetalInner' cx='50%' cy='10%' r='90%'>
+            <stop offset='0%' stopColor='#fff1f2' />
+            <stop offset='34%' stopColor='#fda4af' />
+            <stop offset='70%' stopColor='#f43f5e' />
+            <stop offset='100%' stopColor='#9f1239' />
+          </radialGradient>
+          <radialGradient id='roseCenter' cx='42%' cy='34%' r='78%'>
+            <stop offset='0%' stopColor='#fb7185' />
+            <stop offset='55%' stopColor='#be123c' />
+            <stop offset='100%' stopColor='#4c0519' />
+          </radialGradient>
+          <radialGradient id='roseHalo' cx='50%' cy='50%' r='50%'>
+            <stop offset='0%' stopColor='#f43f5e' stopOpacity='0.52' />
+            <stop offset='58%' stopColor='#e11d48' stopOpacity='0.18' />
+            <stop offset='100%' stopColor='#e11d48' stopOpacity='0' />
+          </radialGradient>
+          <linearGradient id='roseStem' x1='0%' y1='0%' x2='100%' y2='0%'>
+            <stop offset='0%' stopColor='#14532d' />
+            <stop offset='45%' stopColor='#4ade80' />
+            <stop offset='100%' stopColor='#166534' />
+          </linearGradient>
+          <linearGradient id='roseLeaf' x1='0%' y1='0%' x2='100%' y2='100%'>
+            <stop offset='0%' stopColor='#86efac' />
+            <stop offset='48%' stopColor='#22c55e' />
+            <stop offset='100%' stopColor='#14532d' />
+          </linearGradient>
+          <linearGradient id='roseLeafDark' x1='0%' y1='0%' x2='100%' y2='100%'>
+            <stop offset='0%' stopColor='#4ade80' />
+            <stop offset='52%' stopColor='#16a34a' />
+            <stop offset='100%' stopColor='#052e16' />
+          </linearGradient>
+          <filter id='roseGlow' x='-45%' y='-45%' width='190%' height='190%'>
+            <feGaussianBlur stdDeviation='5' result='blur' />
+            <feMerge>
+              <feMergeNode in='blur' />
+              <feMergeNode in='SourceGraphic' />
+            </feMerge>
+          </filter>
+        </defs>
+        <motion.ellipse cx='160' cy='132' rx='122' ry='108' fill='url(#roseHalo)' initial={{ opacity: 0, scale: reduced ? 1 : 0.72 }} animate={{ opacity: 0.95, scale: 1 }} transition={{ delay: reduced ? 0 : 1.85, duration: reduced ? 0 : 1.2 }} style={{ transformOrigin: '160px 132px' }} />
+        <motion.path d='M164 340 C158 287 170 240 164 192' fill='none' stroke='#052e16' strokeWidth='10' strokeLinecap='round' opacity='0.55' initial={{ pathLength: reduced ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduced ? 0 : 1.5, delay: reduced ? 0 : 0.7 }} />
+        <motion.path d='M160 338 C154 285 166 238 160 190' fill='none' stroke='url(#roseStem)' strokeWidth='8' strokeLinecap='round' initial={{ pathLength: reduced ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduced ? 0 : 1.5, delay: reduced ? 0 : 0.7 }} style={{ filter: 'drop-shadow(0 0 7px rgba(74,222,128,.55))' }} />
+        <motion.path d='M157 336 C152 286 162 240 157 194' fill='none' stroke='#bbf7d0' strokeWidth='2' strokeLinecap='round' opacity='0.65' initial={{ pathLength: reduced ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduced ? 0 : 1.5, delay: reduced ? 0 : 0.85 }} />
+        <motion.path d='M160 275 C118 248 94 256 80 286 C110 304 142 300 160 275Z' fill='url(#roseLeaf)' stroke='rgba(187,247,208,.4)' strokeWidth='1.5' initial={{ scale: reduced ? 1 : 0, opacity: reduced ? 1 : 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: reduced ? 0 : 1.6, type: 'spring', stiffness: 95, damping: 13 }} style={{ transformOrigin: '160px 275px', filter: 'drop-shadow(0 8px 12px rgba(22,163,74,.35))' }} />
+        <motion.path d='M158 273 C136 264 112 270 88 284' fill='none' stroke='rgba(220,252,231,.72)' strokeWidth='2' strokeLinecap='round' initial={{ pathLength: reduced ? 1 : 0, opacity: reduced ? 1 : 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ delay: reduced ? 0 : 1.85, duration: reduced ? 0 : 0.55 }} />
+        <motion.path d='M162 245 C204 216 228 226 240 256 C208 276 178 270 162 245Z' fill='url(#roseLeafDark)' stroke='rgba(187,247,208,.35)' strokeWidth='1.5' initial={{ scale: reduced ? 1 : 0, opacity: reduced ? 1 : 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: reduced ? 0 : 1.85, type: 'spring', stiffness: 95, damping: 13 }} style={{ transformOrigin: '162px 245px', filter: 'drop-shadow(0 8px 12px rgba(22,163,74,.32))' }} />
+        <motion.path d='M164 243 C188 232 212 238 234 254' fill='none' stroke='rgba(220,252,231,.62)' strokeWidth='2' strokeLinecap='round' initial={{ pathLength: reduced ? 1 : 0, opacity: reduced ? 1 : 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ delay: reduced ? 0 : 2.08, duration: reduced ? 0 : 0.55 }} />
+        {[-56, -28, 0, 28, 56].map((rotate, index) => (
+          <motion.path key={`sepal-${rotate}`} d='M160 188 C145 166 147 144 160 128 C173 144 175 166 160 188Z' fill='url(#roseLeafDark)' stroke='rgba(187,247,208,.3)' strokeWidth='1.2' initial={{ scale: reduced ? 1 : 0, rotate, opacity: reduced ? 1 : 0 }} animate={{ scale: 1, rotate, opacity: 1 }} transition={{ delay: reduced ? 0 : 1.95 + index * 0.07, type: 'spring', stiffness: 100, damping: 14 }} style={{ transformOrigin: '160px 188px' }} />
         ))}
-        <motion.circle cx="160" cy="132" r="30" fill="#881337" initial={{ scale: reduced ? 1 : 0 }} animate={{ scale: 1 }} transition={{ delay: reduced ? 0 : 2.9, type: 'spring' }} style={{ transformOrigin: '160px 132px' }} />
-        <motion.path d="M138 132 C150 112 176 116 180 136 C183 154 162 164 150 152 C140 142 148 128 160 130" fill="none" stroke="#fda4af" strokeWidth="6" strokeLinecap="round" initial={{ pathLength: reduced ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ delay: reduced ? 0 : 3.15, duration: reduced ? 0 : 0.8 }} />
-      </svg>
+        {[-72, -48, -24, 0, 24, 48, 72].map((rotate, index) => (
+          <motion.path key={`outer-petal-${rotate}`} d='M160 186 C116 170 102 118 126 80 C138 60 151 52 160 52 C169 52 182 60 194 80 C218 118 204 170 160 186Z' fill='url(#rosePetalOuter)' stroke='rgba(255,228,230,.48)' strokeWidth='1.5' opacity='0.97' initial={{ scale: reduced ? 1 : 0, rotate, opacity: reduced ? 0.97 : 0 }} animate={{ scale: 1, rotate, opacity: 0.97 }} transition={{ delay: reduced ? 0 : 2.05 + Math.abs(index - 3) * 0.1, type: 'spring', stiffness: 88, damping: 13 }} style={{ transformOrigin: '160px 186px', filter: 'drop-shadow(0 0 16px rgba(244,63,94,.72))' }} />
+        ))}
+        {[-46, -23, 0, 23, 46].map((rotate, index) => (
+          <motion.path key={`inner-petal-${rotate}`} d='M160 178 C131 163 123 123 140 97 C148 83 154 76 160 76 C166 76 172 83 180 97 C197 123 189 163 160 178Z' fill='url(#rosePetalInner)' stroke='rgba(255,241,242,.58)' strokeWidth='1.4' opacity='0.96' initial={{ scale: reduced ? 1 : 0, rotate, opacity: reduced ? 0.96 : 0 }} animate={{ scale: 1, rotate, opacity: 0.96 }} transition={{ delay: reduced ? 0 : 2.5 + Math.abs(index - 2) * 0.1, type: 'spring', stiffness: 92, damping: 13 }} style={{ transformOrigin: '160px 178px', filter: 'drop-shadow(0 5px 12px rgba(159,18,57,.42))' }} />
+        ))}
+        {[-48, -24, 0, 24, 48].map((rotate, index) => (
+          <motion.path key={`petal-shine-${rotate}`} d='M160 70 C143 91 138 124 150 154' fill='none' stroke='rgba(255,241,242,.55)' strokeWidth='3' strokeLinecap='round' initial={{ pathLength: reduced ? 1 : 0, rotate, opacity: reduced ? 1 : 0 }} animate={{ pathLength: 1, rotate, opacity: 1 }} transition={{ delay: reduced ? 0 : 2.95 + index * 0.06, duration: reduced ? 0 : 0.55 }} style={{ transformOrigin: '160px 186px' }} />
+        ))}
+        <motion.ellipse cx='160' cy='136' rx='37' ry='33' fill='url(#roseCenter)' stroke='rgba(253,164,175,.55)' strokeWidth='1.5' initial={{ scale: reduced ? 1 : 0, opacity: reduced ? 1 : 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: reduced ? 0 : 2.9, type: 'spring', stiffness: 95, damping: 13 }} style={{ transformOrigin: '160px 136px', filter: 'url(#roseGlow)' }} />
+        <motion.path d='M136 136 C147 112 177 114 183 137 C187 158 163 170 149 156 C138 145 147 128 161 130' fill='none' stroke='#fecdd3' strokeWidth='5.5' strokeLinecap='round' opacity='0.96' initial={{ pathLength: reduced ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ delay: reduced ? 0 : 3.15, duration: reduced ? 0 : 0.85 }} style={{ filter: 'drop-shadow(0 0 6px rgba(253,164,175,.8))' }} />
+        <motion.path d='M146 140 C152 124 171 123 175 136 C178 148 166 157 157 150 C150 144 154 134 163 136' fill='none' stroke='#fff1f2' strokeWidth='3.4' strokeLinecap='round' opacity='0.94' initial={{ pathLength: reduced ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ delay: reduced ? 0 : 3.42, duration: reduced ? 0 : 0.72 }} />
+        <motion.path d='M139 119 C146 111 157 108 166 112' fill='none' stroke='rgba(255,255,255,.72)' strokeWidth='4' strokeLinecap='round' initial={{ pathLength: reduced ? 1 : 0, opacity: reduced ? 1 : 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ delay: reduced ? 0 : 3.62, duration: reduced ? 0 : 0.45 }} />
+        {([[104, 108, 5, 8, -24], [216, 108, 5, 8, 24], [128, 72, 4, 7, -18], [192, 72, 4, 7, 18], [160, 58, 4, 6, 0]] as const).map(([cx, cy, rx, ry, rotate], index) => (
+          <motion.ellipse key={`dew-${index}`} cx={cx} cy={cy} rx={rx} ry={ry} fill='rgba(224,242,254,.82)' stroke='rgba(255,255,255,.9)' strokeWidth='1' initial={{ scale: reduced ? 1 : 0, opacity: reduced ? 0.9 : 0 }} animate={{ scale: 1, opacity: 0.9 }} transition={{ delay: reduced ? 0 : 3.55 + index * 0.12, type: 'spring', stiffness: 130, damping: 12 }} style={{ rotate, transformOrigin: `${cx}px ${cy}px`, filter: 'drop-shadow(0 0 5px rgba(186,230,253,.9))' }} />
+        ))}
+        {!reduced && ([[74, 82], [246, 82], [92, 164], [228, 164], [160, 34]] as const).map(([x, y], index) => (
+          <motion.path key={`sparkle-${index}`} d={`M${x} ${y - 8} L${x + 2.2} ${y - 2.2} L${x + 8} ${y} L${x + 2.2} ${y + 2.2} L${x} ${y + 8} L${x - 2.2} ${y + 2.2} L${x - 8} ${y} L${x - 2.2} ${y - 2.2}Z`} fill='#fde68a' initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1, 0], opacity: [0, 1, 0] }} transition={{ delay: 3.25 + index * 0.32, duration: 2.2, repeat: Infinity, repeatDelay: 1.1, ease: 'easeInOut' }} style={{ transformOrigin: `${x}px ${y}px`, filter: 'drop-shadow(0 0 7px rgba(253,224,71,.95))' }} />
+        ))}
+      </motion.svg>
     </div>
   );
 }
