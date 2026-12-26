@@ -1,0 +1,16 @@
+.git
+.next
+node_modules
+.vercel
+.claude
+.claude-tmp
+.supabase-login
+.playwright-mcp
+.audit-tmp
+.turbo
+coverage
+out
+build
+dist
+*.log
+*.tsbuildinfo
