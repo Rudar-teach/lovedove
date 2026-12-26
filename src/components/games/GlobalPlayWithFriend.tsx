@@ -380,7 +380,10 @@ export default function GlobalPlayWithFriend() {
   useEffect(() => () => stopWatching(), []);
 
   const inviteToRoom = async (f: Friend, slug: string, gameLabel: string) => {
-    const { data: { user: me } } = await supabase.auth.getUser();
+    // Local session read — getUser() is a network round trip that delays
+    // the invite (and therefore the friend's banner) on every tap.
+    const { data: { session } } = await supabase.auth.getSession();
+    const me = session?.user ?? null;
     if (!me) {
       // Signed out on this device — pass-and-play fallback (one screen).
       toast(`Sign in to invite ${f.name} to ${gameLabel}.`);

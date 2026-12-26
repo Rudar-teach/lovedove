@@ -208,15 +208,15 @@ export function PlayInviteProvider({ children }: { children: React.ReactNode }) 
   const accept = useCallback(async () => {
     if (!pending || !userId) return;
     const invite = pending;
-    setBusy(true);
-    try {
-      const result = await respondToPlayInvite(invite.id, true);
-      if (!result.ok) return;
-      if (pendingRef.current?.id === invite.id) setPendingInvite(null);
-      router.push(inviteGameDestination(pairId(invite.from_user_id, userId), invite.game_slug));
-    } finally {
-      setBusy(false);
-    }
+    if (pendingRef.current?.id === invite.id) setPendingInvite(null);
+    // Enter the room immediately instead of waiting on the acceptance write;
+    // the write (with one retry) continues in the background and is what
+    // releases the inviter from their waiting state.
+    router.push(inviteGameDestination(pairId(invite.from_user_id, userId), invite.game_slug));
+    void (async () => {
+      const first = await respondToPlayInvite(invite.id, true).catch(() => null);
+      if (!first?.ok) await respondToPlayInvite(invite.id, true).catch(() => null);
+    })();
   }, [pending, router, userId, setPendingInvite]);
 
   const decline = useCallback(async () => {

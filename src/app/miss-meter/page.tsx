@@ -80,6 +80,9 @@ export default function MissMeterPage() {
   const [pickFriends, setPickFriends] = useState<MessengerPickFriend[]>([]);
   const [pickLoaded, setPickLoaded] = useState(false);
   const [animationStyle, setAnimationStyle] = useState<GiftAnimationStyle>(DEFAULT_GIFT_ANIMATION);
+  const [giftFriendId, setGiftFriendId] = useState<string | null>(null);
+  const selectedGiftFriend = pickFriends.find((f) => f.id === giftFriendId) ?? pickFriends[0] ?? null;
+  const explicitGiftFriend = giftFriendId ? pickFriends.find((f) => f.id === giftFriendId) ?? null : null;
   const [showGiftPreview, setShowGiftPreview] = useState(false);
   const [giftQueue, setGiftQueue] = useState<UnreadEntry[]>([]);
   const queuedGiftIdsRef = useRef<Set<string>>(new Set());
@@ -252,6 +255,36 @@ export default function MissMeterPage() {
     }
   };
 
+  // Top-of-page gift send: works for a linked partner OR any accepted
+  // friend (missed_you_entries RLS only requires auth.uid() = sender_id,
+  // and the recipient's unread query + realtime queue pick it up even
+  // without a partner link).
+  const sendGift = async () => {
+    if (!me || sending) return;
+    const recipient = explicitGiftFriend
+      ? { id: explicitGiftFriend.id, name: explicitGiftFriend.name }
+      : state?.partner
+        ? { id: state.partner.id, name: state.partner.full_name || state.partner.username }
+        : selectedGiftFriend
+          ? { id: selectedGiftFriend.id, name: selectedGiftFriend.name }
+          : null;
+    if (!recipient) {
+      toast.error('Add a friend first, then send them a gift 💕');
+      return;
+    }
+    const text = message.trim() || 'I miss you 💕';
+    setSending(true);
+    const res = await addMissedYouEntry(me.id, recipient.id, text, animationStyle);
+    setSending(false);
+    if (res.ok) {
+      setMessage('');
+      toast.success(`${getGiftAnimation(animationStyle).label} sent to ${recipient.name} 💕`);
+      void load();
+    } else {
+      toast.error(res.error || 'Could not send your gift');
+    }
+  };
+
   const closeActiveGift = useCallback(async () => {
     const gift = giftQueue[0];
     if (!gift || !me || closingGiftIdsRef.current.has(gift.id)) return;
@@ -291,6 +324,8 @@ export default function MissMeterPage() {
   const daysApart = state?.daysApart ?? 0;
   const bothOnline = state?.bothOnlineNow ?? false;
   const activeGift = giftQueue[0] ?? null;
+  const activeGiftSender = activeGift ? pickFriends.find((f) => f.id === activeGift.sender_id) ?? null : null;
+  const activeGiftRecipient = activeGift ? pickFriends.find((f) => f.id === activeGift.partner_id) ?? null : null;
 
   const fillLabel =
     meterPct >= 100 ? 'Overflowing — I miss you more than words' :
@@ -319,6 +354,64 @@ export default function MissMeterPage() {
           ) : (
             <p className="text-gray-500 mt-1">Connect with your partner to start your miss meter.</p>
           )}
+        </div>
+
+        {/* Gift animations — always visible, sendable to partner or friend */}
+        <div className="bg-white rounded-3xl shadow-lg border border-pink-100 p-5 mb-6 text-left">
+          <p className="mb-1 flex items-center gap-1.5 text-sm font-black text-gray-900">
+            <Gift className="h-4 w-4 text-pink-500" /> Send a gift animation 🎁
+          </p>
+          <p className="mb-3 text-xs text-gray-500">Pick an animation, choose who it is for, and send it — they see it play when they open Miss Meter.</p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Gift animation">
+            {MISS_METER_GIFT_ANIMATIONS.map((animation) => {
+              const selected = animationStyle === animation.id;
+              return (
+                <button key={animation.id} type="button" role="radio" aria-checked={selected} onClick={() => { setAnimationStyle(animation.id); setShowGiftPreview(true); }} className={`rounded-2xl border-2 p-3 text-left transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-200 ${selected ? 'border-pink-500 bg-pink-50 shadow-md' : 'border-pink-100 bg-white hover:border-pink-300'}`}>
+                  <span className="block text-2xl">{animation.id === 'digital-rose' ? '🌹' : animation.id === 'heart-constellation' ? '✨' : '🌸'}</span>
+                  <span className="mt-1 block text-sm font-black text-gray-800">{animation.label}</span>
+                  <span className="mt-0.5 block text-[11px] leading-snug text-gray-500">{animation.description}</span>
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" onClick={() => setShowGiftPreview((value) => !value)} className="mt-3 text-sm font-bold text-pink-600 hover:underline">
+            {showGiftPreview ? 'Hide preview' : 'Preview animation'}
+          </button>
+          <AnimatePresence>
+            {showGiftPreview && (
+              <motion.div key={animationStyle} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                <div className="pt-4">
+                  <GiftAnimation style={animationStyle} message={message.trim() || 'I miss you 💕'} recipientName={explicitGiftFriend?.name || partner?.full_name || partner?.username || selectedGiftFriend?.name} senderName="You" />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <p className="mt-4 mb-2 text-xs font-bold uppercase tracking-widest text-gray-400">Who is it for?</p>
+          {!me ? (
+            <Link href="/auth/login" className="text-sm font-bold text-pink-600 hover:underline">Sign in to send a gift</Link>
+          ) : !pickLoaded && !partner ? (
+            <p className="text-xs text-gray-400 flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading your friends…</p>
+          ) : pickFriends.length === 0 && !partner ? (
+            <Link href="/add-friends" className="inline-flex px-4 py-2 bg-gradient-to-r from-pink-500 to-rose-500 text-white text-xs font-bold rounded-xl shadow-md">Add a friend first</Link>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {partner && (
+                <button type="button" onClick={() => setGiftFriendId(null)} className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${!explicitGiftFriend ? 'bg-pink-500 text-white border-pink-500' : 'bg-white text-gray-600 border-pink-200 hover:bg-pink-50'}`}>
+                  💕 {partner.full_name || partner.username}
+                </button>
+              )}
+              {pickFriends.slice(0, 10).map((f) => (
+                <button key={f.id} type="button" onClick={() => setGiftFriendId(f.id)} className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${(explicitGiftFriend?.id ?? (!partner ? selectedGiftFriend?.id : null)) === f.id ? 'bg-pink-500 text-white border-pink-500' : 'bg-white text-gray-600 border-pink-200 hover:bg-pink-50'}`}>
+                  {f.is_online ? '🟢 ' : ''}{f.name}
+                </button>
+              ))}
+            </div>
+          )}
+          <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={2} placeholder="Add a message with your gift… (optional)" className="mt-3 w-full bg-pink-50/50 border border-pink-100 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 resize-none" />
+          <button type="button" onClick={() => void sendGift()} disabled={sending || !me || (!partner && !selectedGiftFriend)} className="mt-3 inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-pink-500 to-rose-500 text-white text-sm font-bold rounded-xl shadow-md disabled:opacity-40 transition-all">
+            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            Send {getGiftAnimation(animationStyle).label} to {explicitGiftFriend?.name || partner?.full_name || partner?.username || selectedGiftFriend?.name || 'a friend'}
+          </button>
         </div>
 
         {partner ? (
@@ -640,9 +733,11 @@ export default function MissMeterPage() {
                 <p className="font-black">
                   {activeGift.sender_id === me?.id
                     ? 'Your gift preview'
-                    : partner
-                      ? `A gift from ${partner.full_name || partner.username}`
-                      : 'A gift for you'}
+                    : activeGiftSender
+                      ? `A gift from ${activeGiftSender.name}`
+                      : partner
+                        ? `A gift from ${partner.full_name || partner.username}`
+                        : 'A gift for you'}
                 </p>
                 <button type="button" onClick={() => void closeActiveGift()} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 hover:bg-white/25 focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-300" aria-label="Close gift">
                   <X className="h-5 w-5" />
@@ -652,8 +747,8 @@ export default function MissMeterPage() {
                 key={activeGift.id}
                 style={activeGift.animation_style}
                 message={activeGift.message}
-                recipientName={activeGift.sender_id === me?.id ? partner?.full_name || partner?.username : undefined}
-                senderName={activeGift.sender_id === me?.id ? 'You' : partner?.full_name || partner?.username}
+                recipientName={activeGift.sender_id === me?.id ? activeGiftRecipient?.name || partner?.full_name || partner?.username : undefined}
+                senderName={activeGift.sender_id === me?.id ? 'You' : activeGiftSender?.name || partner?.full_name || partner?.username}
               />
               <button type="button" onClick={() => void closeActiveGift()} className="mt-4 w-full rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 px-5 py-3 font-black text-white shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-300">
                 {giftQueue.length > 1 ? `Next gift (${giftQueue.length - 1} more)` : 'Close gift'}

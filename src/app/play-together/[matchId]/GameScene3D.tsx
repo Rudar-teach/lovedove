@@ -1,6 +1,6 @@
 'use client';
 
-import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, Suspense, memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber';
 import { ContactShadows, PerformanceMonitor, RoundedBox, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
@@ -231,7 +231,7 @@ class SceneErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
   }
 }
 
-export default function GameScene3D(props: GameScene3DProps) {
+function GameScene3D(props: GameScene3DProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [dpr, setDpr] = useState<[number, number]>([1, 1.75]);
   const [visible, setVisible] = useState(true);
@@ -258,3 +258,7 @@ export default function GameScene3D(props: GameScene3DProps) {
     </div>
   );
 }
+
+// Presence/connection transitions in the room must not rebuild the 3D board;
+// only an actual board/turn/winner change should re-render the scene.
+export default memo(GameScene3D);

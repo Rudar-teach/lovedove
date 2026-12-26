@@ -87,8 +87,7 @@ function PlayTogetherRoom() {
   const [reconnecting, setReconnecting] = useState(false);
   const [friendName, setFriendName] = useState('your friend');
   const [connected, setConnected] = useState(false);
-  const [friendLastPing, setFriendLastPing] = useState<number | null>(null);
-  const [now, setNow] = useState(0);
+  const [friendPresent, setFriendPresent] = useState(false);
   const [started, setStarted] = useState(false);
   const [state, setState] = useState<RoomState>(freshState);
   const [roundView, setRoundView] = useState({ id: 'initial', index: 0 });
@@ -126,7 +125,8 @@ function PlayTogetherRoom() {
   const isAdmin = !!myId && myId === (hostId ?? [myId, otherId].sort()[0]);
   useEffect(() => { roleRef.current = isAdmin ? 'admin' : 'friend'; }, [isAdmin]);
   const channelName = useMemo(() => (myId && otherId ? roomChannelName(myId, otherId) : null), [myId, otherId]);
-  const friendPresent = friendLastPing !== null && now - friendLastPing < 6500;
+  // friendPresent is transition-only state: 2s presence pings update a ref,
+  // not state, so they never re-render the page or the 3D board.
 
   const applyState = useCallback((next: RoomState, nextStarted = true) => {
     stateRef.current = next;
@@ -218,15 +218,16 @@ function PlayTogetherRoom() {
     };
     const loadHost = async () => {
       try {
-        const accepted = await supabase.from('play_invites').select('from_user_id')
-          .eq('game_slug', slug).eq('status', 'accepted').or(pairFilter)
-          .order('created_at', { ascending: false }).limit(1);
-        let host = accepted.data?.[0]?.from_user_id as string | undefined;
-        if (!host) {
-          const latest = await supabase.from('play_invites').select('from_user_id').or(pairFilter)
-            .order('created_at', { ascending: false }).limit(1);
-          host = latest.data?.[0]?.from_user_id as string | undefined;
-        }
+        // Both lookups in parallel — host resolution gates Start/myTurn,
+        // so it must not pay two sequential round trips.
+        const [accepted, latest] = await Promise.all([
+          supabase.from('play_invites').select('from_user_id')
+            .eq('game_slug', slug).eq('status', 'accepted').or(pairFilter)
+            .order('created_at', { ascending: false }).limit(1),
+          supabase.from('play_invites').select('from_user_id').or(pairFilter)
+            .order('created_at', { ascending: false }).limit(1),
+        ]);
+        const host = (accepted.data?.[0]?.from_user_id ?? latest.data?.[0]?.from_user_id) as string | undefined;
         if (alive) setHostResolution({ key: resolutionKey, hostId: host ?? null });
       } catch { if (alive) setHostResolution({ key: resolutionKey, hostId: null }); }
     };
@@ -296,10 +297,8 @@ function PlayTogetherRoom() {
       sendPing({ reply: true });
     };
     const markPresent = () => {
-      const heardAt = Date.now();
-      friendLastPingRef.current = heardAt;
-      setFriendLastPing(heardAt);
-      setNow(heardAt);
+      friendLastPingRef.current = Date.now();
+      setFriendPresent((prev) => (prev ? prev : true));
     };
 
     channel
@@ -345,10 +344,14 @@ function PlayTogetherRoom() {
       });
 
     const pingTimer = window.setInterval(() => sendPing(), 2000);
-    const tickTimer = window.setInterval(() => setNow(Date.now()), 1000);
+    // Presence decay: only flips state on the present→away transition.
+    const decayTimer = window.setInterval(() => {
+      const present = friendLastPingRef.current !== null && Date.now() - friendLastPingRef.current < 6500;
+      setFriendPresent((prev) => (prev === present ? prev : present));
+    }, 1000);
     return () => {
       window.clearInterval(pingTimer);
-      window.clearInterval(tickTimer);
+      window.clearInterval(decayTimer);
       subscribedRef.current = false;
       setConnected(false);
       if (roomChannelRef.current === channel) roomChannelRef.current = null;

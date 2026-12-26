@@ -186,7 +186,10 @@ export function useSpicyDuo(pairId: string | null, initialMyId?: string | null):
     });
     channelRef.current = channel;
 
-    const markPresent = () => { partnerLastPingRef.current = Date.now(); setPartnerPresent(true); };
+    const markPresent = () => {
+      partnerLastPingRef.current = Date.now();
+      setPartnerPresent((prev) => (prev ? prev : true));
+    };
     const resetRound = (body: any) => {
       roundIdRef.current = body.roundId; roundIndexRef.current = body.roundIndex;
       roundStartedAtRef.current = body.roundStartedAt ?? 0; roundOwnerRef.current = body.roundOwner ?? body.userId ?? '';
@@ -298,7 +301,8 @@ export function useSpicyDuo(pairId: string | null, initialMyId?: string | null):
 
     const ping = window.setInterval(() => sendPing(), 2000);
     const decay = window.setInterval(() => {
-      setPartnerPresent(partnerLastPingRef.current !== null && Date.now() - partnerLastPingRef.current < 6500);
+      const present = partnerLastPingRef.current !== null && Date.now() - partnerLastPingRef.current < 6500;
+      setPartnerPresent((prev) => (prev === present ? prev : present));
     }, 1000);
     return () => {
       window.clearInterval(ping);
